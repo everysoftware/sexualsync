@@ -1,3 +1,4 @@
+import { relationshipPromptMessages } from "./_relationship_prompts.js";
 // Adapt the existing OpenAI-compatible/Ollama requests to the OpenAI API.
 export function isOpenAI(env) {
   try { return new URL(env.LLM_BASE_URL).hostname === "api.openai.com"; }
@@ -15,11 +16,7 @@ export function openAIRequestBody(body, feature) {
   if (feature === "prompts") {
     // This profile is a relationship conversation helper. The other provider's
     // erotic scenario instructions are not appropriate for this model.
-    const russian = body.messages.some((message) => /Write every prompt in natural Russian/.test(message.content));
-    request.messages = [
-      { role: "system", content: `Write brief, respectful conversation questions for consenting adult couples about communication, affection, trust, boundaries, and mutual consent. Do not write erotic stories, graphic sexual descriptions, or pressure either partner. Each question is optional to answer. Write in ${russian ? "Russian" : "English"}. Return a JSON object with a prompts array of strings.` },
-      ...body.messages.filter((message) => message.role !== "system"),
-    ];
+    request.messages = relationshipPromptMessages(body.messages);
   }
   if (format === "json") {
     request.response_format = { type: "json_object" };

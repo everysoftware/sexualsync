@@ -87,6 +87,11 @@ export function buildEnv({ dataDir, mediaDir, rooms = null, overrides = {} }) {
     env.LLM_API_KEY ||= env.OPENAI_API_KEY || "";
     env.LLM_MODEL ||= "gpt-5.4-mini";
   }
+  if (env.LLM_PROVIDER === "ollama") {
+    env.LLM_BASE_URL ||= "http://127.0.0.1:11434/v1";
+    env.LLM_API_KEY ||= "ollama"; // Local Ollama does not require a secret.
+    env.LLM_MODEL ||= "qwen3.5:9b";
+  }
 
   // The runtime marker should report "node" for a self-host deployment. The
   // handlers don't branch on it, but health/diagnostics and operators can read

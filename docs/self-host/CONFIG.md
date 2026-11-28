@@ -133,3 +133,42 @@ controls in OpenAI Platform as well.
 Only optional generated helper output is sent through this integration. Private
 messages, notes, and Vault media are not automatically sent to OpenAI. Enabling
 other AI features may transmit the specific inputs those features process.
+
+## Local Ollama profile
+
+Run Ollama locally with `qwen3.5:9b` downloaded. Configure:
+
+```dotenv
+LLM_PROVIDER=ollama
+LLM_BASE_URL=http://127.0.0.1:11434/v1
+LLM_API_KEY=ollama
+LLM_MODEL=qwen3.5:9b
+LLM_ENABLED=1
+LLM_THINKING=0
+LLM_PROMPT_PROFILE=relationship
+LLM_ENABLE_PROMPTS=1
+LLM_SENSITIVE_CONTENT_ALLOWED=0
+LLM_ENABLE_NARRATE=0
+LLM_ENABLE_PILE_NARRATION=0
+LLM_ENABLE_REFINE=0
+```
+
+The `ollama` credential is a compatibility placeholder, not a secret. Local
+Ollama does not require an API key. Keep the inference server on loopback.
+`LLM_THINKING=0` requests no reasoning trace, so short output limits are used
+for answers rather than consumed by reasoning. `LLM_PROMPT_PROFILE=relationship`
+selects short, non-graphic conversation questions about consent and boundaries.
+The compatibility adapter uses `response_format` with a JSON Schema for the
+exact requested batch size and bounded question length, rather than the native
+Ollama `format` field. It allows enough tokens for a 30-question batch.
+
+Restart the app after changing environment settings. For Docker on macOS, the
+host Ollama service is reached through `http://host.docker.internal:11434/v1`
+instead of the container's own loopback address.
+
+Run `node scripts/check-ollama.mjs` to exercise real local inference and the
+app's authenticated prompt endpoint. It uses synthetic identities and a
+throwaway data directory, checks a fresh 30-question batch and a cached read,
+and writes a JSON report to the system temporary directory. No API credits
+or real user messages are used. This is an opt-in live check, not part of
+`npm test`.
