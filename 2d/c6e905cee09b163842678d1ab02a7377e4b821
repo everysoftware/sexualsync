@@ -1,0 +1,50 @@
+deploy/compose.yml
+  s_0c40d7f9f9872e::t_9f91bce233a035 1,12-13,24
+  s_0c40d7f9f9872e::t_efa7b052e3965b 2-11,14-23
+.github/workflows/selfhost.yml
+  s_0c40d7f9f9872e::t_dd2794743a78b6 5,8,17-19,22-23,26-27,29,34-44,47-49,52-56,59,61-63,66,68,70
+  s_0c40d7f9f9872e::t_9f91bce233a035 60
+deploy/.env.deploy.example
+  s_0c40d7f9f9872e::t_efa7b052e3965b 1-2
+  s_0c40d7f9f9872e::t_9f91bce233a035 3
+deploy/dispatch.sh
+  s_0c40d7f9f9872e::t_1bb57f5d561e45 5-7,9-19
+  s_0c40d7f9f9872e::t_fb95d85a7b4702 1-4,8
+docs/superpowers/plans/2026-11-28-server-ci.md
+  s_0c40d7f9f9872e::t_dd2794743a78b6 1-15
+scripts/check-locales.cjs
+  s_0c40d7f9f9872e::t_dd2794743a78b6 1
+.github/workflows/docker-publish.yml
+  s_0c40d7f9f9872e::t_9f91bce233a035 70
+  s_0c40d7f9f9872e::t_1bb57f5d561e45 31-32,87-116
+  s_0c40d7f9f9872e::t_6b71761316dbbc 4-7,15,20-28,34-45,50-51,56-57,60-66,68-69,71-73,76,78-86
+.gitignore
+  s_0c40d7f9f9872e::t_efa7b052e3965b 35-38
+deploy/update.sh
+  s_0c40d7f9f9872e::t_fb95d85a7b4702 1-46
+.dockerignore
+  s_0c40d7f9f9872e::t_1bb57f5d561e45 33-38
+deploy/nginx.conf
+  s_0c40d7f9f9872e::t_14ddb50367c04e 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2dc6e905cee09b163842678d1ab02a7377e4b821",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
