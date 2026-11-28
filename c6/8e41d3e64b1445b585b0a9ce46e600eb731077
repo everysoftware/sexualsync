@@ -1,0 +1,43 @@
+web/src/components/RoomEncryptionPanel.tsx
+  s_0c40d7f9f9872e::t_a939a55a4ddd0d 350,362
+  s_0c40d7f9f9872e::t_88d95ea4abc013 6,46,95,152-153,155,165,201,203,232,234,259-261,267,274,287,289-290,298,305,315,325,337,342
+web/src/components/QuietHoursSetting.tsx
+  s_0c40d7f9f9872e::t_3774a8afc03b0b 13,23,37,40,42-43,47-48,61,71,83
+web/src/app/signin/page.tsx
+  s_0c40d7f9f9872e::t_a15e5f01e57c50 168,475-479,486,492,507,574,610,626,639,646,660,667,680,694,698,700
+  s_0c40d7f9f9872e::t_4ac9b3378fa239 516
+web/src/components/DesireVoiceSettings.tsx
+  s_0c40d7f9f9872e::t_3774a8afc03b0b 14,30,55,75,78-80,87-89,118,134
+web/src/app/space/page.tsx
+  s_0c40d7f9f9872e::t_3b2862bf403050 766,793,795,803,806-807,809,818,830-831,843,852
+  s_0c40d7f9f9872e::t_f96bec64579fba 524,625,648-649,670-671,720-722,728,754-755
+web/src/app/games/page.tsx
+  s_0c40d7f9f9872e::t_6b981547d361fd 25,53,120-121,130,135-137,142,147-149,176,178-182,195,197-201,214,216-220,233,235-239,259,261,311,325,327-328,333,336,338,345,354-355,363-364
+  s_0c40d7f9f9872e::t_b8e60cae6b5a39 337
+web/src/lib/locale.tsx
+  s_0c40d7f9f9872e::t_f43119e5317202 57-69,71-98
+  s_0c40d7f9f9872e::t_6ee296fd4d4344 51-56,99-118
+  s_0c40d7f9f9872e::t_1594f230e38c6c 27,30-50
+  s_0c40d7f9f9872e::t_339d2635877b44 70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c68e41d3e64b1445b585b0a9ce46e600eb731077",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
