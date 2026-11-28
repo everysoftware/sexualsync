@@ -7,6 +7,7 @@ import PushReconnect from "@/components/PushReconnect";
 import PwaBridge from "@/components/PwaBridge";
 import RoomEncryptionGate from "@/components/RoomEncryptionGate";
 import RouteAnnouncer from "@/components/RouteAnnouncer";
+import { LocaleProvider } from "@/lib/locale";
 import "./globals.css";
 import "./polish-shared.css";
 import "./pwa-access.css";
@@ -99,15 +100,17 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <RouteAnnouncer />
-        <AmbientMotion />
-        <MobileAccessGate>
-          <PwaBridge />
-          <PushReconnect />
-          <LiveRoomProvider>
-            <RoomEncryptionGate>{children}</RoomEncryptionGate>
-          </LiveRoomProvider>
-        </MobileAccessGate>
+        <LocaleProvider>
+          <RouteAnnouncer />
+          <AmbientMotion />
+          <MobileAccessGate>
+            <PwaBridge />
+            <PushReconnect />
+            <LiveRoomProvider>
+              <RoomEncryptionGate>{children}</RoomEncryptionGate>
+            </LiveRoomProvider>
+          </MobileAccessGate>
+        </LocaleProvider>
       </body>
     </html>
   );

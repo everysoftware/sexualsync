@@ -11,6 +11,7 @@
 import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import BrandWordmark from "@/components/BrandWordmark";
+import LocalePicker from "@/components/LocalePicker";
 import SplashScreen from "@/components/SplashScreen";
 import { useDeploymentConfig } from "@/lib/deployment-config";
 import {
@@ -29,6 +30,7 @@ import {
 } from "@/lib/api";
 import { hasIntentionalSignOut } from "@/lib/auth-state";
 import { radioGroupKeyDown } from "@/lib/radio-group";
+import { useLocale } from "@/lib/locale";
 import "../signin.css";
 
 const LOCAL_MODES = ["login", "register"] as const;
@@ -163,6 +165,7 @@ function inviteErrorMessage(_error: unknown): string {
 }
 
 export default function SignInPage() {
+  const { t } = useLocale();
   const router = useRouter();
   const { selfHost, googleAuthEnabled, emailAuthEnabled, localPasswordAuthEnabled } = useDeploymentConfig();
   const [mode, setMode] = useState<Mode>({ kind: "loading" });
@@ -459,12 +462,13 @@ export default function SignInPage() {
       </div>
 
       <BrandWordmark className="cl-wordmark" />
+      <LocalePicker />
 
       {isInviteHero ? (
         <h1 className="cl-headline">
-          <span className="quiet">You&apos;ve been</span>
+          <span className="quiet">{t("You've been")}</span>
           <br />
-          <span className="glow">invited.</span>
+          <span className="glow">{t("invited.")}</span>
         </h1>
       ) : (
         <h1 className="cl-headline">
@@ -479,7 +483,7 @@ export default function SignInPage() {
 
       <p className="cl-sub">
         {isInviteHero
-          ? "Someone set up a private room and saved one seat for you. Sign in to see who."
+          ? t("Someone set up a private room and saved one seat for you. Sign in to see who.")
           : "A room for two. No feed, no scroll — just the conversation."}
       </p>
 
@@ -527,7 +531,7 @@ export default function SignInPage() {
                   setLocalError("");
                 }}
               >
-                Sign in
+                {t("Sign in")}
               </button>
               <button
                 type="button"
@@ -540,26 +544,26 @@ export default function SignInPage() {
                   setLocalError("");
                 }}
               >
-                Create account
+                {t("Create account")}
               </button>
             </div>
             <form className="local-auth-form" onSubmit={(event) => void onLocalPasswordSubmit(event, emailReturnTo)}>
               {localMode === "register" && (
                 <>
-                  <label className="sr-only" htmlFor="local-auth-name">Display name</label>
+                <label className="sr-only" htmlFor="local-auth-name">{t("Display name")}</label>
                   <input
                     id="local-auth-name"
                     className="email-auth-input local-auth-input-wide"
                     type="text"
                     autoComplete="name"
-                    placeholder="Display name"
+                    placeholder={t("Display name")}
                     value={localName}
                     onChange={(event) => setLocalName(event.target.value)}
                     disabled={localBusy}
                   />
                 </>
               )}
-              <label className="sr-only" htmlFor="local-auth-email">Email address</label>
+              <label className="sr-only" htmlFor="local-auth-email">{t("Email address")}</label>
               <input
                 id="local-auth-email"
                 className="email-auth-input local-auth-input-wide"
@@ -574,13 +578,13 @@ export default function SignInPage() {
                 disabled={localBusy}
                 required
               />
-              <label className="sr-only" htmlFor="local-auth-password">Password</label>
+              <label className="sr-only" htmlFor="local-auth-password">{t("Password")}</label>
               <input
                 id="local-auth-password"
                 className="email-auth-input"
                 type="password"
                 autoComplete={localMode === "register" ? "new-password" : "current-password"}
-                placeholder="Password"
+                placeholder={t("Password")}
                 minLength={8}
                 maxLength={200}
                 value={localPassword}
@@ -589,7 +593,7 @@ export default function SignInPage() {
                 required
               />
               <button type="submit" className="email-auth-submit pressable" disabled={localBusy || !legalAccepted}>
-                {localBusy ? "Working..." : localMode === "register" ? "Create" : "Sign in"}
+                {localBusy ? t("Working...") : localMode === "register" ? t("Create") : t("Sign in")}
               </button>
             </form>
             {localError && <p className="email-auth-error" role="alert">{localError}</p>}

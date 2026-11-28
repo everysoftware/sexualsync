@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import BrandWordmark from "@/components/BrandWordmark";
 import ScreenPicture from "@/components/ScreenPicture";
+import LocalePicker from "@/components/LocalePicker";
+import { useLocale } from "@/lib/locale";
 import { useDeploymentConfig } from "@/lib/deployment-config";
 import "./signin.css";
 
@@ -50,6 +52,7 @@ function GithubMark() {
 export default function HomePage() {
   const router = useRouter();
   const { selfHost } = useDeploymentConfig();
+  const { t } = useLocale();
   const [signInHref, setSignInHref] = useState("/signin");
 
   useEffect(() => {
@@ -74,30 +77,30 @@ export default function HomePage() {
       </div>
 
       <BrandWordmark className="cl-wordmark" />
+      <LocalePicker />
 
       <section className="public-preview-copy" aria-labelledby="public-preview-title">
-        <p className="public-preview-kicker">{selfHost ? "Self-hosted" : "Private · yours to run"}</p>
+        <p className="public-preview-kicker">{t(selfHost ? "Self-hosted" : "Private · yours to run")}</p>
         <h1 id="public-preview-title" className="cl-headline">
-          <span className="quiet">Get curious.</span>
+          <span className="quiet">{t("Get curious.")}</span>
           <br />
-          <span className="glow">Get in sync.</span>
+          <span className="glow">{t("Get in sync.")}</span>
         </h1>
         <p className="cl-sub">
-          A private room for two — explore what you want, trade ideas and kinks, and turn a
-          quiet curiosity into a clear ask. No feed, no profiles, no one else in the room.
+          {t("A private room for two — explore what you want, trade ideas and kinks, and turn a quiet curiosity into a clear ask. No feed, no profiles, no one else in the room.")}
         </p>
         {!selfHost && (
           <p className="cl-sub cl-sub-soft">
-            There is no public sign-up. The whole thing is open source — <strong>run your own copy</strong>{" "}
-            and your data never leaves your server.
+            {t("There is no public sign-up. The whole thing is open source —")} <strong>{t("run your own copy")}</strong>{" "}
+            {t("and your data never leaves your server.")}
           </p>
         )}
       </section>
 
       {!selfHost && (
-        <section className="pp-shots" aria-label="A look inside the app">
+        <section className="pp-shots" aria-label={t("A look inside the app")}>
           {/* A scroll region: focusable so the arrow keys can move it. */}
-          <div className="pp-shots-track" tabIndex={0} role="region" aria-label="App screenshots">
+          <div className="pp-shots-track" tabIndex={0} role="region" aria-label={t("App screenshots")}>
             {SHOTS.map((shot) => (
               <figure className="pp-shot" key={shot.src}>
                 <ScreenPicture src={shot.src} alt={shot.alt} sizes="156px" />
@@ -110,12 +113,12 @@ export default function HomePage() {
       <div className="cl-actions public-preview-actions">
         {selfHost ? (
           <a className="pa-cta pressable public-preview-primary" href={signInHref}>
-            Create account / sign in
+            {t("Create account / sign in")}
           </a>
         ) : (
           <>
             <a className="pa-cta pressable public-preview-primary" href={PRESENTATION_URL}>
-              See how it works
+              {t("See how it works")}
             </a>
             <a
               className="pp-github pressable"

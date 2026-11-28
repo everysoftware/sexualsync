@@ -7,6 +7,7 @@ import QuietHoursSetting from "@/components/QuietHoursSetting";
 import RoomEncryptionPanel from "@/components/RoomEncryptionPanel";
 import DesireVoiceSettings from "@/components/DesireVoiceSettings";
 import ScreenHeader from "@/components/ScreenHeader";
+import LocalePicker from "@/components/LocalePicker";
 import { ErrorState, LoadErrorState, SkeletonList } from "@/components/States";
 import { combineBuiltInAndSavedActs } from "@/lib/built-in-acts";
 import { APP_RELEASE_VERSION } from "@/lib/app-version";
@@ -40,6 +41,7 @@ import type {
   ShelfResponse,
   Workspace,
 } from "@/lib/types";
+import { useLocale } from "@/lib/locale";
 import "./space.css";
 
 type LoadState =
@@ -465,16 +467,17 @@ function Body({
   onRetry: () => Promise<void>;
   notesCount: number;
 }) {
+  const { t } = useLocale();
   if (state.kind === "loading") return <SkeletonList count={4} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Couldn't confirm your session"
-        body="We couldn't verify your Google session. Reconnect and come right back here."
+        title={t("Couldn't confirm your session")}
+        body={t("We couldn't verify your Google session. Reconnect and come right back here.")}
         action={
           <span className="settings-actions settings-actions-center">
-            <Link href="/space" className="btn-ghost pressable">Try again</Link>
-            <a className="btn-primary pressable" href={SPACE_RECONNECT_URL}>Reconnect</a>
+            <Link href="/space" className="btn-ghost pressable">{t("Try again")}</Link>
+            <a className="btn-primary pressable" href={SPACE_RECONNECT_URL}>{t("Reconnect")}</a>
           </span>
         }
       />
@@ -486,9 +489,9 @@ function Body({
   if (state.kind === "no-workspace") {
     return (
       <ErrorState
-        title="No partner space yet"
-        body="You're signed in, but this device did not receive your partner space."
-        action={<a className="btn-primary pressable" href={SPACE_RECONNECT_URL}>Reconnect</a>}
+        title={t("No partner space yet")}
+        body={t("You're signed in, but this device did not receive your partner space.")}
+        action={<a className="btn-primary pressable" href={SPACE_RECONNECT_URL}>{t("Reconnect")}</a>}
       />
     );
   }
@@ -503,25 +506,25 @@ function Body({
       )}
 
       <section className="settings-section" aria-labelledby="us-together">
-        <h2 id="us-together" className="eyebrow">Together</h2>
+        <h2 id="us-together" className="eyebrow">{t("Together")}</h2>
         <div className="settings-card">
           <SettingsLink
             href="/space/limits"
-            title="Limits"
+            title={t("Limits")}
             sub={state.boundaries.length ? `${hardLimits} hard · ${careLimits} handle with care` : "None set yet. Hard No, Talk First, and more."}
           />
-          <SettingsLink href="/space/acts" title="Your acts library" sub={`${state.acts.length} available Acts`} />
-          <SettingsLink href="/space/health" title="Health" sub="Approved sex, Pile overlaps, and Act counts" />
-          <SettingsLink href="/space/vault" title="Private Vault" sub="Encrypted clips, moments, reactions, and comments" />
-          <SettingsLink href="/space/notes" title="Private notes" sub={`${notesCount} on this device · never synced`} />
+          <SettingsLink href="/space/acts" title={t("Your acts library")} sub={`${state.acts.length} ${t("available Acts")}`} />
+          <SettingsLink href="/space/health" title={t("Health")} sub={t("Approved sex, Pile overlaps, and Act counts")} />
+          <SettingsLink href="/space/vault" title={t("Private Vault")} sub={t("Encrypted clips, moments, reactions, and comments")} />
+          <SettingsLink href="/space/notes" title={t("Private notes")} sub={`${notesCount} ${t("on this device · never synced")}`} />
         </div>
       </section>
 
       <section className="settings-section" aria-labelledby="us-privacy">
         <h2 id="us-privacy" className="eyebrow">Privacy and help</h2>
         <div className="settings-card">
-          <SettingsLink href="/space/privacy" title="Privacy & data" sub="See what is stored, what stays here, and how deletion works" />
-          <SettingsLink href="/space/tutorial" title="Quick tour" sub="A short map of Home, Play, Ask, Sext, and Us" />
+          <SettingsLink href="/space/privacy" title={t("Privacy & data")} sub={t("See what is stored, what stays here, and how deletion works")} />
+          <SettingsLink href="/space/tutorial" title={t("Quick tour")} sub={t("A short map of Home, Play, Ask, Sext, and Us")} />
         </div>
       </section>
 
@@ -563,6 +566,7 @@ function SettingsSheet({
   onEnablePush: () => void;
   onTestPush: () => void;
 }) {
+  const { t } = useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -603,27 +607,30 @@ function SettingsSheet({
       {open && (
         <div className="us-settings-panel">
           <div className="us-settings-head">
-            <h2 id={titleId} className="us-settings-title">Settings</h2>
+            <h2 id={titleId} className="us-settings-title">{t("Settings")}</h2>
             <button ref={doneRef} type="button" className="done-pill pressable" onClick={onClose}>
-              Done
+              {t("Done")}
             </button>
           </div>
           <div className="us-settings-body">
+            <section className="settings-section" aria-label={t("Language")}>
+              <LocalePicker />
+            </section>
             <section className="settings-section" aria-labelledby="settings-notifications">
-              <h3 id="settings-notifications" className="eyebrow">Notifications</h3>
+              <h3 id="settings-notifications" className="eyebrow">{t("Notifications")}</h3>
               <div className="settings-card">
                 <div className="settings-row settings-row-stack">
                   <span>
-                    <span className="settings-row-title">This device</span>
+                    <span className="settings-row-title">{t("This device")}</span>
                     <span className="settings-row-sub" role="status">{pushStatus}</span>
                   </span>
                   <span className="settings-actions">
-                    <button type="button" className="btn-ghost pressable" onClick={onEnablePush}>Enable</button>
-                    <button type="button" className="btn-ghost pressable" onClick={onTestPush}>Test</button>
+                    <button type="button" className="btn-ghost pressable" onClick={onEnablePush}>{t("Enable")}</button>
+                    <button type="button" className="btn-ghost pressable" onClick={onTestPush}>{t("Test")}</button>
                   </span>
                 </div>
               </div>
-              <div className="us-settings-presets" role="radiogroup" aria-label="What to be notified about">
+              <div className="us-settings-presets" role="radiogroup" aria-label={t("What to be notified about")}>
                 {PUSH_PRESETS.map((preset) => {
                   const checked = activePreset === preset.id;
                   return (
@@ -652,7 +659,7 @@ function SettingsSheet({
                 aria-controls="settings-push-tags"
                 onClick={() => setCustomizing((value) => !value)}
               >
-                <span>{activePreset ? "Customize" : "Customize · your own mix"}</span>
+                <span>{t(activePreset ? "Customize" : "Customize · your own mix")}</span>
                 <span className="us-customize-chev" aria-hidden="true">{customizing ? "−" : "+"}</span>
               </button>
               {customizing && (
@@ -676,23 +683,23 @@ function SettingsSheet({
             <DesireVoiceSettings />
 
             <section className="settings-section" aria-labelledby="settings-privacy">
-              <h3 id="settings-privacy" className="eyebrow">Privacy</h3>
+              <h3 id="settings-privacy" className="eyebrow">{t("Privacy")}</h3>
               <div className="settings-card">
                 <SettingRow
-                  title="Blur the dirty stuff"
-                  sub="Thumbnails open clean. You decide what to reveal."
+                  title={t("Blur the dirty stuff")}
+                  sub={t("Thumbnails open clean. You decide what to reveal.")}
                   checked={prefs.blur}
                   onChange={(value) => onPref("blur", value)}
                 />
                 <SettingRow
-                  title="Show partner name in notifications"
-                  sub="Off, it reads as new from your partner."
+                  title={t("Show partner name in notifications")}
+                  sub={t("Off, it reads as new from your partner.")}
                   checked={prefs.notifyName}
                   onChange={(value) => onPref("notifyName", value)}
                 />
                 <SettingRow
-                  title="Share attention signals"
-                  sub="Rare heat signals when a Kink or Shelf save holds your focus."
+                  title={t("Share attention signals")}
+                  sub={t("Rare heat signals when a Kink or Shelf save holds your focus.")}
                   checked={prefs.shareAttentionSignals}
                   onChange={(value) => onPref("shareAttentionSignals", value)}
                 />
@@ -700,22 +707,22 @@ function SettingsSheet({
             </section>
 
             <section className="settings-section settings-room-encryption-section" aria-labelledby="settings-encryption">
-              <h3 id="settings-encryption" className="eyebrow">Room encryption</h3>
+              <h3 id="settings-encryption" className="eyebrow">{t("Room encryption")}</h3>
               <RoomEncryptionPanel />
             </section>
 
             <section className="settings-section" aria-labelledby="settings-account">
-              <h3 id="settings-account" className="eyebrow">Account</h3>
+              <h3 id="settings-account" className="eyebrow">{t("Account")}</h3>
               <div className="settings-card">
                 <SettingsLink
                   href="/more"
-                  title="Account and data"
+                  title={t("Account and data")}
                   sub={ready ? `Download or delete · ${ready.backlog.ideas.length} Kinks · ${ready.shelf.items.length} Shelf items` : "Download or delete your data"}
                   arrow="→"
                 />
                 <a className="settings-link pressable" href="/api/auth/logout" onClick={prepareSignOut}>
                   <span>
-                    Sign out of this device
+                    {t("Sign out of this device")}
                     <span className="settings-link-sub">{ready ? `Signed in as ${ready.auth.email}` : "Clears your Google session here."}</span>
                   </span>
                   <span className="settings-link-chev">→</span>
@@ -726,10 +733,10 @@ function SettingsSheet({
             {ready && <FeedbackSection workspaceId={ready.workspace.id} />}
 
             <section className="settings-section settings-beta-note" aria-labelledby="settings-beta">
-              <h3 id="settings-beta" className="eyebrow">Early access</h3>
+              <h3 id="settings-beta" className="eyebrow">{t("Early access")}</h3>
               <div className="settings-card settings-beta-card">
                 <p>
-                  Sexualsync is in early access. Core privacy, auth, export, deletion, and safety checks are live, but the product is still young. Please use it with someone you trust and report anything weird.
+                  {t("Sexualsync is in early access. Core privacy, auth, export, deletion, and safety checks are live, but the product is still young. Please use it with someone you trust and report anything weird.")}
                 </p>
               </div>
             </section>

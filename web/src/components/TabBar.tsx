@@ -12,6 +12,7 @@ import { LIVE_ROOM_EVENT, type LiveRoomEventDetail } from "@/lib/use-live-room";
 import type { ActivityResource } from "@/lib/types";
 import RollingNumber from "@/components/RollingNumber";
 import { getProfileCached } from "@/lib/profile-cache";
+import { useLocale } from "@/lib/locale";
 
 interface Tab {
   href: string;
@@ -88,6 +89,7 @@ const tabs: Tab[] = [
 ];
 
 export default function TabBar() {
+  const { t } = useLocale();
   const pathname = usePathname() || "";
   const [activitySummary, setActivitySummary] = useState<Partial<Record<ActivityResource, number>>>({});
   const [chatUnread, setChatUnread] = useState(0);
@@ -156,7 +158,7 @@ export default function TabBar() {
   }, []);
 
   return (
-    <nav className="tabbar safe-bottom" aria-label="Primary">
+      <nav className="tabbar safe-bottom" aria-label={t("Primary")}>
       <div className="tabbar-inner">
         {tabs.map((tab) => {
           const active = tab.match(pathname);
@@ -177,7 +179,7 @@ export default function TabBar() {
               onFocus={() => { void getProfileCached(); }}
             >
               <span className="tab-icon" aria-hidden="true">{tab.icon(active)}</span>
-              <span className="tab-label">{tab.label}</span>
+              <span className="tab-label">{t(tab.label)}</span>
               {unread ? (
                 <>
                   <span className="tab-unread-dot" aria-hidden="true"><RollingNumber value={unread} max={9} /></span>

@@ -28,6 +28,11 @@ commercial or hosted-service use is reserved. See the [license](#license).
 
 Five tabs: **Home**, **Play**, **Ask**, **Sext** and **Us**.
 
+The web interface is available in English and Russian. Choose a language on the
+sign-in screen or in **Us → Settings → Language**. On a new device, the app
+uses the browser's language when it is Russian and otherwise starts in English;
+your choice is saved on that device.
+
 - **Home** — what needs you, what you're waiting on, what you've planned, and
   what your partner has been up to. The **I'm horny** switch sits on top (or "open to being
   seduced" if you're not there yet): your partner only finds out if theirs

@@ -5289,3 +5289,35 @@ button.switch::before { inset: -8px -4px; }
     margin-top: var(--space-6);
   }
 }
+/* Compact language control used on public/auth screens and in app settings. */
+.locale-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--cream-muted, #b7a6ab);
+  font: 500 12px/1.2 var(--font-sans, Arial, sans-serif);
+}
+.locale-picker select {
+  min-height: 38px;
+  max-width: 150px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 999px;
+  padding: 0 30px 0 13px;
+  color: var(--cream, #f4e9e3);
+  background: rgba(255,255,255,.06);
+  font: inherit;
+}
+.locale-picker option { color: #211319; }
+.signin > .locale-picker {
+  position: absolute;
+  z-index: 3;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+}
+.us-settings-body > .settings-section:has(> .locale-picker) {
+  padding: 12px 14px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 18px;
+  background: rgba(255,255,255,.035);
+}
