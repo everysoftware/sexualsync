@@ -175,6 +175,18 @@ async function applyOauthRateLimit(context, bucket) {
 }
 
 export async function startGoogleOAuth(context) {
+  // State cookies are host-only. Start on the callback origin before setting
+  // one, otherwise e.g. 127.0.0.1 -> localhost loses the state at callback.
+  const incoming = new URL(context.request.url);
+  const canonical = new URL(authBaseUrl(context));
+  if (incoming.origin !== canonical.origin) {
+    canonical.pathname = incoming.pathname;
+    canonical.search = incoming.search;
+    return new Response(null, {
+      status: 302,
+      headers: { Location: canonical.toString(), "cache-control": "no-store" },
+    });
+  }
   const blocked = await applyOauthRateLimit(context, "oauth-start");
   if (blocked) return blocked;
 
