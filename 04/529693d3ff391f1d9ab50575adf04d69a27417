@@ -1,0 +1,26 @@
+web/src/app/onboarding/page.tsx
+  s_0c40d7f9f9872e::t_9ccee53907157f 23,34,271-272,274,276-277,332,337-339,344,352,358,366,372,378,381,387,393,403,405,420,427,436,443,451,460,466,468
+  s_0c40d7f9f9872e::t_3bf60fe1c2f489 8,268
+  s_0c40d7f9f9872e::t_5f3976d9fdf922 481,495,505,512,520,530,538,543,546-547
+web/src/app/globals.css
+  s_0c40d7f9f9872e::t_17ab89d877bedf 5318-5321
+web/src/lib/locale.tsx
+  s_0c40d7f9f9872e::t_3072eeb77662a9 43-57
+  s_0c40d7f9f9872e::t_146aa9ff66a920 58-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "04529693d3ff391f1d9ab50575adf04d69a27417",
+  "prompts": {},
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
