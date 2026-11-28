@@ -34,5 +34,6 @@ migration-export/
 .mcp.json
 
 # Server-local deployment settings.
-deploy/.env.selfhost
-deploy/.env.deploy
+deploy/.env.selfhost*
+deploy/.env.deploy*
+!deploy/.env.deploy.example

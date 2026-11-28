@@ -5,7 +5,7 @@ The fork runs in `/opt/sexualsync` using `compose.yml`. Existing nginx terminate
 
 ## Configuration and data
 
-- `/opt/sexualsync/.env.selfhost`: Google/Resend credentials, public origin, open signup and OpenAI configuration. Mode 0600; never commit or include in a Docker build.
+- `/opt/sexualsync/.env.selfhost`: Google/Resend/VAPID credentials, public origin, open signup and OpenAI configuration. Mode 0600; never commit or include in a Docker build.
 - `/opt/sexualsync/.env.deploy`: selected immutable image and host port.
 - Docker volume `sexualsync_fork_data`: new filesystem database (`kv/`), uploads (`media/`) and persistent `session-secret`. Keep the secret with backups; losing it makes encrypted data unreadable.
 - The previous upstream container `sexualsync-selfhost`, volume `sexualsync_sexualsync-data` and `docker-compose.upstream.yml.backup` are retained for rollback. Their data is not imported.
