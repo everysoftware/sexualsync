@@ -1,0 +1,35 @@
+selfhost/lib/env-bindings.mjs
+  s_0c40d7f9f9872e::t_ac542ff1b17985 84-89
+functions/api/_openai.js
+  s_0c40d7f9f9872e::t_ac542ff1b17985 1-29
+.env.selfhost.example
+  s_0c40d7f9f9872e::t_3905780e0bfe6e 119-136
+  s_0c40d7f9f9872e::t_335b8e50b802d4 137
+tests/unit/openai-provider.test.mjs
+  s_0c40d7f9f9872e::t_9075c79e5cd259 1-29
+docs/self-host/CONFIG.md
+  s_0c40d7f9f9872e::t_3905780e0bfe6e 114-135
+functions/api/_llm.js
+  s_0c40d7f9f9872e::t_ac542ff1b17985 3,294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "195e463d63f66d564c85cffc25bdb69c371808f4",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
