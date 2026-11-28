@@ -1,0 +1,26 @@
+functions/api/auth/google/_oauth.js
+  s_0c40d7f9f9872e::t_d449f97e33d114 178-189
+tests/unit/google-oauth-origin.test.mjs
+  s_0c40d7f9f9872e::t_d449f97e33d114 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "506490aed22540ba8ac45bb28abe0ebbd0dfebbc",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
