@@ -1,5 +1,6 @@
 import { getStore } from "./_kv.js";
 import { checkRateLimit } from "./_rate_limit.js";
+import { isOpenAI, openAIRequestBody } from "./_openai.js";
 
 const LOG_STORE = "STORE";
 const RECENT_KEY = "llm:recent:v1";
@@ -290,7 +291,7 @@ export async function fetchLLMChat(env, {
         "Authorization": `Bearer ${env.LLM_API_KEY}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(isOpenAI(env) ? openAIRequestBody(body, featureId) : body),
       signal: AbortSignal.timeout(timeoutMs),
     });
     await recordLLMEvent(env, {

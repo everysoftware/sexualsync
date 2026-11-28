@@ -111,3 +111,25 @@ so `.env.selfhost.example` and the adapters can target a stable shape.
 `.env.selfhost.example` are present and coherent and that the runtime default
 is still `cloudflare`. It performs **no** deployment actions and is **not** part
 of the `deploy` chain.
+
+## OpenAI profile
+
+Set `LLM_PROVIDER=openai`, `OPENAI_API_KEY`, `LLM_ENABLED=1`, and
+`LLM_MODEL=gpt-5.4-mini` in the ignored `.env.selfhost`, then restart the Node
+server. `LLM_BASE_URL` defaults to `https://api.openai.com/v1` for this profile.
+The runtime maps `OPENAI_API_KEY` to the existing server-side LLM credential;
+a nonempty explicit `LLM_API_KEY` takes precedence. Never put either key in
+frontend variables.
+
+The OpenAI adapter removes Ollama-only fields, converts JSON mode to
+`response_format`, adjusts reasoning-model output limits, and sends `store=false`.
+Prompt pools use non-graphic questions about communication, affection, boundaries,
+and consent. Keep explicit narration and other sensitive routes disabled in this
+profile. Model availability and refusals depend on the API account and provider;
+this is not a ChatGPT subscription integration. API usage is billed separately.
+The app's global request limits apply across all users; configure project spending
+controls in OpenAI Platform as well.
+
+Only optional generated helper output is sent through this integration. Private
+messages, notes, and Vault media are not automatically sent to OpenAI. Enabling
+other AI features may transmit the specific inputs those features process.

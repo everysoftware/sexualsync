@@ -81,6 +81,12 @@ export function ensureSessionSecret(dataDir, env) {
 
 export function buildEnv({ dataDir, mediaDir, rooms = null, overrides = {} }) {
   const env = { ...process.env, ...overrides };
+  // A single server-side OpenAI key is enough for the configured profile.
+  if (env.LLM_PROVIDER === "openai") {
+    env.LLM_BASE_URL ||= "https://api.openai.com/v1";
+    env.LLM_API_KEY ||= env.OPENAI_API_KEY || "";
+    env.LLM_MODEL ||= "gpt-5.4-mini";
+  }
 
   // The runtime marker should report "node" for a self-host deployment. The
   // handlers don't branch on it, but health/diagnostics and operators can read
