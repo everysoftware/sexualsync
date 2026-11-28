@@ -1,0 +1,27 @@
+deploy/README.md
+  s_0c40d7f9f9872e::t_bde9bb8698f9ca 1-42,44-61
+  s_0c40d7f9f9872e::t_9759e02970c35a 43
+docs/superpowers/plans/2026-11-28-server-ci.md
+  s_0c40d7f9f9872e::t_0db1fd595ffbcd 3,5,7-14,16-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f0b7962716f1d42e3ba3067087790991dca25ed1",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
