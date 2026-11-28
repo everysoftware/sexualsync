@@ -1,5 +1,5 @@
 "use client";
-
+import { useLocale } from "@/lib/locale";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ANNOUNCE_EVENT } from "@/lib/announce";
@@ -52,6 +52,7 @@ function screenNameFor(pathname: string): string {
 }
 
 export default function RouteAnnouncer() {
+  const { t, locale } = useLocale();
   const pathname = usePathname();
   const [announcement, setAnnouncement] = useState("");
   const isFirstRender = useRef(true);
@@ -76,8 +77,8 @@ export default function RouteAnnouncer() {
     const recent = recentMessage.current;
     const carry = recent && Date.now() - recent.at < 4000 ? `${recent.text} ` : "";
     recentMessage.current = null;
-    setAnnouncement(`${carry}${screenNameFor(pathname)}`);
-  }, [pathname]);
+    setAnnouncement(`${carry}${t(screenNameFor(pathname))}`);
+  }, [pathname, locale, t]);
 
   // Visual-only confirmations (send pulse, aria-hidden toasts) speak through
   // this same region via lib/announce. Clearing first lets the same sentence
@@ -90,14 +91,14 @@ export default function RouteAnnouncer() {
       recentMessage.current = { text, at: Date.now() };
       setAnnouncement("");
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => setAnnouncement(text), 60);
+      timer = window.setTimeout(() => setAnnouncement(t(text)), 60);
     }
     window.addEventListener(ANNOUNCE_EVENT, onAnnounce);
     return () => {
       window.removeEventListener(ANNOUNCE_EVENT, onAnnounce);
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [t]);
 
   return (
     <div aria-live="polite" role="status" className="sr-only" data-testid="app-announcer">

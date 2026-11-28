@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * The match moment. Both partners said yes, and this is the screen that says
  * so. Everything below is in the DOM from the first render; the reveal is a
@@ -199,6 +201,7 @@ function readMatchSeed(): { celebration: Celebration; morphed: boolean } {
 }
 
 export default function MutualPage() {
+  const { locale } = useLocale();
   const router = useRouter();
   useDayRollover();
   const [celebration, setCelebration] = useState<Celebration>({
@@ -329,8 +332,8 @@ export default function MutualPage() {
           if (!cancelled) {
             const requesterIsMe = String(match.requesterEmail || "").toLowerCase() === myEmail;
             const reviewerIsMe = String(match.reviewerEmail || "").toLowerCase() === myEmail;
-            const requester = requesterIsMe ? "You" : firstName(match.requesterName || match.requester || "") || "Their Ask";
-            const reviewer = reviewerIsMe ? "You" : firstName(match.reviewerName || match.reviewer || "") || "Their reply";
+            const requester = requesterIsMe ? tr("You") : firstName(match.requesterName || match.requester || "") || tr("Their Ask");
+            const reviewer = reviewerIsMe ? tr("You") : firstName(match.reviewerName || match.reviewer || "") || tr("Their reply");
             const notes: Celebration["notes"] = [];
             const askNote = String(match.note || "").trim();
             if (askNote) notes.push({ id: "ask", author: requester, text: askNote });
@@ -412,10 +415,10 @@ export default function MutualPage() {
   async function passTonight() {
     if (!passContext || passBusy) return;
     const confirmed = await confirmAction({
-      title: "Change of plans?",
-      body: "It comes off the Sexboard for both of you. No reason needed, and nothing is counted.",
-      confirmLabel: "Change plans",
-      cancelLabel: "Keep it",
+      title: tr("Change of plans?"),
+      body: tr("It comes off the Sexboard for both of you. No reason needed, and nothing is counted."),
+      confirmLabel: tr("Change plans"),
+      cancelLabel: tr("Keep it"),
     });
     if (!confirmed) return;
     setPassBusy(true);
@@ -429,7 +432,7 @@ export default function MutualPage() {
       if (navigator.vibrate) navigator.vibrate(8);
       router.push("/sexboard");
     } catch (error) {
-      setPassError(error instanceof Error ? error.message : "Couldn't change plans. Try again.");
+      setPassError(error instanceof Error ? error.message : tr("Couldn't change plans. Try again."));
       setPassBusy(false);
     }
   }
@@ -461,7 +464,7 @@ export default function MutualPage() {
       ? fromDatetimeLocalValue(customValue)
       : slot ? resolvePlanSlot(slot, current) : null;
     if (!clear && !isPlannableTime(target, current)) {
-      setPlanError(slot === "custom" ? `Pick a time from now up to ${PLAN_MAX_AHEAD_DAYS} days out.` : "Pick when.");
+      setPlanError(slot === "custom" ? tr("Pick a time from now up to {p0} days out.", { p0: PLAN_MAX_AHEAD_DAYS }) : tr("Pick when."));
       return;
     }
     setPlanBusy(true);
@@ -477,26 +480,28 @@ export default function MutualPage() {
       setNow(new Date());
       setPickerOpen(false);
       // Spoken through the app's one polite announcer.
-      announce(clear || !target ? "Plan cleared." : `Planned for ${planLabel(target, current)}.`);
+      announce(clear || !target ? tr("Plan cleared.") : tr("Planned for {p0}.", { p0: planLabel(target, current) }));
       if (!clear && typeof navigator.vibrate === "function") navigator.vibrate(12);
       window.requestAnimationFrame(() => planButtonRef.current?.focus());
     } catch (error) {
-      setPlanError(error instanceof Error ? error.message : "Couldn't save the plan. Try again.");
+      setPlanError(error instanceof Error ? error.message : tr("Couldn't save the plan. Try again."));
     } finally {
       setPlanBusy(false);
     }
   }
 
   const label = useMemo(() => {
-    if (celebration.source === "pile") return "The Pile found overlap.";
-    if (celebration.source === "shelf") return "You both wanted this.";
-    if (celebration.source === "kink") return "You both leaned in.";
-    return "The Ask landed.";
-  }, [celebration.source]);
+    // Presentation helpers read the active language.
+    void locale;
+    if (celebration.source === "pile") return tr("The Pile found overlap.");
+    if (celebration.source === "shelf") return tr("You both wanted this.");
+    if (celebration.source === "kink") return tr("You both leaned in.");
+    return tr("The Ask landed.");
+  }, [celebration.source, locale]);
 
-  const fallbackLabel = `${celebration.count} mutual yes${celebration.count === 1 ? "" : "es"}`;
+  const fallbackLabel = tr("{p0} mutual yes{p1}", { p0: celebration.count, p1: celebration.count === 1 ? "" : "es" });
   const narrationText = celebration.narration || fallbackNarrationForCelebration(celebration);
-  const partner = partnerName || "them";
+  const partner = partnerName || tr("your partner");
   const canPlan = Boolean(celebration.requestId) && celebration.source === "ask";
   const whenLabel = plannedDate
     ? planLabel(plannedDate, now)
@@ -524,16 +529,12 @@ export default function MutualPage() {
             <div className="mutual-mark match-mark match-mark--quiet" aria-hidden="true">
               <RibbonMark />
             </div>
-            <p className="mutual-eyebrow">This Ask changed.</p>
-            <h1 className="h-intimate mutual-title" tabIndex={-1}>This one&rsquo;s no longer active.</h1>
-            <p className="mutual-narration mutual-narration--fallback" aria-live="polite">
-              It may have been passed, taken back, or expired. Check the Sexboard for what&rsquo;s on now.
-            </p>
+            <p className="mutual-eyebrow">{tr("This Ask changed.")}</p>
+            <h1 className="h-intimate mutual-title" tabIndex={-1}>{tr("This one’s no longer active.")}</h1>
+            <p className="mutual-narration mutual-narration--fallback" aria-live="polite">{tr("It may have been passed, taken back, or expired. Check the Sexboard for what’s on now.")} </p>
           </div>
           <div className="match-dock">
-            <Link href="/sexboard" className="cta-primary match-cta pressable">
-              Back to Sexboard
-            </Link>
+            <Link href="/sexboard" className="cta-primary match-cta pressable">{tr("Back to Sexboard")} </Link>
           </div>
         </section>
       </main>
@@ -563,13 +564,11 @@ export default function MutualPage() {
             <span className="match-spark" />
           </div>
 
-          <p className="mutual-eyebrow match-kicker">{label}</p>
-          <h1 id="match-title" ref={headingRef} tabIndex={-1} className="h-intimate mutual-title match-title">
-            Both of you said yes.
-          </h1>
+          <p className="mutual-eyebrow match-kicker">{tr(label)}</p>
+          <h1 id="match-title" ref={headingRef} tabIndex={-1} className="h-intimate mutual-title match-title">{tr("Both of you said yes.")} </h1>
 
           <div className="match-hero" data-match-hero="" data-ready={heroReady ? "1" : "0"} aria-live="polite">
-            <ul className="match-acts" aria-label="What you matched on">
+            <ul className="match-acts" aria-label={tr("What you matched on")}>
               {heroActs.length ? heroActs.map((act, index) => {
                 const { emoji, name } = splitActLabel(act);
                 return (
@@ -590,16 +589,16 @@ export default function MutualPage() {
             </ul>
             {whenLabel ? (
               <p className="match-when">
-                <span className={plannedDate ? "match-when-time is-planned" : "match-when-time"}>{whenLabel}</span>
-                {partnerName ? <span className="match-when-with"> · with {partnerName}</span> : null}
+                <span className={plannedDate ? "match-when-time is-planned" : "match-when-time"}>{tr(whenLabel)}</span>
+                {partnerName ? <span className="match-when-with"> {tr("· with")} {partnerName}</span> : null}
               </p>
             ) : partnerName ? (
-              <p className="match-when"><span className="match-when-with">You and {partnerName}</span></p>
+              <p className="match-when"><span className="match-when-with">{tr("You and")} {partnerName}</span></p>
             ) : null}
           </div>
 
           <p className={`mutual-narration ${celebration.narration ? "" : "mutual-narration--fallback"}`}>
-            {narrationText}
+            {tr(narrationText)}
           </p>
 
           {celebration.notes.length > 0 && (
@@ -609,7 +608,7 @@ export default function MutualPage() {
                   <blockquote className="mutual-note-text">{note.text}</blockquote>
                   <figcaption className="mutual-note-label">
                     {note.author}
-                    {note.label ? <span className="mutual-note-act"> · on {note.label}</span> : null}
+                    {note.label ? <span className="mutual-note-act"> {tr("· on")} {note.label}</span> : null}
                   </figcaption>
                 </figure>
               ))}
@@ -623,7 +622,7 @@ export default function MutualPage() {
               disabled={passBusy}
               onClick={passTonight}
             >
-              {passBusy ? "Changing plans..." : "Change of plans"}
+              {passBusy ? tr("Changing plans...") : tr("Change of plans")}
             </button>
           )}
           {passError && <p className="mutual-error" role="alert">{passError}</p>}
@@ -639,18 +638,18 @@ export default function MutualPage() {
               }}
             >
               <fieldset ref={pickerRef} className="match-plan-fieldset" aria-describedby="match-plan-belief">
-                <legend className="match-plan-legend">When?</legend>
+                <legend className="match-plan-legend">{tr("When?")}</legend>
                 {/* Research-backed nudge; sources in lib/plan-time.ts. */}
-                <p id="match-plan-belief" className="match-plan-belief">{PLAN_BELIEF_LINE}</p>
+                <p id="match-plan-belief" className="match-plan-belief">{tr(PLAN_BELIEF_LINE)}</p>
                 <div className="match-plan-options">
                   {PLAN_SLOTS.map((option) => {
                     const resolved = resolvePlanSlot(option.id, now);
                     const hint = option.id === "custom"
-                      ? "Day and time"
+                      ? tr("Day and time")
                       : !resolved
                       ? ""
                       : option.id === "weekend"
-                      ? `${resolved.toLocaleDateString("en-US", { weekday: "short" })}, ${planTimeLabel(resolved)}`
+                      ? `${resolved.toLocaleDateString(getActiveLocale() === "ru" ? "ru-RU" : "en-US", { weekday: "short" })}, ${planTimeLabel(resolved)}`
                       : option.id === "tonight" && planDayLabel(resolved, now) !== "Tonight"
                       ? `${planDayLabel(resolved, now)}, ${planTimeLabel(resolved)}`
                       : planTimeLabel(resolved);
@@ -666,7 +665,7 @@ export default function MutualPage() {
                             setPlanError("");
                           }}
                         />
-                        <span className="match-plan-option-label">{option.label}</span>
+                        <span className="match-plan-option-label">{tr(option.label)}</span>
                         <span className="match-plan-option-hint">{hint}</span>
                       </label>
                     );
@@ -674,7 +673,7 @@ export default function MutualPage() {
                 </div>
                 {slot === "custom" && (
                   <label className="match-plan-custom">
-                    <span className="match-plan-custom-label">Day and time</span>
+                    <span className="match-plan-custom-label">{tr("Day and time")}</span>
                     <input
                       type="datetime-local"
                       className="match-plan-input"
@@ -691,17 +690,13 @@ export default function MutualPage() {
               </fieldset>
               {planError && <p className="mutual-error match-plan-error" role="alert">{planError}</p>}
               <div className="match-plan-actions">
-                <button type="button" className="btn-ghost match-secondary pressable" onClick={closePicker} disabled={planBusy}>
-                  Cancel
-                </button>
+                <button type="button" className="btn-ghost match-secondary pressable" onClick={closePicker} disabled={planBusy}>{tr("Cancel")} </button>
                 <button type="submit" className="cta-primary match-cta pressable" disabled={planBusy || !slot}>
-                  {planBusy ? "Saving..." : "Save plan"}
+                  {planBusy ? tr("Saving...") : tr("Save plan")}
                 </button>
               </div>
               {plannedDate && (
-                <button type="button" className="match-pass match-plan-clear pressable" onClick={() => void savePlan(true)} disabled={planBusy}>
-                  Clear the plan
-                </button>
+                <button type="button" className="match-pass match-plan-clear pressable" onClick={() => void savePlan(true)} disabled={planBusy}>{tr("Clear the plan")} </button>
               )}
             </form>
           ) : (
@@ -716,10 +711,10 @@ export default function MutualPage() {
                       onClick={openPicker}
                     >
                       <span className="match-planned-copy">
-                        <span className="match-planned-kicker">Planned</span>
+                        <span className="match-planned-kicker">{tr("Planned")}</span>
                         <span className="match-planned-time">{planLabel(plannedDate, now)}</span>
                       </span>
-                      <span className="match-planned-action">Change</span>
+                      <span className="match-planned-action">{tr("Change")}</span>
                     </button>
                   </div>
                 ) : (
@@ -730,18 +725,14 @@ export default function MutualPage() {
                     onClick={openPicker}
                     disabled={!passContext}
                     aria-describedby="match-plan-hint"
-                  >
-                    Plan it
-                  </button>
+                  >{tr("Plan it")} </button>
                 )
               ) : null}
               {canPlan && !plannedDate && (
-                <p id="match-plan-hint" className="sr-only">Put it on the calendar for both of you.</p>
+                <p id="match-plan-hint" className="sr-only">{tr("Put it on the calendar for both of you.")}</p>
               )}
               {canPlan && plannedDate ? (
-                <p id="match-plan-teaser-hint" className="match-planned-teaser">
-                  The waiting&rsquo;s part of it. Give {partner} something to think about until then.
-                </p>
+                <p id="match-plan-teaser-hint" className="match-planned-teaser">{tr("The waiting’s part of it. Give {partner} something to think about until then.", { partner })} </p>
               ) : null}
               <div className={canPlan ? "match-secondary-row" : "match-secondary-row match-secondary-row--lead"}>
                 {canPlan ? (
@@ -753,25 +744,17 @@ export default function MutualPage() {
                         href={`/chat?draft=${encodeURIComponent(planTeaserDraft(plannedDate, now))}`}
                         className="cta-primary match-secondary pressable"
                         aria-describedby="match-plan-teaser-hint"
-                      >
-                        Send a teaser
-                      </Link>
+                      >{tr("Send a teaser")} </Link>
                     ) : (
-                      <Link href="/chat" className="btn-ghost match-secondary pressable">
-                        Message {partner}
+                      <Link href="/chat" className="btn-ghost match-secondary pressable">{tr("Message")} {partner}
                       </Link>
                     )}
-                    <Link href="/sexboard" className="btn-ghost match-secondary pressable">
-                      Back to Sexboard
-                    </Link>
+                    <Link href="/sexboard" className="btn-ghost match-secondary pressable">{tr("Back to Sexboard")} </Link>
                   </>
                 ) : (
                   <>
-                    <Link href="/sexboard" className="cta-primary match-cta pressable">
-                      Back to Sexboard
-                    </Link>
-                    <Link href="/chat" className="btn-ghost match-secondary pressable">
-                      Message {partner}
+                    <Link href="/sexboard" className="cta-primary match-cta pressable">{tr("Back to Sexboard")} </Link>
+                    <Link href="/chat" className="btn-ghost match-secondary pressable">{tr("Message")} {partner}
                     </Link>
                   </>
                 )}
@@ -790,6 +773,7 @@ export default function MutualPage() {
  * Drawn together they start apart, cross in the middle and close one loop.
  */
 function RibbonMark() {
+  useLocale();
   return (
     <svg className="match-ribbon" width="168" height="84" viewBox="0 0 100 50" fill="none">
       <path
@@ -822,9 +806,9 @@ function splitActLabel(label: string): { emoji: string; name: string } {
 }
 
 function fallbackNarrationForCelebration(celebration: Celebration) {
-  if (celebration.source === "pile") return "The overlap is locked. The rest is getting close.";
-  if (celebration.source === "shelf" || celebration.source === "kink") return "That shared yes is locked in. Now it gets real.";
-  return "That yes is locked in. Now it gets real.";
+  if (celebration.source === "pile") return tr("The overlap is locked. The rest is getting close.");
+  if (celebration.source === "shelf" || celebration.source === "kink") return tr("That shared yes is locked in. Now it gets real.");
+  return tr("That yes is locked in. Now it gets real.");
 }
 
 function firstName(value: string) {

@@ -1,3 +1,4 @@
+import { translate as tr, getActiveLocale } from "./locale-string";
 /**
  * "Plan it" time helpers for the match moment (/mutual) and the Sexboard's
  * Planned rows. Everything is local time on the viewer's device: the plan is
@@ -58,6 +59,7 @@ function dayDiff(target: Date, now: Date) {
 
 /** "9 pm", "8:30 pm", "11 am". */
 export function planTimeLabel(date: Date): string {
+  if (getActiveLocale() === "ru") return date.toLocaleTimeString("ru-RU", {hour: "2-digit", minute: "2-digit"});
   const hours = date.getHours();
   const minutes = date.getMinutes();
   const suffix = hours >= 12 ? "pm" : "am";
@@ -68,10 +70,10 @@ export function planTimeLabel(date: Date): string {
 /** "Tonight", "Today", "Tomorrow", "Saturday", "Oct 14". */
 export function planDayLabel(date: Date, now: Date = new Date()): string {
   const diff = dayDiff(date, now);
-  if (diff === 0) return date.getHours() >= 17 ? "Tonight" : "Today";
-  if (diff === 1) return "Tomorrow";
-  if (diff > 1 && diff < 7) return date.toLocaleDateString("en-US", { weekday: "long" });
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (diff === 0) return tr(date.getHours() >= 17 ? "Tonight" : "Today");
+  if (diff === 1) return tr("Tomorrow");
+  if (diff > 1 && diff < 7) return date.toLocaleDateString(getActiveLocale() === "ru" ? "ru-RU" : "en-US", { weekday: "long" });
+  return date.toLocaleDateString(getActiveLocale() === "ru" ? "ru-RU" : "en-US", { month: "short", day: "numeric" });
 }
 
 /** "Tonight, 9 pm" · "Saturday, 9 pm" · "Oct 14, 8:30 pm". */
@@ -102,13 +104,13 @@ export const PLAN_BELIEF_LINE = "Couples who plan sex enjoy it as much as the sp
  */
 export function planCountdown(date: Date, now: Date = new Date()): string {
   const minutes = Math.round((date.getTime() - now.getTime()) / 60_000);
-  if (minutes < 0) return "It’s time";
-  if (minutes <= 5) return "Any minute now";
-  if (minutes < 55) return `In ${minutes} minutes`;
+  if (minutes < 0) return tr("It’s time");
+  if (minutes <= 5) return tr("Any minute now");
+  if (minutes < 55) return tr("In {count} minutes", {count: minutes});
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return hours === 1 ? "In an hour" : `In ${hours} hours`;
+  if (hours < 24) return hours === 1 ? tr("In an hour") : tr("In {count} hours", {count: hours});
   const days = dayDiff(date, now);
-  return days <= 1 ? "Tomorrow" : `In ${days} days`;
+  return days <= 1 ? tr("Tomorrow") : tr("In {count} days", {count: days});
 }
 
 /**

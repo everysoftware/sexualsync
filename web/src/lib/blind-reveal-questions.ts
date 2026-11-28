@@ -1,3 +1,5 @@
+import { translate as tr } from "./locale-string";
+
 // Blind Reveal questions: one prompt, two private answers, opened together.
 //
 // Every question here asks the answerer to say something they'd hesitate to
@@ -37,6 +39,11 @@ export const DEFAULT_BLIND_REVEAL_QUESTION = BLIND_REVEAL_QUESTIONS[0];
 // The next question after `current`, wrapping around. A custom question the
 // user typed starts the cycle from the top.
 export function nextBlindRevealQuestion(current: string): string {
-  const index = BLIND_REVEAL_QUESTIONS.indexOf(current.trim());
+  const index = BLIND_REVEAL_QUESTIONS.findIndex((question) => question === current.trim() || tr(question) === current.trim());
   return BLIND_REVEAL_QUESTIONS[(index + 1) % BLIND_REVEAL_QUESTIONS.length];
+}
+
+/** Translate curated questions while keeping custom questions exactly as written. */
+export function blindRevealQuestionLabel(question: string): string {
+  return BLIND_REVEAL_QUESTIONS.includes(question) ? tr(question) : question;
 }

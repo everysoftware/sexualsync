@@ -108,7 +108,7 @@ async function callLLMOnce(env, input, attempt = 0) {
     filming: !!input.filming,
   });
   const messages = [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: SYSTEM_PROMPT + (input.locale === "ru" ? "\nWrite the output in natural Russian. Preserve names." : "") },
     { role: "user",   content: userPayload },
   ];
   // On retry, push the model harder away from purple language by injecting
@@ -221,6 +221,7 @@ export async function onRequest(context) {
   catch { return jsonResponse(400, { error: "Invalid JSON." }); }
 
   const input = {
+    locale: payload.locale === "ru" ? "ru" : "en",
     you:     String(payload.you || "").trim().slice(0, 80),
     partner: String(payload.partner || "").trim().slice(0, 80),
     acts:    Array.isArray(payload.acts) ? payload.acts.slice(0, 12).map((s) => String(s).slice(0, 120)) : [],

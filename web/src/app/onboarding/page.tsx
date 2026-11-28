@@ -1,5 +1,5 @@
 "use client";
-
+import { translate as tr } from "@/lib/locale-string";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -95,7 +95,7 @@ export default function OnboardingPage() {
             if (cancelled) return;
             setStage({
               kind: "error",
-              message: error instanceof Error ? error.message : "Couldn't prepare your invite link.",
+              message: error instanceof Error ? error.message : tr("Couldn't prepare your invite link."),
             });
             return;
           }
@@ -111,7 +111,7 @@ export default function OnboardingPage() {
         }
         setStage({
           kind: "error",
-          message: error instanceof Error ? error.message : "Couldn't load your account.",
+          message: error instanceof Error ? error.message : tr("Couldn't load your account."),
         });
       }
     })();
@@ -136,13 +136,13 @@ export default function OnboardingPage() {
       });
       const workspace = profile.activeWorkspace;
       if (!workspace) {
-        throw new Error("Workspace was not created.");
+        throw new Error(tr("Workspace was not created."));
       }
       // Set the room passphrase next. The invite link is only created after
       // encryption is on, so a partner never joins an unencrypted room.
       setStage({ kind: "encrypt", workspace });
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Couldn't create the room.");
+      setSubmitError(error instanceof Error ? error.message : tr("Couldn't create the room."));
     } finally {
       setBusy(false);
     }
@@ -157,8 +157,8 @@ export default function OnboardingPage() {
 
   async function submitPassphrase(workspace: Workspace) {
     const pass = passphrase.trim();
-    if (pass.length < 16) { setSubmitError("Use at least 16 characters for a new room passphrase."); return; }
-    if (pass !== confirmPass.trim()) { setSubmitError("The two passphrases don't match."); return; }
+    if (pass.length < 16) { setSubmitError(tr("Use at least 16 characters for a new room passphrase.")); return; }
+    if (pass !== confirmPass.trim()) { setSubmitError(tr("The two passphrases don't match.")); return; }
     setBusy(true);
     setSubmitError(null);
     try {
@@ -185,7 +185,7 @@ export default function OnboardingPage() {
         inviteId: invite.invite.id,
       });
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Couldn't turn on encryption. Try again.");
+      setSubmitError(error instanceof Error ? error.message : tr("Couldn't turn on encryption. Try again."));
     } finally {
       setBusy(false);
     }
@@ -219,16 +219,16 @@ export default function OnboardingPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
-      setSubmitError("Couldn't copy. You can long-press the link to copy manually.");
+      setSubmitError(tr("Couldn't copy. You can long-press the link to copy manually."));
     }
   }
 
   async function shareLink(url: string, partner: string) {
-    const text = `Join me in our private space on Sexualsync: ${url}`;
+    const text = tr("Join me in our private space on Sexualsync: {value0}", {value0: url});
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
         await navigator.share({
-          title: "Sexualsync invite",
+          title: tr("Sexualsync invite"),
           text,
           url,
         });
@@ -257,7 +257,7 @@ export default function OnboardingPage() {
         inviteId: created.invite.id,
       } : current);
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Couldn't regenerate the link. Try again or refresh.");
+      setSubmitError(error instanceof Error ? error.message : tr("Couldn't regenerate the link. Try again or refresh."));
     } finally {
       setBusy(false);
     }
@@ -499,14 +499,14 @@ function Body(props: {
         <div className="onboarding-share-row">
           <a
             className="onboarding-share-btn"
-            href={`mailto:?subject=${encodeURIComponent("A private room for the two of us")}&body=${encodeURIComponent(`Join me in our private space on Sexualsync:\n\n${url}`)}`}
+            href={`mailto:?subject=${encodeURIComponent("A private room for the two of us")}&body=${encodeURIComponent(tr("Join me in our private space on Sexualsync:\n\n{value0}", {value0: url}))}`}
           >
             <span className="onboarding-share-icon" aria-hidden="true">✉</span>
             {t("Email")}
           </a>
           <a
             className="onboarding-share-btn"
-            href={`sms:?&body=${encodeURIComponent(`Join me in our private space on Sexualsync: ${url}`)}`}
+            href={`sms:?&body=${encodeURIComponent(tr("Join me in our private space on Sexualsync: {value0}", {value0: url}))}`}
           >
             <span className="onboarding-share-icon" aria-hidden="true">💬</span>
             {t("Messages")}

@@ -1,8 +1,11 @@
+"use client";
+import { useLocale } from "@/lib/locale";
 import { Suspense } from "react";
 import SignedOutPanel, { SignedOutDefault } from "./_SignedOutPanel";
 import "./signed-out.css";
 
 export default function SignedOutPage() {
+  useLocale();
   return (
     <main id="app-main" tabIndex={-1} className="surface signed-out min-h-screen">
       <div className="atmosphere" aria-hidden="true">

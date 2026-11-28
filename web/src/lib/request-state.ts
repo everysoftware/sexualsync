@@ -1,3 +1,5 @@
+import { translate as tr } from "./locale-string";
+
 import type { DecisionItem, RequestRecord } from "@/lib/types";
 
 export type RequestCounterItem = Pick<DecisionItem, "targetType"> & {
@@ -168,7 +170,7 @@ export function addLocalDays(value: Date, days: number): Date {
 }
 
 export function timingCopyForRequest(request: RequestRecord): string {
-  return currentTimingLabel(request).toLowerCase();
+  return tr(currentTimingLabel(request).toLowerCase());
 }
 
 /**
@@ -196,40 +198,40 @@ export type AskStatusTone = "yes" | "no" | "neutral";
  */
 export function askStatusLabel(
   request: RequestRecord,
-  { mine, partnerName = "your partner" }: { mine: boolean; partnerName?: string },
+  { mine, partnerName = tr("your partner") }: { mine: boolean; partnerName?: string },
 ): { label: string; tone: AskStatusTone } {
   const actDecisions = requestedActDecisions(request);
   const anyYes = actDecisions.some((item) => item.decision === "Yes");
   const allNo = actDecisions.length > 0 && actDecisions.every((item) => item.decision === "No");
   switch (request.status) {
     case "draft":
-      return { label: "Draft", tone: "neutral" };
+      return { label: tr("Draft"), tone: "neutral" };
     case "pending":
     case "sent":
       // The reviewer is never told an Ask is "waiting on" them (research rec #1:
       // approach framing, no guilt). It's simply for them.
-      return { label: mine ? `Waiting on ${partnerName}` : "For you", tone: "neutral" };
+      return { label: mine ? tr("Waiting on {partner}", { partner: partnerName }) : tr("For you"), tone: "neutral" };
     case "maybe":
-      return { label: mine ? `${partnerName} said maybe` : "You said maybe", tone: "neutral" };
+      return { label: mine ? tr("{partner} said maybe", { partner: partnerName }) : tr("You said maybe"), tone: "neutral" };
     case "reviewed":
     case "on_deck":
-      if (hasPendingRequestCounter(request)) return { label: "Countered", tone: "neutral" };
-      if (request.counterAcceptedAt || anyYes) return { label: "Yes", tone: "yes" };
+      if (hasPendingRequestCounter(request)) return { label: tr("Countered"), tone: "neutral" };
+      if (request.counterAcceptedAt || anyYes) return { label: tr("Yes"), tone: "yes" };
       // A pass is "for now", never a cold verdict (research rec #2).
-      if (allNo) return { label: "Passed for now", tone: "neutral" };
-      if (request.status === "on_deck") return { label: "Yes", tone: "yes" };
-      return { label: mine ? `${partnerName} replied` : "You replied", tone: "neutral" };
+      if (allNo) return { label: tr("Passed for now"), tone: "neutral" };
+      if (request.status === "on_deck") return { label: tr("Yes"), tone: "yes" };
+      return { label: mine ? tr("{partner} replied", { partner: partnerName }) : tr("You replied"), tone: "neutral" };
     case "completed":
-      return { label: "Done", tone: "neutral" };
+      return { label: tr("Done"), tone: "neutral" };
     case "expired":
-      return { label: "Expired", tone: "neutral" };
+      return { label: tr("Expired"), tone: "neutral" };
     case "archived":
       // An agreed Ask either partner withdrew: no blame, not a pass or a cancel.
-      if (request.withdrawnAt || (request.passedAt && anyYes)) return { label: "Change of plans", tone: "neutral" };
-      if (request.passedAt || allNo) return { label: "Passed for now", tone: "neutral" };
-      return { label: "Archived", tone: "neutral" };
+      if (request.withdrawnAt || (request.passedAt && anyYes)) return { label: tr("Change of plans"), tone: "neutral" };
+      if (request.passedAt || allNo) return { label: tr("Passed for now"), tone: "neutral" };
+      return { label: tr("Archived"), tone: "neutral" };
     default:
-      return { label: "Open", tone: "neutral" };
+      return { label: tr("Open"), tone: "neutral" };
   }
 }
 
@@ -252,11 +254,11 @@ export function requestedActDecisions(request: Pick<RequestRecord, "decisions">)
 /** Human word for one reply decision ("No" reads as a pass, never a rejection). */
 export function replyDecisionLabel(decision: DecisionItem["decision"]): string {
   switch (decision) {
-    case "Yes": return "Yes";
-    case "No": return "Pass";
-    case "Maybe": return "Maybe";
-    case "Let's chat": return "Let's talk";
-    case "Counter": return "Counter";
-    default: return "No answer";
+    case "Yes": return tr("Yes");
+    case "No": return tr("Pass");
+    case "Maybe": return tr("Maybe");
+    case "Let's chat": return tr("Let's talk");
+    case "Counter": return tr("Counter");
+    default: return tr("No answer");
   }
 }

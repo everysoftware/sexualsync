@@ -75,6 +75,7 @@ export function fallbackMatchNarration(input) {
 
 function cleanNarrationInput(input) {
   return {
+    locale: input.locale === "ru" ? "ru" : "en",
     you: String(input.you || "").trim().slice(0, 80),
     partner: String(input.partner || "").trim().slice(0, 80),
     acts: Array.isArray(input.acts) ? input.acts.slice(0, 12).map((label) => String(label).slice(0, 120)) : [],
@@ -88,8 +89,11 @@ function hasBannedWord(value) {
 }
 
 async function callLLMOnce(env, input, options, attempt = 0) {
+  const languageRule = input.locale === "ru"
+    ? "\n\nOUTPUT LANGUAGE: Russian (русский). Write the entire sentence in natural Russian, even when names or act labels are in English. Keep real names. Do not include English prose."
+    : "\n\nOUTPUT LANGUAGE: English.";
   const messages = [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: SYSTEM_PROMPT + languageRule },
     {
       role: "user",
       content: JSON.stringify({
@@ -98,13 +102,14 @@ async function callLLMOnce(env, input, options, attempt = 0) {
         acts: (input.acts || []).map(stripNarrationEmoji),
         timing: input.timing || "Tonight",
         filming: !!input.filming,
+        locale: input.locale,
       }),
     },
   ];
   if (attempt > 0) {
     messages.push({
       role: "user",
-      content: "Your last reply broke the rules. Stop listing acts. Pick the hottest angle, make it physical and hungry. ONE sentence under 18 words.",
+      content: "Your last reply broke the rules. Stop listing acts. Pick the hottest angle, make it physical and hungry. ONE sentence under 18 words." + languageRule,
     });
   }
 
@@ -141,10 +146,14 @@ async function callLLMOnce(env, input, options, attempt = 0) {
 
 async function callLLM(env, input, options) {
   const first = await callLLMOnce(env, input, options, 0);
-  if (!hasBannedWord(first)) return first;
+  const inRequestedLanguage = (text) => input.locale !== "ru" || /[а-яё]/i.test(text);
+  if (!hasBannedWord(first) && inRequestedLanguage(first)) return first;
   try {
-    return await callLLMOnce(env, input, options, 1);
-  } catch {
+    const second = await callLLMOnce(env, input, options, 1);
+    if (!inRequestedLanguage(second)) throw new Error("LLM did not return Russian narration.");
+    return second;
+  } catch (error) {
+    if (!inRequestedLanguage(first)) throw error;
     return first;
   }
 }

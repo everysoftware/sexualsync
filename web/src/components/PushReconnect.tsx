@@ -1,5 +1,4 @@
 "use client";
-
 /**
  * Silently re-ensures this device's push subscription on app launch.
  *

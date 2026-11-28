@@ -248,12 +248,26 @@ export function isWithdrawnRequest(request) {
 
 export const WITHDRAWN_RESTORE_ERROR = "This one was set aside. Ask again instead.";
 
+function matchNarrationLocale(context, explicit) {
+  if (explicit === "ru" || explicit === "en") return explicit;
+  try {
+    const request = context.request;
+    const language = new URL(request.url).searchParams.get("locale") || request.headers.get("x-app-locale") || request.headers.get("accept-language") || "en";
+    return /^ru(?:\b|[-_])/i.test(language) ? "ru" : "en";
+  } catch { return "en"; }
+}
+
+function matchNarrationForLocale(request, locale = "en") {
+  return request?.matchNarrations?.[locale] || (locale === "en" ? request?.matchNarration || "" : "");
+}
+
 function matchNarrationInputForRequest(request, options = {}) {
   const acts = approvedActLabelsForNarration(request, options);
   const you = firstName(request?.requesterName || request?.requester || "");
   const partner = firstName(request?.reviewerName || request?.reviewer || "");
   if (!acts.length || !you || !partner) return null;
   return {
+    locale: options.locale === "ru" ? "ru" : "en",
     you,
     partner,
     acts,
@@ -262,22 +276,24 @@ function matchNarrationInputForRequest(request, options = {}) {
   };
 }
 
-async function requestWithCachedMatchNarration(env, request) {
-  if (request?.matchNarration) return request;
-  const input = matchNarrationInputForRequest(request);
+async function requestWithCachedMatchNarration(env, request, locale = "en") {
+  if (matchNarrationForLocale(request, locale)) return request;
+  const input = matchNarrationInputForRequest(request, { locale });
   if (!input) return request;
   const cached = await readCachedMatchNarration(env, input);
   const text = cleanShortText(cached.text, 260);
   if (!text) return request;
   return {
     ...request,
-    matchNarration: text,
+    matchNarrations: { ...request.matchNarrations, [locale]: text },
+    ...(locale === "en" ? { matchNarration: text } : {}),
     matchNarrationAt: new Date().toISOString()
   };
 }
 
 function prewarmRequestCounterNarrationCache(context, workspaceId, request) {
-  if (request?.matchNarration) return;
+  const locale = matchNarrationLocale(context);
+  if (matchNarrationForLocale(request, locale)) return;
   const counterItems = counterItemsForRequest(request);
   const timingCounter = counterItems.find((item) => item.targetType === "timing") || null;
   const filmingCounter = counterItems.find((item) => item.targetType === "filming") || null;
@@ -286,7 +302,7 @@ function prewarmRequestCounterNarrationCache(context, workspaceId, request) {
     timing: timingFromCounter(timingCounter?.label || "") || request.timing || "Tonight",
     filming: filmingFromCounter(filmingCounter?.label || "") || request.filming || "No"
   };
-  const input = matchNarrationInputForRequest(candidateRequest, { includeCounters: true });
+  const input = matchNarrationInputForRequest(candidateRequest, { includeCounters: true, locale });
   if (!input) return;
   runAfterResponse(context, async () => {
     const limited = await checkRateLimit(context.env, {
@@ -305,9 +321,9 @@ function prewarmRequestCounterNarrationCache(context, workspaceId, request) {
   });
 }
 
-function prewarmRequestMatchNarration(context, workspaceId, request) {
-  if (request?.matchNarration) return;
-  const input = matchNarrationInputForRequest(request);
+function prewarmRequestMatchNarration(context, workspaceId, request, locale = matchNarrationLocale(context)) {
+  if (matchNarrationForLocale(request, locale)) return;
+  const input = matchNarrationInputForRequest(request, { locale });
   if (!input) return;
   runAfterResponse(context, async () => {
     const limited = await checkRateLimit(context.env, {
@@ -328,24 +344,26 @@ function prewarmRequestMatchNarration(context, workspaceId, request) {
     // Per-workspace key; the `item.workspaceId !== workspaceId` guard is now
     // redundant (the key is already scoped) but kept as a defensive no-op.
     await writeRequestsAtomic(context.env, workspaceId, (fresh) => fresh.map((item) => {
-      if (item.id !== request.id || item.workspaceId !== workspaceId || item.matchNarration) return item;
+      if (item.id !== request.id || item.workspaceId !== workspaceId || matchNarrationForLocale(item, locale)) return item;
+      if (JSON.stringify(matchNarrationInputForRequest(item, { locale })) !== JSON.stringify(input)) return item;
       return {
         ...item,
-        matchNarration: text,
+        matchNarrations: { ...item.matchNarrations, [locale]: text },
+        ...(locale === "en" ? { matchNarration: text } : {}),
         matchNarrationAt: new Date().toISOString()
       };
     }));
   });
 }
 
-function scheduleMissingMatchNarrationPrewarm(context, workspaceId, workspaceIds, requests) {
+function scheduleMissingMatchNarrationPrewarm(context, workspaceId, workspaceIds, requests, locale = matchNarrationLocale(context)) {
   const ids = workspaceIdSet(workspaceIds);
   requests
     .filter((request) => ids.has(request.workspaceId))
-    .filter((request) => !request.matchNarration && ["reviewed", "on_deck"].includes(request.status))
+    .filter((request) => !request.encryptedPayload && !matchNarrationForLocale(request, locale) && ["reviewed", "on_deck"].includes(request.status))
     .filter((request) => matchNarrationInputForRequest(request))
     .slice(0, 3)
-    .forEach((request) => prewarmRequestMatchNarration(context, workspaceId, request));
+    .forEach((request) => prewarmRequestMatchNarration(context, request.workspaceId || workspaceId, request, locale));
 }
 
 function decisionCounts(decisions) {
@@ -1040,26 +1058,29 @@ const REQUESTER_ONLY_FIELDS = ["rainCheckDismissedAt", "lastReminderAt", "remind
 // Who said "Change of plans" stays with the person who said it.
 const WITHDRAWER_ONLY_FIELDS = ["withdrawnByEmail", "withdrawnByName"];
 
-export function projectRequestForViewer(request, viewerEmail) {
+export function projectRequestForViewer(request, viewerEmail, locale = "en") {
   if (!request || typeof request !== "object") return request;
   const viewer = normalizeEmail(viewerEmail);
   const hidden = [
     ...(viewer && normalizeEmail(request.requesterEmail) === viewer ? [] : REQUESTER_ONLY_FIELDS),
     ...(viewer && normalizeEmail(request.withdrawnByEmail) === viewer ? [] : WITHDRAWER_ONLY_FIELDS),
+    "matchNarrations",
   ].filter((field) => field in request);
-  if (!hidden.length) return request;
+  const narration = matchNarrationForLocale(request, locale);
+  if (!hidden.length && (!request.matchNarration || request.matchNarration === narration)) return request;
   const projected = { ...request };
   for (const field of hidden) delete projected[field];
+  if ("matchNarration" in request || "matchNarrations" in request) projected.matchNarration = narration;
   return projected;
 }
 
 // Applies projectRequestForViewer to every Ask row a board-shaped body carries.
-export function projectBoardForViewer(body, viewerEmail) {
+export function projectBoardForViewer(body, viewerEmail, locale = "en") {
   if (!body || typeof body !== "object") return body;
   const out = { ...body };
-  if (out.request) out.request = projectRequestForViewer(out.request, viewerEmail);
+  if (out.request) out.request = projectRequestForViewer(out.request, viewerEmail, locale);
   for (const key of ["requests", "activeRequests", "history"]) {
-    if (Array.isArray(out[key])) out[key] = out[key].map((row) => projectRequestForViewer(row, viewerEmail));
+    if (Array.isArray(out[key])) out[key] = out[key].map((row) => projectRequestForViewer(row, viewerEmail, locale));
   }
   return out;
 }
@@ -1100,9 +1121,11 @@ export async function readRequestBoardForWorkspace(env, workspaceId, options = {
     workspaceId,
     ...partitionForWorkspace(allRequests, workspaceIds)
   };
+  const locale = matchNarrationLocale(options.context, options.locale);
+  if (viewerEmail && options.context) scheduleMissingMatchNarrationPrewarm(options.context, workspaceId, workspaceIds, allRequests, locale);
   // Server-side readers (Health) pass no viewer and see full rows; anything
   // that goes back to a client passes its viewer.
-  return viewerEmail ? projectBoardForViewer(board, viewerEmail) : board;
+  return viewerEmail ? projectBoardForViewer(board, viewerEmail, locale) : board;
 }
 
 function buildReviewUrl(env, request, token) {
@@ -1177,7 +1200,8 @@ export async function onRequest(context) {
   if (!identity.ok) return identity.response;
   // Every response from this handler goes back to `identity`, so every Ask row
   // in it is projected for that viewer.
-  const jsonResponse = (status, body) => sendJson(status, projectBoardForViewer(body, identity.email));
+  const locale = matchNarrationLocale(context);
+  const jsonResponse = (status, body) => sendJson(status, projectBoardForViewer(body, identity.email, locale));
 
   const env = context.env;
   const legacyPeople = await legacyPeopleForEnv(env);
@@ -1651,7 +1675,8 @@ export async function onRequest(context) {
       // (the transform may run more than once on a version retry and must stay
       // side-effect-free).
       if (!encryptedCounterOnly) {
-        const narrated = await requestWithCachedMatchNarration(env, { ...existing, ...counterPatch });
+        const narrated = await requestWithCachedMatchNarration(env, { ...existing, ...counterPatch }, locale);
+        if (narrated.matchNarrations) counterPatch.matchNarrations = narrated.matchNarrations;
         if (narrated.matchNarration) {
           counterPatch.matchNarration = narrated.matchNarration;
           counterPatch.matchNarrationAt = narrated.matchNarrationAt;

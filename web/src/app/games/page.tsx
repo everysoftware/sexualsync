@@ -1,5 +1,8 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+
+
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -153,7 +156,7 @@ function Body({ state, onRetry }: { state: LoadState; onRetry: () => unknown }) 
 
   const pile = state.pile;
   const reveal = state.blindReveal;
-  const partnerName = partnerOf(state.workspace, state.auth.email)?.displayName?.split(" ")[0] || "your partner";
+  const partnerName = partnerOf(state.workspace, state.auth.email)?.displayName?.split(" ")[0] || tr("your partner");
   // Same-device drafts from the runners, so a half-answered deck reads as
   // "In progress" here instead of "New".
   const quizDraft = draftProgress(loadRunnerDraft<{ ratings?: Record<string, unknown> }>("sex-quiz", state.workspace.id)?.ratings, QUIZ_DECK.length);
@@ -217,7 +220,7 @@ function Body({ state, onRetry }: { state: LoadState; onRetry: () => unknown }) 
           body={t("Both drop what you're craving, in private. Whatever you both want survives the reveal — everything else vanishes.")}
           short={t("Both drop what you're craving. Only the overlap survives.")}
           meta={t(pileMeta(pile))}
-          cta={t(pile ? (pile.isRevealed ? "Open" : "Continue") : "Start")}
+          cta={t(pile ? (pile.isRevealed ? tr("Open") : tr("Continue")) : tr("Start"))}
         />
       ),
     },
@@ -236,7 +239,7 @@ function Body({ state, onRetry }: { state: LoadState; onRetry: () => unknown }) 
           body={t("One question, two honest answers — neither opens till you've both locked in. Finally say the quiet part.")}
           short={t("One question, two answers, opened together.")}
           meta={t(blindMeta(reveal))}
-          cta={t(reveal ? "Open" : "Start")}
+          cta={t(reveal ? tr("Open") : tr("Start"))}
         />
       ),
     },
@@ -382,6 +385,7 @@ function PlayLink({
   sub: string;
   unread?: number;
 }) {
+  useLocale();
   return (
     <Link href={href} className="play-row pressable">
       <PlayMark kind={mark} />
@@ -398,6 +402,7 @@ type PlayMarkKind = "quiz" | "greenlights" | "pile" | "reveal" | "kinks" | "shel
 
 /** Small stroke glyphs for the compact rows, one per destination. */
 function PlayMark({ kind }: { kind: PlayMarkKind }) {
+  useLocale();
   const paths: Record<PlayMarkKind, ReactNode> = {
     quiz: <path d="M12 19c-4.2-3.1-7-5.6-7-8.6C5 8.1 6.7 6.5 8.7 6.5c1.4 0 2.6.8 3.3 2 .7-1.2 1.9-2 3.3-2 2 0 3.7 1.6 3.7 3.9 0 3-2.8 5.5-7 8.6Z" />,
     greenlights: (
@@ -447,8 +452,9 @@ function PlayMark({ kind }: { kind: PlayMarkKind }) {
 
 /** Loading placeholder shaped like Play: one full game tile, then compact rows. */
 function GameTilesSkeleton() {
+  useLocale();
   return (
-    <div className="games-stage play-stage" role="status" aria-live="polite" aria-label="Loading">
+    <div className="games-stage play-stage" role="status" aria-live="polite" aria-label={tr("Loading")}>
       <div className="games-list" aria-hidden="true">
         <div className="game-tile game-tile-skeleton">
           <div className="game-art" />
@@ -492,19 +498,19 @@ function deckStatus(
   draft: DeckProgress,
   partnerName: string,
 ): { label: string; active: boolean; cta: string; rank: GameRank } {
-  if (game?.status === "revealed") return { label: "Revealed", active: true, cta: "Open", rank: 1 };
+  if (game?.status === "revealed") return { label: tr("Revealed"), active: true, cta: tr("Open"), rank: 1 };
   if (game?.mySubmitted && game?.partnerSubmitted) {
     // Both in, but a new round waits out the re-reveal cooldown.
-    if (game.revealOpensAt) return { label: `Both in · opens ${shortRevealTime(game.revealOpensAt)}`, active: true, cta: "Open", rank: 1 };
-    return { label: "Ready to reveal", active: true, cta: "Open", rank: 1 };
+    if (game.revealOpensAt) return { label: tr("Both in · opens {time}", { time: shortRevealTime(game.revealOpensAt) }), active: true, cta: tr("Open"), rank: 1 };
+    return { label: tr("Ready to reveal"), active: true, cta: tr("Open"), rank: 1 };
   }
-  if (game?.mySubmitted) return { label: `Waiting on ${partnerName}`, active: true, cta: "Open", rank: 1 };
+  if (game?.mySubmitted) return { label: tr("Waiting on {partner}", { partner: partnerName }), active: true, cta: tr("Open"), rank: 1 };
   if (draft) {
-    const turn = game?.partnerSubmitted ? `${partnerName} finished · ` : "";
-    return { label: `${turn}In progress · ${draft.answered} of ${draft.total}`, active: true, cta: "Resume", rank: game?.partnerSubmitted ? 0 : 1 };
+    const turn = game?.partnerSubmitted ? tr("{partner} finished · ", { partner: partnerName }) : "";
+    return { label: tr("{turn}In progress · {answered} of {total}", { turn, answered: draft.answered, total: draft.total }), active: true, cta: tr("Resume"), rank: game?.partnerSubmitted ? 0 : 1 };
   }
-  if (game?.partnerSubmitted) return { label: `Your turn — ${partnerName} finished`, active: true, cta: "Start", rank: 0 };
-  return { label: "New", active: false, cta: "Start", rank: 2 };
+  if (game?.partnerSubmitted) return { label: tr("Your turn — {partner} finished", { partner: partnerName }), active: true, cta: tr("Start"), rank: 0 };
+  return { label: tr("New"), active: false, cta: tr("Start"), rank: 2 };
 }
 
 // Urgency for The Pile: a Pile your partner started or dropped into is
@@ -524,21 +530,21 @@ function blindRank(reveal: BlindReveal | null): GameRank {
 }
 
 function quizMeta(quiz: SexQuizResponse | null, partnerName: string) {
-  if (!quiz || !quiz.mySubmitted) return "Build your desire map";
-  if (quiz.status === "revealed") return `${quiz.matches.length} matches open`;
-  return `Opens when ${partnerName} finishes`;
+  if (!quiz || !quiz.mySubmitted) return tr("Build your desire map");
+  if (quiz.status === "revealed") return tr("{count} matches open", { count: quiz.matches.length });
+  return tr("Opens when {partner} finishes", { partner: partnerName });
 }
 
 function greenLightsMeta(gl: GreenLightsResponse | null, partnerName: string) {
-  if (!gl || !gl.mySubmitted) return "Where you both stand";
+  if (!gl || !gl.mySubmitted) return tr("Where you both stand");
   if (gl.status === "revealed") {
     // Agreements only. A count of differences would be a count of the
     // partner's "no"s by another name.
     const { greenLights, agreedLimits, sharedConcerns } = computeGreenLightsReveal(gl.myAnswers || {}, gl.partnerAnswers || {});
     const aligned = greenLights.length + agreedLimits.length + sharedConcerns.length;
-    return `${aligned} on the same page`;
+    return tr("{count} on the same page", { count: aligned });
   }
-  return `Opens when ${partnerName} finishes`;
+  return tr("Opens when {partner} finishes", { partner: partnerName });
 }
 
 function GameTile({
@@ -564,10 +570,11 @@ function GameTile({
   meta: string;
   cta: string;
 }) {
+  useLocale();
   if (!featured) {
     // Compact row: a game that isn't waiting on you. Its status line says
     // where it stands; an untouched game says what it is instead of "New".
-    const fresh = status === "New";
+    const fresh = status === tr("New");
     return (
       <Link href={href} className={`play-row play-row-game game-${tone} pressable`}>
         <PlayMark kind={tone} />
@@ -656,13 +663,13 @@ function GameTile({
 }
 
 function pileStatus(pile: PileView | null, partnerName: string) {
-  if (!pile) return "New";
-  if (pile.isRevealed) return pile.overlap?.length ? "Revealed · overlap found" : "Revealed";
+  if (!pile) return tr("New");
+  if (pile.isRevealed) return pile.overlap?.length ? tr("Revealed · overlap found") : tr("Revealed");
   const mineIn = (pile.mine?.length || 0) > 0;
-  if (mineIn && pile.partnerHasDropped) return `Both in · reveals ${shortRevealTime(pile.revealAt)}`;
-  if (mineIn) return `Waiting on ${partnerName}`;
-  if (pile.partnerHasDropped) return `Your turn — ${partnerName} dropped`;
-  return "Your turn";
+  if (mineIn && pile.partnerHasDropped) return tr("Both in · reveals {time}", { time: shortRevealTime(pile.revealAt) });
+  if (mineIn) return tr("Waiting on {partner}", { partner: partnerName });
+  if (pile.partnerHasDropped) return tr("Your turn — {partner} dropped", { partner: partnerName });
+  return tr("Your turn");
 }
 
 function pileStatusActive(pile: PileView | null) {
@@ -670,18 +677,18 @@ function pileStatusActive(pile: PileView | null) {
 }
 
 function pileMeta(pile: PileView | null) {
-  if (!pile) return "No active pile";
-  if (pile.isRevealed) return `${pile.overlap?.length || 0} overlaps`;
-  return `Reveal ${shortRevealTime(pile.revealAt)}`;
+  if (!pile) return tr("No active pile");
+  if (pile.isRevealed) return tr("{count} overlaps", { count: pile.overlap?.length || 0 });
+  return tr("Reveal {time}", { time: shortRevealTime(pile.revealAt) });
 }
 
 function blindStatus(reveal: BlindReveal | null, partnerName: string) {
-  if (!reveal) return "New";
-  if (reveal.status === "revealed") return "Revealed";
-  if (reveal.mySubmitted && reveal.partnerSubmitted) return "Ready to reveal";
-  if (reveal.mySubmitted) return `Waiting on ${partnerName}`;
-  if (reveal.partnerSubmitted) return `Your turn — ${partnerName} answered`;
-  return "Your turn";
+  if (!reveal) return tr("New");
+  if (reveal.status === "revealed") return tr("Revealed");
+  if (reveal.mySubmitted && reveal.partnerSubmitted) return tr("Ready to reveal");
+  if (reveal.mySubmitted) return tr("Waiting on {partner}", { partner: partnerName });
+  if (reveal.partnerSubmitted) return tr("Your turn — {partner} answered", { partner: partnerName });
+  return tr("Your turn");
 }
 
 function blindStatusActive(reveal: BlindReveal | null) {
@@ -689,14 +696,14 @@ function blindStatusActive(reveal: BlindReveal | null) {
 }
 
 function blindMeta(reveal: BlindReveal | null) {
-  if (!reveal) return "No active reveal";
-  if (reveal.status === "revealed") return `${reveal.entries.length} answers open`;
-  return `${reveal.submittedCount}/${reveal.requiredCount} locked in`;
+  if (!reveal) return tr("No active reveal");
+  if (reveal.status === "revealed") return tr("{count} answers open", { count: reveal.entries.length });
+  return tr("{count}/{total} locked in", { count: reveal.submittedCount, total: reveal.requiredCount });
 }
 
 function shortRevealTime(value: string) {
-  if (!value) return "soon";
+  if (!value) return tr("soon");
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "soon";
-  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (Number.isNaN(date.getTime())) return tr("soon");
+  return date.toLocaleTimeString(getActiveLocale(), { hour: "numeric", minute: "2-digit" });
 }

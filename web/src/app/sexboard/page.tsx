@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * Sexboard — home for active Asks.
  *
@@ -107,6 +109,7 @@ function rememberViewedId(storageKey: string, id: string): Set<string> {
 }
 
 export default function SexboardPage() {
+  useLocale();
   // Seed from the last in-memory snapshot so a revisit paints instantly while
   // reload() revalidates in the background, instead of re-paying the ~400ms
   // cold-KV /api/sexboard wait. Memory-only; cleared on sign-out.
@@ -156,9 +159,9 @@ export default function SexboardPage() {
   async function removeLockedPileSession(sessionId: string) {
     if (state.kind !== "ready" || !sessionId || removingPileSessionId) return;
     const confirmed = await confirmAction({
-      title: "Remove this locked Pile?",
-      body: "It leaves tonight and Health for both of you.",
-      confirmLabel: "Remove",
+      title: tr("Remove this locked Pile?"),
+      body: tr("It leaves tonight and Health for both of you."),
+      confirmLabel: tr("Remove"),
       destructive: true,
     });
     if (!confirmed) return;
@@ -288,7 +291,7 @@ export default function SexboardPage() {
       <ScreenHeader
         eyebrow={greeting(state)}
         showBrand={false}
-        title="Sexboard"
+        title={tr("Sexboard")}
         subtitle={subtitle}
         trailing={<AboutManifesto />}
       />
@@ -322,9 +325,9 @@ function greeting(state: LoadState) {
     emailGreetingName(state.auth.email),
   );
   return voiced(voice, {
-    gentle: `Hi, ${name}`,
-    standard: `Hi, ${name}`,
-    filthy: `Hey, dirty ${name}`,
+    gentle: tr("Hi, {p0}", { p0: name }),
+    standard: tr("Hi, {p0}", { p0: name }),
+    filthy: tr("Hey, dirty {p0}", { p0: name }),
   });
 }
 
@@ -334,6 +337,6 @@ function subtitleFor(state: LoadState) {
   if (state.kind === "loading") return <span className="sexboard-subtitle-reserve" aria-hidden="true" />;
   if (state.kind !== "ready") return undefined;
   const partner = partnerOf(state.workspace, state.auth.email);
-  const partnerName = partner?.displayName?.split(" ")[0] || "your partner";
-  return `Your private dashboard for sex with ${partnerName}.`;
+  const partnerName = partner?.displayName?.split(" ")[0] || tr("your partner");
+  return tr("Your private dashboard for sex with {p0}.", { p0: partnerName });
 }

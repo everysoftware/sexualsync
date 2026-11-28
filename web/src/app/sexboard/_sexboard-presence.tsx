@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * Sexboard presence band + pulse wave + live indicator. Split out of
  * page.tsx as part of H-2 because these three pieces are visually
@@ -25,11 +27,12 @@ export function PresenceBand({
   auth: AuthInfo;
   presence: PresenceResponse | null;
 }) {
+  useLocale();
   const [now, setNow] = useState(() => Date.now());
   const partner = partnerOf(workspace, auth.email);
   const me = workspace.members.find((member) => member.email.toLowerCase() === auth.email.toLowerCase());
-  const partnerName = partner?.displayName?.split(" ")[0] || "partner";
-  const myName = me?.displayName?.split(" ")[0] || auth.person?.split(" ")[0] || "You";
+  const partnerName = partner?.displayName?.split(" ")[0] || tr("partner");
+  const myName = me?.displayName?.split(" ")[0] || auth.person?.split(" ")[0] || tr("You");
   const spaceName = workspace.displayName || workspace.name || `${myName} & ${partnerName}`;
   const partnerLastSeen = presence?.partner?.lastSeen || null;
   const partnerLastSeenTime = partnerLastSeen ? new Date(partnerLastSeen).getTime() : 0;
@@ -37,14 +40,14 @@ export function PresenceBand({
   const isPartnerRecent = !isPartnerLive && Number.isFinite(partnerLastSeenTime) && partnerLastSeenTime > 0 && now - partnerLastSeenTime <= PARTNER_RECENT_WINDOW_MS;
   const seenWhen = partnerLastSeen ? friendlyDateLabel(partnerLastSeen).replace(/\s+ago$/, "") : null;
   const status = isPartnerLive
-    ? "Live"
+    ? tr("Live")
     : isPartnerRecent
-    ? "Just here"
+    ? tr("Just here")
     : partnerLastSeen
-    ? `Seen ${seenWhen}`
+    ? tr("Seen {p0}", { p0: seenWhen || "" })
     : presence?.partner
-      ? "Not seen yet"
-      : "Checking last seen";
+      ? tr("Not seen yet")
+      : tr("Checking last seen");
 
   // Re-render the "Seen …" age every 30s while the screen is in front; a
   // hidden screen catches up the moment it is visible again.
@@ -59,19 +62,19 @@ export function PresenceBand({
   }, []);
 
   return (
-    <div className="presence-band sexboard-presence" role="group" aria-label="Partner presence">
+    <div className="presence-band sexboard-presence" role="group" aria-label={tr("Partner presence")}>
       <span className="presence-band-names">
         {spaceName}
       </span>
       <span className="presence-band-meta">
-        <span className="presence-band-private">Private</span>
+        <span className="presence-band-private">{tr("Private")}</span>
         {/* A plain span can't carry an aria-label (ARIA names no generic), so
             the spoken status is its own sr-only text and the short visible
             one is hidden from assistive tech. */}
         <span
           className={`presence-band-status ${isPartnerLive ? "is-live" : ""} ${isPartnerRecent ? "is-recent" : ""}`}
         >
-          <span className="sr-only">{isPartnerLive ? `${partnerName} is live` : status}</span>
+          <span className="sr-only">{isPartnerLive ? tr("{p0} is live", { p0: partnerName }) : status}</span>
           <LiveLogoMark />
           <span aria-hidden="true">{status}</span>
         </span>
@@ -81,6 +84,7 @@ export function PresenceBand({
 }
 
 export function LiveLogoMark() {
+  useLocale();
   return (
     <svg className="presence-live-mark" width="14" height="8" viewBox="0 0 100 50" fill="none" aria-hidden="true">
       <path
@@ -100,6 +104,7 @@ export function PulseWaves({
   state: "quiet" | "pending" | "lit" | "hot";
   synced: boolean;
 }) {
+  useLocale();
   // Tempo, accent and glow are driven by CSS custom props set on the
   // .pulse-card[data-pulse-state] ancestor (--acc / --beat / --glow-o), so the
   // markup is the same across states; data-synced flips on the sync payoff.

@@ -1,6 +1,9 @@
+"use client";
+import { useLocale } from "@/lib/locale";
 import BrandWordmark from "@/components/BrandWordmark";
 
 export default function SplashScreen() {
+  useLocale();
   return (
     <div className="surface splash" aria-hidden="true">
       <div className="splash-atmosphere" aria-hidden="true">

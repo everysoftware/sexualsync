@@ -1,3 +1,4 @@
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
 /**
  * Pure helpers extracted from sexboard/page.tsx (H-2 split).
  *
@@ -34,7 +35,7 @@ export function preferredGreetingName(...values: Array<string | undefined | null
     if (!name || name.toLowerCase() === "you") continue;
     return name;
   }
-  return "there";
+  return tr("there");
 }
 
 export function emailGreetingName(email: string) {
@@ -49,7 +50,7 @@ export function hasJoinedPartner(workspace: Workspace, myEmail: string): boolean
 }
 
 export function approvedRequestBody(request: RequestRecord): string {
-  return `Approved for ${currentRequestTimingLabel(request).toLowerCase()}.`;
+  return tr("Approved for {p0}.", { p0: currentRequestTimingLabel(request).toLowerCase() });
 }
 
 export function blindRevealHasTwoAnswers(reveal: BlindReveal): boolean {
@@ -125,33 +126,33 @@ export function sharedKinksHref(): string {
 
 export function friendlyDateLabel(value: string) {
   const time = new Date(value).getTime();
-  if (!Number.isFinite(time)) return "recently";
+  if (!Number.isFinite(time)) return tr("recently");
   const diff = Date.now() - time;
-  if (diff < 60_000) return "just now";
+  if (diff < 60_000) return tr("just now");
   if (diff < 3_600_000) {
     const minutes = Math.max(1, Math.round(diff / 60_000));
-    return `${minutes}m ago`;
+    return tr("{p0}m ago", { p0: minutes });
   }
   if (diff < 86_400_000) {
     const hours = Math.max(1, Math.round(diff / 3_600_000));
-    return `${hours}h ago`;
+    return tr("{p0}h ago", { p0: hours });
   }
   if (diff < 604_800_000) {
     const days = Math.max(1, Math.round(diff / 86_400_000));
-    return `${days}d ago`;
+    return tr("{p0}d ago", { p0: days });
   }
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(time));
+  return new Intl.DateTimeFormat(getActiveLocale() === "ru" ? "ru-RU" : undefined, { month: "short", day: "numeric" }).format(new Date(time));
 }
 
 export function scheduledLabel(value: string) {
   const time = new Date(value || "").getTime();
-  if (!Number.isFinite(time)) return "soon";
+  if (!Number.isFinite(time)) return tr("soon");
   const diff = time - Date.now();
-  if (diff <= 0) return "now";
-  if (diff < 60_000) return "in under 1m";
-  if (diff < 3_600_000) return `in ${Math.ceil(diff / 60_000)}m`;
-  if (diff < 86_400_000) return `in ${Math.ceil(diff / 3_600_000)}h`;
-  return new Intl.DateTimeFormat(undefined, {
+  if (diff <= 0) return tr("now");
+  if (diff < 60_000) return tr("in under 1m");
+  if (diff < 3_600_000) return tr("in {p0}m", { p0: Math.ceil(diff / 60_000) });
+  if (diff < 86_400_000) return tr("in {p0}h", { p0: Math.ceil(diff / 3_600_000) });
+  return new Intl.DateTimeFormat(getActiveLocale() === "ru" ? "ru-RU" : undefined, {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -164,7 +165,7 @@ export function compactScheduledLabel(label: string) {
 }
 
 export function requestTitle(request: RequestRecord): string {
-  if (request.categories.length === 0) return "Ask";
+  if (request.categories.length === 0) return tr("Ask");
   if (request.categories.length === 1) return request.categories[0];
   return `${request.categories[0]} +${request.categories.length - 1}`;
 }

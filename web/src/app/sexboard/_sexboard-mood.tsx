@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * Mood light: the double-blind "I'm in the mood" switch at the top of Home.
  *
@@ -54,10 +56,10 @@ function stateOf(value: MoodState | null | undefined): MoodState {
  */
 export function moodMatchLines(mine: MoodState, match: Pick<MoodMatch, "partnerState">, partner: string): { title: string; nudge: string } {
   const theirs = stateOf(match.partnerState);
-  if (mine === "horny" && theirs === "horny") return { title: "You’re both horny.", nudge: "" };
-  if (mine === "horny") return { title: `${partner}’s open to being seduced.`, nudge: "Your move." };
-  if (theirs === "horny") return { title: `${partner}’s horny for you.`, nudge: "Let yourself be seduced." };
-  return { title: "You’re both open to it.", nudge: "Start slow and see where it goes." };
+  if (mine === "horny" && theirs === "horny") return { title: tr("You’re both horny."), nudge: "" };
+  if (mine === "horny") return { title: tr("{p0}’s open to being seduced.", { p0: partner }), nudge: tr("Your move.") };
+  if (theirs === "horny") return { title: tr("{p0}’s horny for you.", { p0: partner }), nudge: tr("Let yourself be seduced.") };
+  return { title: tr("You’re both open to it."), nudge: tr("Start slow and see where it goes.") };
 }
 
 /** Announcements use plain apostrophes, like the rest of the app's announcer. */
@@ -66,7 +68,7 @@ function spoken(text: string): string {
 }
 
 function onTitle(state: MoodState): string {
-  return state === "open" ? "You’re open to it" : "You’re horny";
+  return state === "open" ? tr("You’re open to it") : tr("You’re horny");
 }
 
 // In-process only (never persisted): a revisit paints the last known state
@@ -109,11 +111,11 @@ function phaseFor(snapshot: Snapshot | null, nowMs: number, retryAtMs: number): 
 export function moodClock(targetMs: number, nowMs: number): string {
   if (!targetMs) return "";
   const target = new Date(targetMs);
-  const raw = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(target);
+  const raw = new Intl.DateTimeFormat(getActiveLocale() === "ru" ? "ru-RU" : undefined, { hour: "numeric", minute: "2-digit" }).format(target);
   const clock = raw.replace(/\s?([AaPp])\.?\s?[Mm]\.?/, (_match, letter: string) => ` ${letter.toLowerCase()}m`);
   const now = new Date(nowMs);
   const otherDay = target.toDateString() !== now.toDateString();
-  return otherDay && targetMs - nowMs > 12 * HOUR_MS ? `${clock} tomorrow` : clock;
+  return otherDay && targetMs - nowMs > 12 * HOUR_MS ? tr("{p0} tomorrow", { p0: clock }) : clock;
 }
 
 function untilFor(choice: ChoiceId, nowMs: number): number {
@@ -151,6 +153,7 @@ function MoodDeepLink({ onMatchLink }: { onMatchLink: () => void }) {
 }
 
 export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; partnerName: string }) {
+  useLocale();
   const online = useOnlineStatus();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(() => lastSnapshot.get(workspaceId) ?? null);
   const [loaded, setLoaded] = useState(() => lastSnapshot.has(workspaceId));
@@ -184,7 +187,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
   const skewMs = snapshot?.skewMs ?? 0;
   const nowMs = clockMs + skewMs;
   const phase: Phase = loaded || snapshot ? phaseFor(snapshot, nowMs, retryAtMs) : "loading";
-  const partner = partnerName || "your partner";
+  const partner = partnerName || tr("your partner");
   // What the match copy last said, so a horny <-> open switch while matched
   // is spoken once without replaying the bloom.
   const matchLineRef = useRef("");
@@ -296,7 +299,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
       setRetryAtMs(0);
       apply(mood);
       if (!mood.match) {
-        announce(`${spoken(onTitle(stateOf(mood.mine.state)))} until ${moodClock(parseTime(mood.mine.until), deviceNow() + (snapshotFrom(mood)?.skewMs ?? 0))}.`);
+        announce(tr("{p0} until {p1}.", { p0: spoken(onTitle(stateOf(mood.mine.state))), p1: moodClock(parseTime(mood.mine.until), deviceNow() + (snapshotFrom(mood)?.skewMs ?? 0)) }));
       }
       // The chooser closed under focus; keep it on the control.
       window.requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>("[data-mood-focus]")?.focus());
@@ -306,11 +309,11 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
         setRetryAtMs(parseTime(error.retryAt));
         if (error.mood) apply(error.mood);
         const offset = error.mood ? (snapshotFrom(error.mood)?.skewMs ?? skewMs) : skewMs;
-        announce(`You can switch it back on at ${moodClock(parseTime(error.retryAt), deviceNow() + offset)}.`);
+        announce(tr("You can switch it back on at {p0}.", { p0: moodClock(parseTime(error.retryAt), deviceNow() + offset) }));
         window.requestAnimationFrame(() => rootRef.current?.focus({ preventScroll: true }));
       } else {
         setWriteFailed("on");
-        announce("Couldn't switch it on. Try again.");
+        announce(tr("Couldn't switch it on. Try again."));
       }
     } finally {
       setBusy("");
@@ -326,7 +329,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
       const mood = await setMoodState(workspaceId, next);
       apply(mood);
       if (!mood.match) {
-        announce(`${spoken(onTitle(stateOf(mood.mine.state)))} until ${moodClock(parseTime(mood.mine.until), deviceNow() + (snapshotFrom(mood)?.skewMs ?? 0))}.`);
+        announce(tr("{p0} until {p1}.", { p0: spoken(onTitle(stateOf(mood.mine.state))), p1: moodClock(parseTime(mood.mine.until), deviceNow() + (snapshotFrom(mood)?.skewMs ?? 0)) }));
       }
       window.requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>("[data-mood-focus]")?.focus());
     } catch (error) {
@@ -337,7 +340,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
         else void refresh();
       } else {
         setWriteFailed("state");
-        announce("Couldn't switch it. Try again.");
+        announce(tr("Couldn't switch it. Try again."));
       }
     } finally {
       setBusy("");
@@ -351,7 +354,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
     try {
       const mood = await clearMood(workspaceId);
       apply(mood);
-      announce("Turned off.");
+      announce(tr("Turned off."));
       // The off-state trigger may be disabled (cooldown), so land on the
       // control itself rather than losing focus to the page.
       window.requestAnimationFrame(() => {
@@ -361,7 +364,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
       });
     } catch {
       setWriteFailed("off");
-      announce("Couldn't switch it off. Try again.");
+      announce(tr("Couldn't switch it off. Try again."));
     } finally {
       setBusy("");
     }
@@ -373,33 +376,33 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
   const mineUntil = moodClock(parseTime(mine?.until), nowMs);
   const matchUntil = moodClock(parseTime(match?.until), nowMs);
   const cooldownAt = moodClock(Math.max(parseTime(mine?.cooldownUntil), retryAtMs), nowMs);
-  const offlineHint = "You're offline. This needs a connection.";
+  const offlineHint = tr("You're offline. This needs a connection.");
   const matchLines = match ? moodMatchLines(mineState, match, partner) : null;
   const otherState: MoodState = mineState === "open" ? "horny" : "open";
   // Labels for switching while on. Escalating is the natural direction, so
   // open -> horny reads as news; horny -> open is just a softer setting.
-  const switchLabel = mineState === "open" ? "I’m horny now" : "Just open to it";
+  const switchLabel = mineState === "open" ? tr("I’m horny now") : tr("Just open to it");
 
-  let hint = `Only shows if ${partner}'s up for it too.`;
-  if (phase === "cooldown") hint = `You can switch it back on at ${cooldownAt}.`;
-  else if (loadFailed && !snapshot) hint = "Couldn't check it just now. It'll catch up when you're back.";
+  let hint = tr("Only shows if {p0}'s up for it too.", { p0: partner });
+  if (phase === "cooldown") hint = tr("You can switch it back on at {p0}.", { p0: cooldownAt });
+  else if (loadFailed && !snapshot) hint = tr("Couldn't check it just now. It'll catch up when you're back.");
   if (!online && phase !== "match") hint = offlineHint;
   if (writeFailed && online) {
     hint = writeFailed === "state"
-      ? "Couldn't switch it. Try again."
-      : writeFailed === "off" ? "Couldn't switch it off. Try again." : "Couldn't switch it on. Try again.";
+      ? tr("Couldn't switch it. Try again.")
+      : writeFailed === "off" ? tr("Couldn't switch it off. Try again.") : tr("Couldn't switch it on. Try again.");
   }
 
   const nowForChoices = nowMs;
   // Labels are fixed; the detail shows the real end time for this moment.
   const choices: Array<{ id: ChoiceId; label: string; detail: string }> = [
-    { id: "hour", label: "For the next hour", detail: `until ${moodClock(untilFor("hour", nowForChoices), nowForChoices)}` },
-    { id: "tonight", label: "Tonight", detail: `until ${moodClock(untilFor("tonight", nowForChoices), nowForChoices)}` },
-    { id: "open", label: "Until I turn it off", detail: "24 hours at most" },
+    { id: "hour", label: tr("For the next hour"), detail: tr("until {p0}", { p0: moodClock(untilFor("hour", nowForChoices), nowForChoices) }) },
+    { id: "tonight", label: "Tonight", detail: tr("until {p0}", { p0: moodClock(untilFor("tonight", nowForChoices), nowForChoices) }) },
+    { id: "open", label: tr("Until I turn it off"), detail: tr("24 hours at most") },
   ];
   const stateChoices: Array<{ id: MoodState; label: string }> = [
-    { id: "horny", label: "Horny" },
-    { id: "open", label: "Open to being seduced" },
+    { id: "horny", label: tr("Horny") },
+    { id: "open", label: tr("Open to being seduced") },
   ];
 
   const switchButton = (
@@ -410,7 +413,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
       disabled={!online || Boolean(busy)}
       aria-busy={busy === "state" || undefined}
     >
-      {busy === "state" ? "Switching…" : switchLabel}
+      {busy === "state" ? tr("Switching…") : switchLabel}
     </button>
   );
 
@@ -441,7 +444,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
             {matchLines.nudge ? <p className="mood-light-match-nudge">{matchLines.nudge}</p> : null}
             <div className="mood-light-meta">
               <p id={hintId} className="mood-light-hint">
-                {writeFailed && online ? hint : `Until ${matchUntil}`}
+                {writeFailed && online ? hint : tr("Until {p0}", { p0: matchUntil })}
               </p>
               {switchButton}
               <button
@@ -450,12 +453,12 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
                 onClick={() => void switchOff()}
                 disabled={!online || Boolean(busy)}
               >
-                {busy === "off" ? "Turning off…" : "Turn off"}
+                {busy === "off" ? tr("Turning off…") : tr("Turn off")}
               </button>
             </div>
             <div className="mood-light-actions">
-              <Link href="/ask" className="btn-primary mood-light-action">Ask</Link>
-              <Link href="/chat" className="btn-ghost mood-light-action">Sext</Link>
+              <Link href="/ask" className="btn-primary mood-light-action">{tr("Ask")}</Link>
+              <Link href="/chat" className="btn-ghost mood-light-action">{tr("Sext")}</Link>
             </div>
             {!online ? <p className="mood-light-hint">{offlineHint}</p> : null}
           </div>
@@ -466,7 +469,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
             <MoodRibbonMark state={mineState === "open" ? "open" : "mine"} className="mood-light-mark" />
             <span className="mood-light-copy">
               <span id={titleId} className="mood-light-title" data-mood-focus tabIndex={-1}>
-                {onTitle(mineState)} <span className="mood-light-nowrap">until {mineUntil}</span>
+                {onTitle(mineState)} <span className="mood-light-nowrap">{tr("until")} {mineUntil}</span>
               </span>
               <span id={hintId} className="mood-light-hint">{hint}</span>
             </span>
@@ -477,7 +480,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
               disabled={!online || Boolean(busy)}
               aria-describedby={titleId}
             >
-              {busy === "off" ? "Turning off…" : "Turn off"}
+              {busy === "off" ? tr("Turning off…") : tr("Turn off")}
             </button>
           </div>
           <div className="mood-light-foot">{switchButton}</div>
@@ -505,7 +508,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
           >
             <MoodRibbonMark state="off" className="mood-light-mark" />
             <span className="mood-light-copy">
-              <span id={titleId} className="mood-light-title">I&rsquo;m horny</span>
+              <span id={titleId} className="mood-light-title">{tr("I’m horny")}</span>
               <span id={hintId} className="mood-light-hint">{hint}</span>
             </span>
             <span className="mood-light-chevron" aria-hidden="true" />
@@ -522,7 +525,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
             }}
           >
             <fieldset className="mood-light-states" aria-describedby={chosenState === "open" ? stateNoteId : undefined}>
-              <legend className="sr-only">How you feel</legend>
+              <legend className="sr-only">{tr("How you feel")}</legend>
               {stateChoices.map((choice) => (
                 <label key={choice.id} className="mood-light-state pressable" data-checked={chosenState === choice.id ? "1" : undefined}>
                   <input
@@ -534,7 +537,7 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
                     onChange={() => setChosenState(choice.id)}
                     disabled={!online || Boolean(busy)}
                   />
-                  <span>{choice.label}</span>
+                  <span>{tr(choice.label)}</span>
                 </label>
               ))}
             </fieldset>
@@ -542,11 +545,9 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
                 things start is common, not second best (see functions/api/mood.js
                 for the sources). */}
             {chosenState === "open" ? (
-              <p id={stateNoteId} className="mood-light-state-note">
-                Not there yet, but happy to be talked into it. For lots of people, wanting shows up once things start.
-              </p>
+              <p id={stateNoteId} className="mood-light-state-note">{tr("Not there yet, but happy to be talked into it. For lots of people, wanting shows up once things start.")} </p>
             ) : null}
-            <div className="mood-light-options" role="group" aria-label={chosenState === "open" ? "Open for" : "Horny for"}>
+            <div className="mood-light-options" role="group" aria-label={chosenState === "open" ? tr("Open for") : tr("Horny for")}>
               {choices.map((choice) => (
                 <button
                   key={choice.id}
@@ -556,8 +557,8 @@ export function MoodLight({ workspaceId, partnerName }: { workspaceId: string; p
                   disabled={!online || Boolean(busy)}
                   aria-busy={busy === choice.id || undefined}
                 >
-                  <span className="mood-light-option-label">{choice.label}</span>
-                  <span className="mood-light-option-detail">{busy === choice.id ? "Switching on…" : choice.detail}</span>
+                  <span className="mood-light-option-label">{tr(choice.label)}</span>
+                  <span className="mood-light-option-detail">{busy === choice.id ? tr("Switching on…") : choice.detail}</span>
                 </button>
               ))}
             </div>

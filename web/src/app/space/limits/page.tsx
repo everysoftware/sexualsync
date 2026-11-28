@@ -1,5 +1,9 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+
+import { useLocale } from "@/lib/locale";
+
 /**
  * Limits — boundaries (brief screen 12).
  *
@@ -48,7 +52,7 @@ const TYPES: { value: BoundaryType; label: string; helper: string }[] = [
   { value: "Soft Limit",           label: "Soft Limit",           helper: "Possible, but flag." },
   { value: "Yes With Conditions",  label: "Yes With Conditions",  helper: "Green light with notes." },
 ];
-const TYPE_VALUES = TYPES.map((t) => t.value);
+const TYPE_VALUES = TYPES.map((option) => option.value);
 
 type LoadState =
   | { kind: "loading" }
@@ -58,6 +62,7 @@ type LoadState =
   | { kind: "ready"; auth: AuthInfo; workspace: Workspace; boundaries: Boundary[] };
 
 export default function LimitsPage() {
+  const { t } = useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [composerOpen, setComposerOpen] = useState(false);
 
@@ -127,8 +132,8 @@ export default function LimitsPage() {
       <ScreenHeader
         back={{ href: "/space", label: "Us" }}
         showBrand={false}
-        title="Limits"
-        subtitle="The shape of yes."
+        title={t("Limits")}
+        subtitle={t("The shape of yes.")}
       />
       <Body
         state={state}
@@ -162,27 +167,28 @@ function Body({
   onUpdate: (id: string, text: string, type: BoundaryType) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const { t } = useLocale();
   if (state.kind === "loading") return <SkeletonList count={4} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to see your shared limits."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={t("Session expired")}
+        body={t("Sign in again to see your shared limits.")}
+        action={<Link href="/" className="btn-ghost">{t("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "no-workspace") {
     return (
       <ErrorState
-        title="No partner space yet"
-        body="Limits are shared. You need a paired workspace."
-        action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+        title={t("No partner space yet")}
+        body={t("Limits are shared. You need a paired workspace.")}
+        action={<Link href="/space" className="btn-ghost">{t("Open Us")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
-    return <ErrorState title="Couldn't load" body={state.message} />;
+    return <ErrorState title={t("Couldn't load")} body={t(state.message)} />;
   }
 
   const grouped: Record<BoundaryType, Boundary[]> = {
@@ -207,10 +213,10 @@ function Body({
 
       {empty && !composerOpen && (
         <EmptyState
-          title="No limits set yet."
-          body="A short list keeps requests honest. Start with one thing that's a clear no, or one thing you'd want to talk about first."
+          title={t("No limits set yet.")}
+          body={t("A short list keeps requests honest. Start with one thing that's a clear no, or one thing you'd want to talk about first.")}
           action={
-            <button onClick={onComposerOpen} className="btn-ghost">Add your first limit</button>
+            <button onClick={onComposerOpen} className="btn-ghost">{t("Add your first limit")}</button>
           }
         />
       )}
@@ -221,8 +227,8 @@ function Body({
         return (
           <section key={value}>
             <header className="mb-2 mt-2">
-              <p className="eyebrow">{label}</p>
-              <p className="text-xs text-ink-3">{helper}</p>
+              <p className="eyebrow">{t(label)}</p>
+              <p className="text-xs text-ink-3">{t(helper)}</p>
             </header>
             <ul className="space-y-2">
               {items.map((b) => (
@@ -255,6 +261,7 @@ function BoundaryRow({
   onUpdate: (id: string, text: string, type: BoundaryType) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const { t } = useLocale();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(boundary.text);
   const [type, setType] = useState<BoundaryType>(boundary.type);
@@ -281,40 +288,38 @@ function BoundaryRow({
           value={text}
           onChange={(e) => setText(e.target.value)}
           className="input"
-          aria-label="Limit"
+          aria-label={t("Limit")}
           maxLength={160}
           autoFocus
         />
         <div
           className="mt-3 flex flex-wrap gap-1.5"
           role="radiogroup"
-          aria-label="Limit type"
+          aria-label={t("Limit type")}
           onKeyDown={(event) => radioGroupKeyDown(event, TYPE_VALUES, type, setType)}
         >
-          {TYPES.map((t) => (
+          {TYPES.map((option) => (
             <button
-              key={t.value}
+              key={option.value}
               type="button"
               role="radio"
-              aria-checked={t.value === type}
-              tabIndex={radioTabIndex(TYPE_VALUES, type, t.value)}
-              onClick={() => setType(t.value)}
+              aria-checked={option.value === type}
+              tabIndex={radioTabIndex(TYPE_VALUES, type, option.value)}
+              onClick={() => setType(option.value)}
               className={[
                 "limit-type-chip",
-                t.value === type ? "is-active" : "",
+                option.value === type ? "is-active" : "",
               ].join(" ")}
             >
-              {t.label}
+              {t(option.label)}
             </button>
           ))}
         </div>
         <div className="mt-3 flex justify-end gap-2">
           <button type="button" onClick={() => setEditing(false)} className="btn-ghost text-sm" disabled={busy}>
-            Cancel
-          </button>
+             {t("Cancel")} </button>
           <button type="button" onClick={save} className="btn-primary text-sm" disabled={busy}>
-            Save
-          </button>
+             {t("Save")} </button>
         </div>
       </li>
     );
@@ -331,8 +336,7 @@ function BoundaryRow({
               onClick={() => { setText(boundary.text); setType(boundary.type); setEditing(true); }}
               className="text-xs text-ink-3 hover:text-ink underline-offset-4 hover:underline"
             >
-              Edit
-            </button>
+               {t("Edit")} </button>
             <button
               type="button"
               onClick={destroy}
@@ -340,13 +344,12 @@ function BoundaryRow({
               className="text-xs underline-offset-4 hover:underline"
               style={{ color: "rgb(var(--no-rgb))" }}
             >
-              Delete
-            </button>
+               {t("Delete")} </button>
           </div>
         )}
       </div>
       <div className="mt-2 flex items-center gap-2 text-xs text-ink-3">
-        <span>by {boundary.addedByName || boundary.addedByEmail}</span>
+        <span>{t("by")} {boundary.addedByName || boundary.addedByEmail}</span>
         <span aria-hidden>·</span>
         <span>{relativeTime(boundary.updatedAt || boundary.createdAt)}</span>
       </div>
@@ -361,6 +364,7 @@ function Composer({
   onCancel: () => void;
   onSubmit: (text: string, type: BoundaryType) => Promise<void>;
 }) {
+  const { t } = useLocale();
   const [text, setText] = useState("");
   const [type, setType] = useState<BoundaryType>("Hard No");
   const [busy, setBusy] = useState(false);
@@ -380,21 +384,21 @@ function Composer({
 
   return (
     <div className="card p-4">
-      <p className="font-display text-title text-ink">New limit</p>
+      <p className="font-display text-title text-ink">{t("New limit")}</p>
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="What do you want to put off-limits or flag?"
-        aria-label="New limit"
+        placeholder={t("What do you want to put off-limits or flag?")}
+        aria-label={t("New limit")}
         className="input mt-3"
         maxLength={160}
         autoFocus
       />
       {!text.trim() && (
-        <div className="limit-starters" aria-label="Common limits">
+        <div className="limit-starters" aria-label={t("Common limits")}>
           {LIMIT_STARTERS.map((starter) => (
-            <button key={starter} type="button" className="limit-starter pressable" onClick={() => setText(starter)}>
-              {starter}
+            <button key={starter} type="button" className="limit-starter pressable" onClick={() => setText(t(starter))}>
+              {t(starter)}
             </button>
           ))}
         </div>
@@ -402,38 +406,37 @@ function Composer({
       <div
         className="mt-3 grid grid-cols-2 gap-1.5"
         role="radiogroup"
-        aria-label="Limit type"
+        aria-label={t("Limit type")}
         onKeyDown={(event) => radioGroupKeyDown(event, TYPE_VALUES, type, setType)}
       >
-        {TYPES.map((t) => (
+        {TYPES.map((option) => (
           <button
-            key={t.value}
+            key={option.value}
             type="button"
             role="radio"
-            aria-checked={t.value === type}
-            tabIndex={radioTabIndex(TYPE_VALUES, type, t.value)}
-            onClick={() => setType(t.value)}
+            aria-checked={option.value === type}
+            tabIndex={radioTabIndex(TYPE_VALUES, type, option.value)}
+            onClick={() => setType(option.value)}
             className={[
               "rounded-xl border px-3 py-2 text-left text-xs transition",
-              t.value === type
+              option.value === type
                 ? "border-primary bg-primary/10 text-ink"
                 : "border-line bg-surface text-ink-2 hover:bg-surface-2",
             ].join(" ")}
           >
-            <span className="block text-sm text-ink">{t.label}</span>
-            <span className="text-ink-3">{t.helper}</span>
+            <span className="block text-sm text-ink">{t(option.label)}</span>
+            <span className="text-ink-3">{t(option.helper)}</span>
           </button>
         ))}
       </div>
       {error && (
-        <p className="mt-2 text-sm" role="alert" style={{ color: "rgb(var(--no-rgb))" }}>{error}</p>
+        <p className="mt-2 text-sm" role="alert" style={{ color: "rgb(var(--no-rgb))" }}>{t(error)}</p>
       )}
       <div className="mt-3 flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="btn-ghost text-sm" disabled={busy}>
-          Cancel
-        </button>
+           {t("Cancel")} </button>
         <button type="button" onClick={submit} className="btn-primary text-sm" disabled={busy || !text.trim()}>
-          {busy ? "Saving..." : "Save limit"}
+          {busy ? t("Saving...") : t("Save limit")}
         </button>
       </div>
     </div>
@@ -445,10 +448,10 @@ function relativeTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const mins = Math.round((Date.now() - d.getTime()) / 60000);
-  if (mins < 60) return mins <= 1 ? "just now" : `${mins}m ago`;
+  if (mins < 60) return mins <= 1 ? tr("just now") : tr("{count}m ago", { count: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return tr("{count}h ago", { count: hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (days < 7) return tr("{count}d ago", { count: days });
+  return d.toLocaleDateString(tr("en-US"), { month: "short", day: "numeric" });
 }

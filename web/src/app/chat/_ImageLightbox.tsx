@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * Fullscreen, pinch-zoomable viewer for an image sent in Sext. Mounted as a
  * portal on document.body so it sits above the pinned composer. Re-decrypts its
@@ -32,6 +34,7 @@ export default function ImageLightbox({
   media: ChatMedia;
   onClose: () => void;
 }) {
+  useLocale();
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
   const [, setZoomed] = useState(false);
@@ -194,26 +197,26 @@ export default function ImageLightbox({
       className="chat-lightbox"
       role="dialog"
       aria-modal="true"
-      aria-label="Image viewer"
+      aria-label={tr("Image viewer")}
       tabIndex={-1}
       ref={stageRef}
       onClick={(e) => { if (e.target === stageRef.current) onClose(); }}
     >
-      <button type="button" className="chat-lightbox-close" aria-label="Close" onClick={onClose}>
+      <button type="button" className="chat-lightbox-close" aria-label={tr("Close")} onClick={onClose}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </button>
       {failed ? (
-        <span className="chat-lightbox-status">Image unavailable</span>
+        <span className="chat-lightbox-status">{tr("Image unavailable")}</span>
       ) : !url ? (
-        <span className="chat-lightbox-status">Loading…</span>
+        <span className="chat-lightbox-status">{tr("Loading…")}</span>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           ref={imgRef}
           src={url}
-          alt="Shared image"
+          alt={tr("Shared image")}
           className="chat-lightbox-img"
           draggable={false}
           onTouchStart={onTouchStart}

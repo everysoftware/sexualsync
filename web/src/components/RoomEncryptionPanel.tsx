@@ -367,7 +367,7 @@ export default function RoomEncryptionPanel() {
         </div>
       )}
 
-      {status && <p className="room-encryption-message">{status}</p>}
+      {status && <p className="room-encryption-message">{t(status)}</p>}
     </div>
   );
 }

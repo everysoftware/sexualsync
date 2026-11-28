@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import BrandWordmark from "@/components/BrandWordmark";
@@ -39,6 +38,7 @@ function privateSignInHref(params: URLSearchParams): string {
 }
 
 function GithubMark() {
+  const { t } = useLocale();
   return (
     <svg className="pp-gh-mark" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
       <path
@@ -127,25 +127,23 @@ export default function HomePage() {
               rel="noreferrer"
             >
               <GithubMark />
-              <span>Self-host it — get the code</span>
+              <span>{t("Self-host it — get the code")}</span>
             </a>
             <a className="public-preview-signin" href={signInHref}>
-              Private sign in
-            </a>
+               {t("Private sign in")} </a>
           </>
         )}
         <p className="cl-foot public-preview-foot">
           <span>18+</span>
           <span className="sep">·</span>
-          <a href="/privacy.html">Privacy</a>
+          <a href="/privacy.html">{t("Privacy")}</a>
           <span className="sep">·</span>
-          <a href="/terms.html">Terms</a>
+          <a href="/terms.html">{t("Terms")}</a>
           <span className="sep">·</span>
-          <a href="/report.html">Report</a>
+          <a href="/report.html">{t("Report")}</a>
           <span className="sep">·</span>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer">
-            GitHub
-          </a>
+             {t("GitHub")} </a>
         </p>
       </div>
 

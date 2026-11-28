@@ -98,12 +98,12 @@ function cleanReply(s) {
     .trim();
 }
 
-async function callLLM(env, mode, text) {
+async function callLLM(env, mode, text, locale = "en") {
   if (!env.LLM_BASE_URL || !env.LLM_API_KEY) throw new Error("LLM not configured.");
   const body = {
     model: llmModel(env),
     messages: [
-      { role: "system", content: SYSTEMS[mode] },
+      { role: "system", content: SYSTEMS[mode] + (locale === "ru" ? "\nWrite the output in natural Russian. Keep the user’s meaning and names." : "\nPreserve the language used by the writer.") },
       { role: "user",   content: String(text).slice(0, 800) },
     ],
     max_tokens: mode === "expand" ? 90 : 55,
@@ -154,10 +154,10 @@ export async function onRequest(context) {
   if (!Object.prototype.hasOwnProperty.call(SYSTEMS, mode)) return jsonResponse(400, { error: "mode must be expand, soften, or sharper." });
 
   try {
-    let refined = await callLLM(context.env, mode, text);
+    let refined = await callLLM(context.env, mode, text, payload.locale);
     // If the model produced banned-word output, retry ONCE with a stern nudge.
     if (hasBanned(refined)) {
-      try { refined = await callLLM(context.env, mode, text + "\n\n(no romance-novel words.)"); } catch {}
+      try { refined = await callLLM(context.env, mode, text + "\n\n(no romance-novel words.)", payload.locale); } catch {}
     }
     if (!refined) return jsonResponse(200, { text, fallback: true });
     return jsonResponse(200, { text: refined, mode });

@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/locale";
+import { translate as tr } from "@/lib/locale-string";
 /**
  * The Sext text field and send button. It owns the draft, so a keystroke
  * re-renders only this component instead of the whole thread. The page talks
@@ -65,6 +67,7 @@ const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
   { workspaceId, partnerName, editing, sending, onSend, onPasteImage, onFocus },
   ref,
 ) {
+  useLocale();
   const [draft, setDraft] = useState(() => readPersistedDraft(workspaceId));
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
   const lastTypingSentRef = useRef(0);
@@ -157,8 +160,8 @@ const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
           if (e.key === "Enter" && !e.shiftKey && !coarsePointer) { e.preventDefault(); submit(); }
         }}
         onFocus={onFocus}
-        placeholder={`Message ${partnerName}…`}
-        aria-label={`Message ${partnerName}`}
+        placeholder={tr("Message {p0}…", { p0: partnerName })}
+        aria-label={tr("Message {p0}", { p0: partnerName })}
         rows={1}
         className="chat-input"
         maxLength={MAX_INPUT}
@@ -171,7 +174,7 @@ const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
         type="submit"
         className="chat-send pressable"
         disabled={!draft.trim() || sending}
-        aria-label={editing ? "Save edit" : "Send message"}
+        aria-label={editing ? tr("Save edit") : tr("Send message")}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 19.5V5M12 5l-6.5 6.5M12 5l6.5 6.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />

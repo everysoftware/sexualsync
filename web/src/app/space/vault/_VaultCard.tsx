@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/locale";
+
 /**
  * One Vault clip card. Owns the unlock-with-passphrase flow, the
  * decrypt-on-unlock pipeline (video + comments + moments + title), the
@@ -100,6 +102,7 @@ export function VaultCard({
   highlighted: boolean;
   highlightedFromActivity: boolean;
 }) {
+  const { t } = useLocale();
   const [passphrase, setPassphrase] = useState("");
   // We hold a non-extractable CryptoKey after the first decrypt instead of
   // the passphrase string. A heap dump or hostile extension can no longer
@@ -634,9 +637,9 @@ export function VaultCard({
   async function removeMoment(moment: DecryptedMoment) {
     if (!canDeleteMoment(moment) || busy) return;
     const confirmed = await confirmAction({
-      title: "Delete this moment?",
-      body: "The saved screenshot, title, and note are removed for both partners.",
-      confirmLabel: "Delete",
+      title: t("Delete this moment?"),
+      body: t("The saved screenshot, title, and note are removed for both partners."),
+      confirmLabel: t("Delete"),
       destructive: true,
     });
     if (!confirmed) return;
@@ -667,8 +670,8 @@ export function VaultCard({
                 className="input"
                 value={titleDraft}
                 onChange={(event) => setTitleDraft(event.target.value)}
-                placeholder="Clip title"
-                aria-label="Clip title"
+                placeholder={t("Clip title")}
+                aria-label={t("Clip title")}
                 maxLength={120}
                 autoFocus
                 autoCapitalize="sentences"
@@ -686,10 +689,9 @@ export function VaultCard({
                   }}
                   disabled={Boolean(busy)}
                 >
-                  Cancel
-                </button>
+                   {t("Cancel")} </button>
                 <button type="submit" className="btn-primary" disabled={Boolean(busy)}>
-                  {busy === "title-save" ? "Saving" : "Save title"}
+                  {busy === "title-save" ? t("Saving") : t("Save title")}
                 </button>
               </div>
             </form>
@@ -700,35 +702,33 @@ export function VaultCard({
                   type="button"
                   className="vault-card-title vault-title-edit-trigger pressable"
                   onClick={startClipTitleEdit}
-                  aria-label="Edit Vault clip title"
+                  aria-label={t("Edit Vault clip title")}
                 >
-                  {title || "Private Clip"}
+                  {title && title !== "Private Clip" ? title : t("Private Clip")}
                 </button>
               )}
-              {!canEditTitle && <p className="vault-card-title">{title || "Private Clip"}</p>}
+              {!canEditTitle && <p className="vault-card-title">{title && title !== "Private Clip" ? title : t("Private Clip")}</p>}
             </div>
           )}
-          <p className="vault-card-meta">{item.addedByName || "Partner"} · {relativeAge(item.addedAt)} · {sizeLabel(item.originalSize || item.mediaSize)}</p>
+          <p className="vault-card-meta">{item.addedByName || t("Partner")} · {relativeAge(item.addedAt)} · {sizeLabel(item.originalSize || item.mediaSize)}</p>
         </div>
-        {highlightedFromActivity && <span className="activity-arrival-badge">New in Activity</span>}
+        {highlightedFromActivity && <span className="activity-arrival-badge">{t("New in Activity")}</span>}
       </div>
 
       <div className={`vault-player ${videoUrl ? "is-unlocked" : ""}`}>
         {!videoUrl && unlockKey ? (
           <div className="vault-locked vault-load-gate">
             <p className="vault-load-copy">
-              {isLargeClip ? `Large clip · ${sizeLabel(clipBytes)}. ` : ""}Closed to free up memory while another clip played.
-            </p>
+              {isLargeClip ? t("Large clip · {value0}. ").replace("{value0}", String(sizeLabel(clipBytes))) : ""}{t("Closed to free up memory while another clip played.")} </p>
             <button type="button" className="btn-primary pressable" onClick={reloadClip} disabled={busy === "load"}>
-              {busy === "load" ? "Loading" : "Tap to load"}
+              {busy === "load" ? t("Loading") : t("Tap to load")}
             </button>
           </div>
         ) : !videoUrl && isLargeClip && !largeClipConfirmed ? (
           <div className="vault-locked vault-load-gate">
-            <p className="vault-load-copy">Large clip · {sizeLabel(clipBytes)}. It downloads and decrypts on this device when you load it.</p>
+            <p className="vault-load-copy">{t("Large clip ·")} {sizeLabel(clipBytes)}{t(". It downloads and decrypts on this device when you load it.")}</p>
             <button type="button" className="btn-primary pressable" onClick={() => setLargeClipConfirmed(true)}>
-              Tap to load
-            </button>
+               {t("Tap to load")} </button>
           </div>
         ) : videoUrl ? (
           <div className="vault-video-shell">
@@ -758,10 +758,9 @@ export function VaultCard({
               type="button"
               className="vault-player-open pressable"
               onClick={openClipLightbox}
-              aria-label="Open clip full screen"
+              aria-label={t("Open clip full screen")}
             >
-              Full screen
-            </button>
+               {t("Full screen")} </button>
           </div>
         ) : (
           <div className="vault-locked">
@@ -772,8 +771,8 @@ export function VaultCard({
               name="ss-vault-passphrase-no-save"
               value={passphrase}
               onChange={(event) => setPassphrase(event.target.value)}
-              placeholder="Vault passphrase"
-              aria-label="Vault passphrase"
+              placeholder={t("Vault passphrase")}
+              aria-label={t("Vault passphrase")}
               autoCapitalize="none"
               autoCorrect="off"
               autoComplete="off"
@@ -782,7 +781,7 @@ export function VaultCard({
               spellCheck={false}
             />
             <button type="button" className="btn-primary pressable" onClick={unlockClip} disabled={!passphrase.trim() || busy === "unlock"}>
-              {busy === "unlock" ? "Unlocking" : "Unlock"}
+              {busy === "unlock" ? t("Unlocking") : t("Unlock")}
             </button>
           </div>
         )}
@@ -790,7 +789,7 @@ export function VaultCard({
       {isMine && (
         <div className="vault-clip-actions">
           <button type="button" className="vault-remove-clip pressable" onClick={removeClip} disabled={Boolean(busy)}>
-            {busy === "delete" ? "Removing" : "Remove clip"}
+            {busy === "delete" ? t("Removing") : t("Remove clip")}
           </button>
         </div>
       )}
@@ -801,20 +800,20 @@ export function VaultCard({
             <div className="partner-strip" role="status">
               <span className="partner-pulse" aria-hidden="true" />
               <span className="partner-text">
-                <strong>Partner</strong>
+                <strong>{t("Partner")}</strong>
                 <span className="partner-react">
                   <span className="partner-react-emoji" aria-hidden="true">{partnerReaction.emoji}</span>
-                  <em>{partnerReaction.label.toLowerCase()}</em>
+                  <em>{t(partnerReaction.label).toLowerCase()}</em>
                 </span>
               </span>
             </div>
           )}
 
           <div className="live-caption" aria-live="polite">
-            {active ? reactionCaption(active, "You") : "Choose how this lands."}
+            {active ? reactionCaption(active, "You") : t("Choose how this lands.")}
           </div>
           <div className="tray-wrap">
-            <div className="tray" role="group" aria-label="React to this Vault clip">
+            <div className="tray" role="group" aria-label={t("React to this Vault clip")}>
               {catalog.map((option) => (
                 <button
                   key={option.id}
@@ -822,7 +821,7 @@ export function VaultCard({
                   className={`reaction pressable ${myReaction === option.id ? "is-active" : ""} ${option.tone === "pass" ? "is-pass" : ""}`}
                   onClick={() => react(option)}
                   aria-pressed={myReaction === option.id}
-                  aria-label={option.label}
+                  aria-label={t(option.label)}
                   disabled={Boolean(busy)}
                 >
                   <span className="reaction-emoji">{option.emoji}</span>
@@ -832,13 +831,13 @@ export function VaultCard({
           </div>
 
           <section className="vault-moment-tools">
-            <p className="eyebrow">Moment editor</p>
+            <p className="eyebrow">{t("Moment editor")}</p>
             <input
               className="input"
               value={momentTitle}
               onChange={(event) => setMomentTitle(event.target.value)}
-              placeholder="Moment title"
-              aria-label="Moment title"
+              placeholder={t("Moment title")}
+              aria-label={t("Moment title")}
               maxLength={120}
               autoCapitalize="none"
               autoCorrect="on"
@@ -846,7 +845,7 @@ export function VaultCard({
               inputMode="text"
             />
             <button type="button" className="btn-ghost pressable" onClick={captureMoment} disabled={Boolean(busy)}>
-              {busy === "moment" ? "Saving moment" : "Save current moment"}
+              {busy === "moment" ? t("Saving moment") : t("Save current moment")}
             </button>
           </section>
         </>
@@ -854,7 +853,7 @@ export function VaultCard({
 
       {moments.length > 0 && (
         <section className="vault-moments">
-          <p className="eyebrow">Moments · <em>{moments.length}</em></p>
+          <p className="eyebrow">{t("Moments ·")} <em>{moments.length}</em></p>
           <div className="vault-moment-grid">
             {moments.map((moment) => (
               <figure key={moment.id} className="vault-moment">
@@ -862,7 +861,7 @@ export function VaultCard({
                   type="button"
                   className="vault-moment-preview"
                   onClick={() => setActiveMomentId(moment.id)}
-                  aria-label="Open saved moment"
+                  aria-label={t("Open saved moment")}
                 >
                   {/* next/image can't serve a blob: URL — moment frames are
                       client-decrypted from E2E-encrypted R2 bytes, so there's
@@ -876,8 +875,8 @@ export function VaultCard({
                       className="input"
                       value={momentTitleDraft}
                       onChange={(event) => setMomentTitleDraft(event.target.value)}
-                      placeholder="Moment title"
-                      aria-label="Moment title"
+                      placeholder={t("Moment title")}
+                      aria-label={t("Moment title")}
                       maxLength={120}
                       autoFocus
                       autoCapitalize="sentences"
@@ -887,10 +886,9 @@ export function VaultCard({
                     />
                     <div className="vault-moment-title-actions">
                       <button type="button" className="btn-ghost" onClick={() => setEditingMomentTitleId("")} disabled={Boolean(busy)}>
-                        Cancel
-                      </button>
+                         {t("Cancel")} </button>
                       <button type="submit" className="btn-primary" disabled={Boolean(busy)}>
-                        {busy === `moment-title-${moment.id}` ? "Saving" : "Save"}
+                        {busy === `moment-title-${moment.id}` ? t("Saving") : t("Save")}
                       </button>
                     </div>
                   </form>
@@ -905,7 +903,7 @@ export function VaultCard({
                           onClick={() => startMomentTitleEdit(moment)}
                           disabled={Boolean(busy)}
                         >
-                          {moment.titleText ? "Edit" : "Add title"}
+                          {moment.titleText ? t("Edit") : t("Add title")}
                         </button>
                         <button
                           type="button"
@@ -913,7 +911,7 @@ export function VaultCard({
                           onClick={() => removeMoment(moment)}
                           disabled={Boolean(busy)}
                         >
-                          {busy === `moment-delete-${moment.id}` ? "Deleting" : "Delete"}
+                          {busy === `moment-delete-${moment.id}` ? t("Deleting") : t("Delete")}
                         </button>
                       </span>
                     )}
@@ -927,7 +925,7 @@ export function VaultCard({
 
       {unlockKey && (
         <section className="vault-comments">
-          <p className="eyebrow">Comments · <em>{item.comments.length}</em></p>
+          <p className="eyebrow">{t("Comments ·")} <em>{item.comments.length}</em></p>
           <div className="kd-thread">
             {comments.map((comment) => (
               <VaultCommentRow
@@ -941,8 +939,8 @@ export function VaultCard({
                 className="input min-h-[92px] resize-none"
                 value={commentDraft}
                 onChange={(event) => setCommentDraft(event.target.value)}
-                placeholder="+ Add a comment"
-                aria-label="Add a comment"
+                placeholder={t("+ Add a comment")}
+                aria-label={t("Add a comment")}
                 autoCapitalize="none"
                 autoCorrect="on"
                 spellCheck
@@ -950,7 +948,7 @@ export function VaultCard({
               />
               <div className="kd-reply-actions">
                 <button type="submit" className="btn-ghost kd-comment-submit" disabled={!commentDraft.trim() || Boolean(busy)}>
-                  {busy === "comment" ? "Adding" : "Add comment"}
+                  {busy === "comment" ? t("Adding") : t("Add comment")}
                 </button>
               </div>
             </form>
@@ -958,11 +956,11 @@ export function VaultCard({
         </section>
       )}
 
-      {status && <p className="vault-status" role="status" aria-live="polite">{status}</p>}
+      {status && <p className="vault-status" role="status" aria-live="polite">{t(status)}</p>}
       {clipLightboxOpen && videoUrl && (
         <VaultClipLightbox
           src={videoUrl}
-          title={title || "Private Clip"}
+          title={title && title !== "Private Clip" ? title : t("Private Clip")}
           initialTime={clipLightboxStart}
           onClose={closeClipLightbox}
         />
@@ -991,9 +989,10 @@ const VaultCommentRow = memo(function VaultCommentRow({
   comment: DecryptedComment;
   mine: boolean;
 }) {
+  const { t } = useLocale();
   return (
     <div className={`kd-msg ${mine ? "kd-msg-you" : "kd-msg-her"}`}>
-      <p className="kd-msg-author">{comment.name || (mine ? "You" : "Partner")} · {relativeAge(comment.at)}</p>
+      <p className="kd-msg-author">{comment.name || (mine ? t("You") : t("Partner"))} · {relativeAge(comment.at)}</p>
       <p className="kd-msg-body">{comment.text}</p>
     </div>
   );

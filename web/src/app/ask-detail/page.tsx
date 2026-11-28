@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -63,6 +65,7 @@ type LoadState =
     };
 
 export default function AskDetailPage() {
+  useLocale();
   return (
     <Suspense fallback={<DetailShell><SkeletonList count={4} /></DetailShell>}>
       <AskDetail />
@@ -71,6 +74,7 @@ export default function AskDetailPage() {
 }
 
 function AskDetail() {
+  useLocale();
   const params = useSearchParams();
   const router = useRouter();
   const requestId = params.get("id") || "";
@@ -194,10 +198,10 @@ function AskDetail() {
     // a stray tap.
     if (action === "withdraw") {
       const confirmed = await confirmAction({
-        title: "Change of plans?",
-        body: "It comes off the Sexboard for both of you. No reason needed, and nothing is counted.",
-        confirmLabel: "Change plans",
-        cancelLabel: "Keep it",
+        title: tr("Change of plans?"),
+        body: tr("It comes off the Sexboard for both of you. No reason needed, and nothing is counted."),
+        confirmLabel: tr("Change plans"),
+        cancelLabel: tr("Keep it"),
       });
       if (!confirmed) return;
     }
@@ -222,7 +226,7 @@ function AskDetail() {
         return;
       }
       if (action === "withdraw") {
-        announce("Change of plans. It's off the Sexboard for both of you.");
+        announce(tr("Change of plans. It's off the Sexboard for both of you."));
         router.push("/sexboard");
         return;
       }
@@ -237,7 +241,7 @@ function AskDetail() {
       });
       if (navigator.vibrate) navigator.vibrate(6);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Couldn't update this Ask.");
+      setActionError(error instanceof Error ? error.message : tr("Couldn't update this Ask."));
     } finally {
       setBusyAction(null);
     }
@@ -261,7 +265,7 @@ function AskDetail() {
       if (navigator.vibrate) navigator.vibrate(8);
     } catch (error) {
       // A too-soon tap comes back as a cooldown error — surface its gentle copy.
-      setActionError(error instanceof Error ? error.message : "Couldn't send the reminder.");
+      setActionError(error instanceof Error ? error.message : tr("Couldn't send the reminder."));
     } finally {
       setBusyAction(null);
     }
@@ -292,7 +296,7 @@ function AskDetail() {
         setReplyResult({ kind: "maybe", queued: true });
         return;
       }
-      throw new Error(error instanceof Error && error.message ? error.message : "Couldn't save your maybe.");
+      throw new Error(error instanceof Error && error.message ? error.message : tr("Couldn't save your maybe."));
     }
   }
 
@@ -310,7 +314,7 @@ function AskDetail() {
       const restored = await restoreRoomE2eeSession(current.workspace.id);
       if (!restored) {
         setRoomE2eeEnabled(current.workspace.id, true);
-        throw new Error("Unlock Room Encryption to send this reply.");
+        throw new Error(tr("Unlock Room Encryption to send this reply."));
       }
     }
     try {
@@ -370,14 +374,14 @@ function AskDetail() {
       // gate so the user can unlock and resend instead of stranding the reply.
       if (/room encryption requires encrypted/i.test(message)) {
         setRoomE2eeEnabled(current.workspace.id, true);
-        throw new Error("Unlock Room Encryption, then send your reply again.");
+        throw new Error(tr("Unlock Room Encryption, then send your reply again."));
       }
-      throw new Error(message || "Couldn't send this reply.");
+      throw new Error(message || tr("Couldn't send this reply."));
     }
   }
 
   async function runCreateCounterAct(label: string) {
-    if (state.kind !== "ready") throw new Error("This Ask is not ready yet.");
+    if (state.kind !== "ready") throw new Error(tr("This Ask is not ready yet."));
     const result = await createAct({
       workspaceId: state.workspace.id,
       label,
@@ -395,9 +399,9 @@ function AskDetail() {
     return (
       <DetailShell>
         <ErrorState
-          title="Session expired"
-          body="Sign in again to open this Ask."
-          action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+          title={tr("Session expired")}
+          body={tr("Sign in again to open this Ask.")}
+          action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>}
         />
       </DetailShell>
     );
@@ -406,9 +410,9 @@ function AskDetail() {
     return (
       <DetailShell>
         <ErrorState
-          title="No partner space yet"
-          body="Asks are scoped to a shared room."
-          action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+          title={tr("No partner space yet")}
+          body={tr("Asks are scoped to a shared room.")}
+          action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>}
         />
       </DetailShell>
     );
@@ -426,9 +430,9 @@ function AskDetail() {
     return (
       <DetailShell>
         <EmptyState
-          title="Ask not found"
-          body="It may have been revoked, archived, or expired."
-          action={<Link href="/sexboard" className="btn-ghost">Back to Sexboard</Link>}
+          title={tr("Ask not found")}
+          body={tr("It may have been revoked, archived, or expired.")}
+          action={<Link href="/sexboard" className="btn-ghost">{tr("Back to Sexboard")}</Link>}
         />
       </DetailShell>
     );
@@ -474,7 +478,7 @@ function withLocalRequest(current: ReadyState, id: string, patch: Partial<Reques
 
 function DetailShell({
   children,
-  title = "Ask details",
+  title = tr("Ask details"),
   focused = false,
 }: {
   children: React.ReactNode;
@@ -483,10 +487,11 @@ function DetailShell({
   // shell drops its own title and wordmark.
   focused?: boolean;
 }) {
+  useLocale();
   return (
     <AppShell>
       <ScreenHeader
-        back={{ href: "/sexboard", label: "Sexboard" }}
+        back={{ href: "/sexboard", label: tr("Sexboard") }}
         showBrand={false}
         title={focused ? undefined : title}
       />
@@ -496,23 +501,23 @@ function DetailShell({
 }
 
 const RESULT_COPY: Record<ReplyKind, { title: string; body: (partner: string, timing: string, extra?: PassExtra) => string }> = {
-  yes: { title: "Yes sent.", body: (partner) => `${partner} will see it next time they look.` },
+  yes: { title: "Yes sent.", body: (partner) => tr("{p0} will see it next time they look.", { p0: partner }) },
   // A pass is free (research rec #2): no reason owed, and the asker hears it
   // warmly, with the words you picked if you picked any.
   pass: {
     title: "Passed for now.",
     body: (partner, _timing, extra) => {
       const reassurance = passReassuranceFor(extra?.passNote);
-      if (!reassurance) return `${partner} sees a kind pass. No reason needed.`;
+      if (!reassurance) return tr("{p0} sees a kind pass. No reason needed.", { p0: partner });
       const rainAt = extra?.rainCheckAt ? new Date(extra.rainCheckAt) : null;
       if (reassurance.rainCheck && rainAt && !Number.isNaN(rainAt.getTime())) {
-        return `${partner} sees “${reassurance.quote}” It comes back to them as a suggestion ${planLabel(rainAt)}.`;
+        return tr("{p0} sees “{p1}” It comes back to them as a suggestion {p2}.", { p0: partner, p1: reassurance.quote, p2: planLabel(rainAt) });
       }
-      return `${partner} sees “${reassurance.quote}”`;
+      return tr("{p0} sees “{p1}”", { p0: partner, p1: reassurance.quote });
     },
   },
-  maybe: { title: "Saved as a maybe.", body: (_partner, timing) => `It stays open, and comes back to you closer to ${timing}.` },
-  counter: { title: "Counter sent.", body: (partner) => `${partner} can take it or ask again.` },
+  maybe: { title: "Saved as a maybe.", body: (_partner, timing) => tr("It stays open, and comes back to you closer to {p0}.", { p0: timing }) },
+  counter: { title: "Counter sent.", body: (partner) => tr("{p0} can take it or ask again.", { p0: partner }) },
 };
 
 function ReplyResult({
@@ -526,10 +531,11 @@ function ReplyResult({
   timingCopy: string;
   onDecideNow?: () => void;
 }) {
+  useLocale();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const copy = RESULT_COPY[result.kind];
   const body = result.queued
-    ? "Your answer sends as soon as you're back online."
+    ? tr("Your answer sends as soon as you're back online.")
     : copy.body(partnerName, timingCopy, result.extra);
   // Focus lands on the result title (so it is read), and the explanation goes
   // through the app's one polite announcer rather than a second live region.
@@ -540,15 +546,13 @@ function ReplyResult({
   return (
     <section className="reply-result" data-testid="ask-reply-result">
       <h2 ref={headingRef} tabIndex={-1} className="reply-result-title">
-        {result.queued ? "Saved offline." : copy.title}
+        {result.queued ? tr("Saved offline.") : copy.title}
       </h2>
       <p className="reply-result-body">{body}</p>
       <div className="reply-result-actions">
-        <Link href="/sexboard" className="cta-primary pressable">Back to Sexboard</Link>
+        <Link href="/sexboard" className="cta-primary pressable">{tr("Back to Sexboard")}</Link>
         {onDecideNow && (
-          <button type="button" className="btn-ghost w-full" onClick={onDecideNow}>
-            Decide now instead
-          </button>
+          <button type="button" className="btn-ghost w-full" onClick={onDecideNow}>{tr("Decide now instead")} </button>
         )}
       </div>
     </section>
@@ -584,13 +588,14 @@ function RequestDetail({
   onCreateCounterAct: (label: string) => Promise<Act>;
   highlightedFromActivity?: boolean;
 }) {
+  useLocale();
   useDayRollover();
   // Ticks each minute so the one-hour reminder cooldown can lift on screen.
   const now = useNow(60 * 1000);
 
   const mine = normalize(request.requesterEmail) === normalize(me.email);
-  const requesterName = request.requesterName || request.requester || "Partner";
-  const reviewerName = request.reviewerName || request.reviewer || "Partner";
+  const requesterName = request.requesterName || request.requester || tr("Partner");
+  const reviewerName = request.reviewerName || request.reviewer || tr("Partner");
   const partnerName = mine ? reviewerName : requesterName;
   const counters = requestCounterItems(request);
   const hasCounter = counters.length > 0;
@@ -608,7 +613,7 @@ function RequestDetail({
     && ["reviewed", "on_deck"].includes(request.status)
     && !request.counterAcceptedAt;
   const canPassAgreed = !awaitingMyReply && isApprovedSexActRequest(request);
-  const canArchive = !awaitingMyReply && !canPassAgreed && !["completed", "archived", "expired"].includes(request.status);
+  const canArchive = !awaitingMyReply && !canPassAgreed && !["completed", tr("archived"), "expired"].includes(request.status);
   // A change of plans is final for that yes: no Restore, only a fresh Ask
   // (which the re-ask rules and the other partner's own answer still govern).
   const withdrawn = isWithdrawnRequest(request);
@@ -637,8 +642,8 @@ function RequestDetail({
         <AskReplyCard
           partnerName={requesterName}
           kicker={request.status === "maybe"
-            ? `Your maybe · from ${requesterName}`
-            : `From ${requesterName}${askedWhen ? ` · ${askedWhen}` : ""}`}
+            ? tr("Your maybe · from {p0}", { p0: requesterName })
+            : tr("From {p0}{p1}", { p0: requesterName, p1: askedWhen ? ` · ${askedWhen}` : "" })}
           categories={request.categories}
           timing={currentTimingLabel(request)}
           filming={request.filming}
@@ -683,23 +688,20 @@ function RequestDetail({
 
       {canPassAgreed && (
         <section className="card p-5" style={{ borderColor: "rgb(var(--accent-rgb) / 0.45)" }}>
-          <p className="kicker" style={{ color: "var(--accent)" }}>It&rsquo;s on</p>
-          <h2 className="mt-2 font-display text-display-md italic leading-tight text-ink">Both of you said yes.</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-2">This yes is for this Ask, {timingCopy}. If plans change for either of you, that&rsquo;s fine. No reason needed.</p>
+          <p className="kicker" style={{ color: "var(--accent)" }}>{tr("It’s on")}</p>
+          <h2 className="mt-2 font-display text-display-md italic leading-tight text-ink">{tr("Both of you said yes.")}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-2">{tr("This yes is for this Ask,")} {timingCopy}{tr(". If plans change for either of you, that’s fine. No reason needed.")}</p>
           <Link
             href={mutualAskHref(request.id, request.categories || [], request.matchNarration || "")}
             className="btn-primary w-full mt-4"
-          >
-            See the match
-          </Link>
+          >{tr("See the match")} </Link>
         </section>
       )}
 
       {showMaybeNote && (
         <section className="reply-remind">
           <p className="reply-remind-copy" data-testid="ask-maybe-note">
-            {partnerName} said maybe and will decide closer to {timingCopy}. It stays open, and there&rsquo;s nothing you need to do.
-          </p>
+            {partnerName} {tr("said maybe and will decide closer to")} {timingCopy}{tr(". It stays open, and there’s nothing you need to do.")} </p>
         </section>
       )}
 
@@ -707,10 +709,10 @@ function RequestDetail({
         <section className="reply-remind">
           <p className="reply-remind-copy" data-testid="ask-nudge-copy">
             {nudgeUsed
-              ? `You sent your one nudge ${remindedAgo}. The rest is up to ${partnerName}.`
+              ? tr("You sent your one nudge {p0}. The rest is up to {p1}.", { p0: remindedAgo, p1: partnerName })
               : nudgeTooSoon
-                ? `It’s with ${partnerName}. If it’s still open later, you can send one gentle nudge.`
-                : `It’s with ${partnerName}. You can send one gentle nudge: a quiet notification, and only one per Ask.`}
+                ? tr("It’s with {p0}. If it’s still open later, you can send one gentle nudge.", { p0: partnerName })
+                : tr("It’s with {p0}. You can send one gentle nudge: a quiet notification, and only one per Ask.", { p0: partnerName })}
           </p>
           {/* No disabled countdown button: waiting to nudge shouldn't feel like
               a timer. The button only appears once the nudge is available. */}
@@ -722,7 +724,7 @@ function RequestDetail({
               onClick={onRemind}
               data-testid="ask-action-remind"
             >
-              {busyAction === "remind" ? "Sending your nudge…" : `Nudge ${partnerName}`}
+              {busyAction === "remind" ? tr("Sending your nudge…") : tr("Nudge {p0}", { p0: partnerName })}
             </button>
           )}
         </section>
@@ -738,7 +740,7 @@ function RequestDetail({
               onClick={() => onAction("accept_counter")}
               data-testid="ask-action-accept-counter"
             >
-              {busyAction === "accept_counter" ? "Accepting…" : "Accept counter"}
+              {busyAction === "accept_counter" ? tr("Accepting…") : tr("Accept counter")}
             </button>
           )}
           {canPassAgreed && (
@@ -749,7 +751,7 @@ function RequestDetail({
               onClick={() => onAction("withdraw")}
               data-testid="ask-action-withdraw"
             >
-              {busyAction === "withdraw" ? "Changing plans…" : "Change of plans"}
+              {busyAction === "withdraw" ? tr("Changing plans…") : tr("Change of plans")}
             </button>
           )}
           {canRevoke && (
@@ -760,7 +762,7 @@ function RequestDetail({
               onClick={() => onAction("revoke")}
               data-testid="ask-action-revoke"
             >
-              {busyAction === "revoke" ? "Taking it back…" : "Take back this Ask"}
+              {busyAction === "revoke" ? tr("Taking it back…") : tr("Take back this Ask")}
             </button>
           )}
           {canArchive && !canRevoke && (
@@ -771,7 +773,7 @@ function RequestDetail({
               onClick={() => onAction("archive")}
               data-testid="ask-action-archive"
             >
-              {busyAction === "archive" ? "Archiving…" : "Archive"}
+              {busyAction === "archive" ? tr("Archiving…") : tr("Archive")}
             </button>
           )}
           {canRestore && (
@@ -782,7 +784,7 @@ function RequestDetail({
               onClick={() => onAction("restore")}
               data-testid="ask-action-restore"
             >
-              {busyAction === "restore" ? "Restoring…" : "Restore to Sexboard"}
+              {busyAction === "restore" ? tr("Restoring…") : tr("Restore to Sexboard")}
             </button>
           )}
           {canAskAgain && (
@@ -790,9 +792,7 @@ function RequestDetail({
               href={`/ask?again=${encodeURIComponent(request.id)}`}
               className="btn-ghost w-full"
               data-testid="ask-action-ask-again"
-            >
-              Ask again
-            </Link>
+            >{tr("Ask again")} </Link>
           )}
         </section>
       )}
@@ -806,12 +806,12 @@ function normalize(value: string) {
 
 function relativeAgo(ms: number): string {
   const diff = Date.now() - ms;
-  if (diff < 60_000) return "just now";
+  if (diff < 60_000) return tr("just now");
   const mins = Math.floor(diff / 60_000);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return tr("{p0}m ago", { p0: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
+  if (hrs < 24) return tr("{p0}h ago", { p0: hrs });
+  return tr("{p0}d ago", { p0: Math.floor(hrs / 24) });
 }
 
 function formatWhen(iso: string): string {
@@ -820,11 +820,11 @@ function formatWhen(iso: string): string {
   if (Number.isNaN(date.getTime())) return "";
   const diffMs = Date.now() - date.getTime();
   const mins = Math.round(diffMs / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return tr("just now");
+  if (mins < 60) return tr("{p0}m ago", { p0: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return tr("{p0}h ago", { p0: hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (days < 7) return tr("{p0}d ago", { p0: days });
+  return date.toLocaleDateString(getActiveLocale() === "ru" ? "ru-RU" : undefined, { month: "short", day: "numeric" });
 }

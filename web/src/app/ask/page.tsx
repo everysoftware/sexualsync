@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * Ask — the request builder (brief screen 7).
  *
@@ -92,6 +94,7 @@ type LoadState =
     };
 
 export default function AskPage() {
+  useLocale();
   const router = useRouter();
   const [state, setState] = useState<LoadState>(() => getCachedResource<LoadState>("ask") ?? { kind: "loading" });
   useColdStart("ask", setState);
@@ -158,7 +161,7 @@ export default function AskPage() {
           setState({ kind: "unauthorized" });
           return;
         }
-        setState({ kind: "error", message: error instanceof Error ? error.message : "Couldn't load." });
+        setState({ kind: "error", message: error instanceof Error ? error.message : tr("Couldn't load.") });
       }
     })();
     return () => {
@@ -172,8 +175,8 @@ export default function AskPage() {
       <AppShell>
         <ScreenHeader
           showBrand={false}
-          title="Be specific."
-          subtitle="What do you want?"
+          title={tr("Be specific.")}
+          subtitle={tr("What do you want?")}
         />
         <SkeletonList count={4} />
       </AppShell>
@@ -184,13 +187,13 @@ export default function AskPage() {
       <AppShell>
         <ScreenHeader
           showBrand={false}
-          title="Be specific."
-          subtitle="Sign in again to send a request."
+          title={tr("Be specific.")}
+          subtitle={tr("Sign in again to send a request.")}
         />
         <ErrorState
-          title="Session expired"
-          body="Sign in again to send a request."
-          action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+          title={tr("Session expired")}
+          body={tr("Sign in again to send a request.")}
+          action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>}
         />
       </AppShell>
     );
@@ -200,13 +203,13 @@ export default function AskPage() {
       <AppShell>
         <ScreenHeader
           showBrand={false}
-          title="Be specific."
-          subtitle="You need a paired workspace before you can send an Ask."
+          title={tr("Be specific.")}
+          subtitle={tr("You need a paired workspace before you can send an Ask.")}
         />
         <ErrorState
-          title="No partner space yet"
-          body="You need a paired workspace before you can send an Ask."
-          action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+          title={tr("No partner space yet")}
+          body={tr("You need a paired workspace before you can send an Ask.")}
+          action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>}
         />
       </AppShell>
     );
@@ -216,13 +219,13 @@ export default function AskPage() {
       <AppShell>
         <ScreenHeader
           showBrand={false}
-          title="Be specific."
-          subtitle="What do you want?"
+          title={tr("Be specific.")}
+          subtitle={tr("What do you want?")}
         />
         <ErrorState
-          title="Couldn't load"
+          title={tr("Couldn't load")}
           body={state.message}
-          action={<button className="btn-ghost" onClick={reload}>Try again</button>}
+          action={<button className="btn-ghost" onClick={reload}>{tr("Try again")}</button>}
         />
       </AppShell>
     );
@@ -235,8 +238,8 @@ export default function AskPage() {
       <AppShell>
         <ScreenHeader
           showBrand={false}
-          title="Be specific."
-          subtitle="One clear ask, no awkward pause."
+          title={tr("Be specific.")}
+          subtitle={tr("One clear ask, no awkward pause.")}
         />
         <WaitingForPartner workspace={state.workspace} intent="Asking" />
       </AppShell>
@@ -261,8 +264,10 @@ function AskForm({
   state: Extract<LoadState, { kind: "ready" }>;
   router: ReturnType<typeof useRouter>;
 }) {
+  const { locale } = useLocale();
   const partner = partnerOf(state.workspace, state.auth.email);
-  const partnerFirst = partner?.displayName?.split(" ")[0] || "your partner";
+  const partnerEmail = partner?.email || "";
+  const partnerFirst = partner?.displayName?.split(" ")[0] || tr("your partner");
 
   // A reveal handoff preselects the matched Acts; names with no matching Act
   // (a quiz card, a "lights them up" line) join the grid as Acts for this Ask,
@@ -291,7 +296,7 @@ function AskForm({
   const [note, setNote] = useState<string>(
     state.seededNote
       || (state.seed ? seedNoteFor(state.seed, []) : "")
-      || (state.seededKink ? `Inspired by: ${state.seededKink.text}` : ""),
+      || (state.seededKink ? tr("Inspired by: {p0}", { p0: state.seededKink.text }) : ""),
   );
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -357,10 +362,11 @@ function AskForm({
   // week after a pass, or until the rain check the partner offered. Said
   // calmly, as timing, never as an error.
   const cooldown = useMemo(() => {
-    if (!partner || !selectedActIds.length) return null;
+    void locale;
+    if (!partnerEmail || !selectedActIds.length) return null;
     const categories = acts.filter((act) => selectedActIds.includes(act.id)).map((act) => act.label);
-    return reaskCooldown(state.requests || [], { myEmail: state.auth.email, partnerEmail: partner.email, categories });
-  }, [acts, partner, selectedActIds, state.auth.email, state.requests]);
+    return reaskCooldown(state.requests || [], { myEmail: state.auth.email, partnerEmail, categories });
+  }, [acts, partnerEmail, selectedActIds, state.auth.email, state.requests, locale]);
   const slowTouchAct = acts.find((act) => act.label === SLOW_TOUCH_ACT_LABEL) || null;
   const slowTouchPicked = Boolean(slowTouchAct && selectedActIds.includes(slowTouchAct.id));
 
@@ -368,16 +374,16 @@ function AskForm({
   // Why Send is unavailable, in words — shown in the sticky bar and linked to
   // the button with aria-describedby.
   const sendBlockedReason = !partner
-    ? "Your partner hasn't joined yet"
+    ? tr("Your partner hasn't joined yet")
     : selectedActIds.length === 0
-    ? "Choose at least one Act"
+    ? tr("Choose at least one Act")
     : conflicts.hard.length > 0
-    ? "Remove the Act that hits a hard limit"
+    ? tr("Remove the Act that hits a hard limit")
     : cooldown
-    ? `This one rests until ${planLabel(cooldown.until)}`
+    ? tr("This one rests until {p0}", { p0: planLabel(cooldown.until) })
     : "";
   const selectionSummary = selectedActIds.length
-    ? `${selectedActIds.length} Act${selectedActIds.length === 1 ? "" : "s"} selected · ${timing}`
+    ? tr("{p0} Act{p1} selected · {p2}", { p0: selectedActIds.length, p1: selectedActIds.length === 1 ? "" : "s", p2: tr(timing) })
     : "";
 
   function collapseActs() {
@@ -457,7 +463,7 @@ function AskForm({
 
   async function submit(originEl?: HTMLElement) {
     if (!partner) return;
-    const partnerName = partner.displayName?.split(" ")[0] || "your partner";
+    const partnerName = partner.displayName?.split(" ")[0] || tr("your partner");
     const workspace = state.workspace;
     const requiresE2ee = Boolean(workspace.settings?.roomE2eeEnabled);
     setSubmitting(true);
@@ -477,7 +483,7 @@ function AskForm({
           // Re-arm the gate: setting the local flag emits ss:room-e2ee-change,
           // which makes RoomEncryptionGate show the passphrase overlay.
           setRoomE2eeEnabled(workspace.id, true);
-          setSubmitError("Unlock Room Encryption to send this Ask.");
+          setSubmitError(tr("Unlock Room Encryption to send this Ask."));
           setSubmitting(false);
           return;
         }
@@ -519,8 +525,8 @@ function AskForm({
       // immediate route change made it flash and jump to the Sexboard mid-mount.
       await fireSendPulse(originEl, {
         confirm: {
-          headline: `It's with ${partnerName} now.`,
-          sub: "The Sexboard will update when they respond",
+          headline: tr("It's with {p0} now.", { p0: partnerName }),
+          sub: tr("The Sexboard will update when they respond"),
         },
       });
       router.push("/sexboard");
@@ -532,11 +538,11 @@ function AskForm({
       // send) so it is actually seen; the Sexboard then shows the Ask as
       // "Waiting to send" until the queue flushes.
       if (error instanceof ApiOfflineQueuedError) {
-        setSubmitNotice("Queued — sends when you're back online.");
+        setSubmitNotice(tr("Queued — sends when you're back online."));
         await fireSendPulse(originEl, {
           confirm: {
-            headline: "Queued — sends when you're back online.",
-            sub: `It goes to ${partnerName} as soon as you reconnect`,
+            headline: tr("Queued — sends when you're back online."),
+            sub: tr("It goes to {p0} as soon as you reconnect", { p0: partnerName }),
           },
         });
         router.push("/sexboard");
@@ -547,7 +553,7 @@ function AskForm({
         ? String((error.data as { cooldown?: { until?: string } } | null)?.cooldown?.until || "")
         : "";
       if (restingUntil && Number.isFinite(Date.parse(restingUntil))) {
-        setSubmitNotice(`${partnerName} passed on this one recently, so it rests until ${planLabel(new Date(restingUntil))}. Something else in the meantime?`);
+        setSubmitNotice(tr("{p0} passed on this one recently, so it rests until {p1}. Something else in the meantime?", { p0: partnerName, p1: planLabel(new Date(restingUntil)) }));
         setSubmitting(false);
         return;
       }
@@ -558,9 +564,9 @@ function AskForm({
       // the user can unlock, then resend, instead of stranding the Ask.
       if (/room encryption requires encrypted/i.test(message)) {
         setRoomE2eeEnabled(workspace.id, true);
-        setSubmitError("Unlock Room Encryption, then send your Ask again.");
+        setSubmitError(tr("Unlock Room Encryption, then send your Ask again."));
       } else {
-        setSubmitError(message || "Couldn't send the request.");
+        setSubmitError(message || tr("Couldn't send the request."));
       }
       setSubmitting(false);
     }
@@ -570,8 +576,8 @@ function AskForm({
     <AppShell>
       <ScreenHeader
         showBrand={false}
-        title="Be specific."
-        subtitle={`What do you want to do to ${partnerFirst}? Pick the physical Acts. Your partner can approve, counter, or pass without the awkward pause.`}
+        title={tr("Be specific.")}
+        subtitle={tr("What do you want to do to {p0}? Pick the physical Acts. Your partner can approve, counter, or pass without the awkward pause.", { p0: partnerFirst })}
       />
       <div className="ask-stage">
       <form
@@ -587,24 +593,20 @@ function AskForm({
         }}
       >
         {state.seed && (
-          <p className="ask-seed" data-testid="ask-seed-from-reveal">
-            From <em>{askSeedSourceLabel(state.seed.source)}</em>, something you both want. Change anything, pick a time, send it when it feels right.
-          </p>
+          <p className="ask-seed" data-testid="ask-seed-from-reveal">{tr("From")} <em>{askSeedSourceLabel(state.seed.source)}</em>{tr(", something you both want. Change anything, pick a time, send it when it feels right.")} </p>
         )}
         {state.seededKink && (
-          <p className="ask-seed">
-            Inspired by <em>{state.seededKink.text}</em>. Pick the exact Acts before sending.
-          </p>
+          <p className="ask-seed">{tr("Inspired by")} <em>{state.seededKink.text}</em>{tr(". Pick the exact Acts before sending.")} </p>
         )}
 
         <section className="ask-section">
-          <SectionLabel id="ask-acts-heading" title="Acts" hint={selectedActs.length ? `${selectedActs.length} picked` : "Pick one or more"} />
+          <SectionLabel id="ask-acts-heading" title={tr("Acts")} hint={selectedActs.length ? tr("{p0} picked", { p0: selectedActs.length }) : tr("Pick one or more")} />
           {actsExpanded && (
             <input
               value={actSearch}
               onChange={(event) => setActSearch(event.target.value)}
-              placeholder="Search Acts"
-              aria-label="Search Acts"
+              placeholder={tr("Search Acts")}
+              aria-label={tr("Search Acts")}
               className="input mb-3"
               autoCapitalize="none"
               autoCorrect="off"
@@ -619,9 +621,7 @@ function AskForm({
               onClick={() => setActComposerOpen(true)}
               className="card p-4 text-left pressable"
             >
-              <p className="text-sm text-ink-2">
-                No Acts in the library yet. Tap to add your first one — it&apos;ll be saved for later.
-              </p>
+              <p className="text-sm text-ink-2">{tr("No Acts in the library yet. Tap to add your first one — it'll be saved for later.")} </p>
             </button>
           ) : (
             <div className="ask-act-grid" role="group" aria-labelledby="ask-acts-heading">
@@ -647,7 +647,7 @@ function AskForm({
                 }}
                 className="btn-ghost ask-act-action"
               >
-                {actsExpanded ? "Collapse Acts" : `Show all ${acts.length} Acts`}
+                {actsExpanded ? tr("Collapse Acts") : tr("Show all {p0} Acts", { p0: acts.length })}
               </button>
             )}
             <button
@@ -655,16 +655,14 @@ function AskForm({
               onClick={() => setActComposerOpen((value) => !value)}
               className="btn-ghost ask-act-action"
             >
-              {actComposerOpen ? "Close" : "Add your own"}
+              {actComposerOpen ? tr("Close") : tr("Add your own")}
             </button>
             {acts.length > 0 && (
               <button
                 type="button"
                 onClick={surpriseMe}
                 className="btn-ghost ask-act-action ask-surprise-action"
-              >
-                Open to anything? Surprise me
-              </button>
+              >{tr("Open to anything? Surprise me")} </button>
             )}
             {slowTouchAct && !slowTouchPicked && (
               <button
@@ -672,26 +670,22 @@ function AskForm({
                 onClick={pickSlowTouch}
                 className="btn-ghost ask-act-action ask-slow-touch-action"
                 data-testid="ask-slow-touch"
-              >
-                Low-key? Slow touch, no finish line
-              </button>
+              >{tr("Low-key? Slow touch, no finish line")} </button>
             )}
           </div>
 
           {slowTouchPicked && (
-            <p className="ask-slow-touch-hint" data-testid="ask-slow-touch-hint">{SLOW_TOUCH_ACT_HINT}</p>
+            <p className="ask-slow-touch-hint" data-testid="ask-slow-touch-hint">{tr(SLOW_TOUCH_ACT_HINT)}</p>
           )}
 
           {cooldown && (
             <p className="ask-rest-note" role="status" data-testid="ask-rest-note">
-              {partner?.displayName?.split(" ")[0] || "Your partner"} passed on this one recently, so it rests until {planLabel(cooldown.until)}. Something else in the meantime?
-            </p>
+              {partner?.displayName?.split(" ")[0] || tr("Your partner")} {tr("passed on this one recently, so it rests until")} {planLabel(cooldown.until)}{tr(". Something else in the meantime?")} </p>
           )}
 
           {!actsExpanded && hiddenActCount > 0 && (
             <p className="mt-2 text-xs text-ink-3">
-              {hiddenActCount} more saved Acts are tucked away until you expand.
-            </p>
+              {hiddenActCount} {tr("more saved Acts are tucked away until you expand.")} </p>
           )}
 
           {actComposerOpen && (
@@ -705,35 +699,29 @@ function AskForm({
         {/* Conflict banners */}
         {conflicts.hard.length > 0 && (
           <div className="card border-no/40 p-4">
-            <p className="kicker" style={{ color: "rgb(var(--no-rgb))" }}>
-              Hits a hard limit
-            </p>
+            <p className="kicker" style={{ color: "rgb(var(--no-rgb))" }}>{tr("Hits a hard limit")} </p>
             <ul className="mt-2 space-y-1 text-sm" style={{ color: "rgb(var(--no-rgb))" }}>
               {conflicts.hard.map((b) => (
                 <li key={b.id}>{b.text}</li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-ink-2">
-              You can&apos;t send this. Swap or remove the items above.
-            </p>
+            <p className="mt-2 text-xs text-ink-2">{tr("You can't send this. Swap or remove the items above.")} </p>
           </div>
         )}
         {conflicts.warn.length > 0 && (
           <div className="card p-4" style={{ borderColor: "rgb(var(--gold-rgb) / 0.4)" }}>
-            <p className="kicker text-gold">Worth a heads-up</p>
+            <p className="kicker text-gold">{tr("Worth a heads-up")}</p>
             <ul className="mt-2 space-y-1 text-sm text-ink-2">
               {conflicts.warn.map((b) => (
-                <li key={b.id}>{b.text} <span className="text-ink-3">— {b.type}</span></li>
+                <li key={b.id}>{b.text} <span className="text-ink-3">— {tr(b.type)}</span></li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-ink-3">
-              These touch existing limits. You can still send.
-            </p>
+            <p className="mt-2 text-xs text-ink-3">{tr("These touch existing limits. You can still send.")} </p>
           </div>
         )}
 
         <section className="ask-section">
-          <SectionLabel id="ask-timing-heading" title="Timing" />
+          <SectionLabel id="ask-timing-heading" title={tr("Timing")} />
           <RadioRow
             options={TIMINGS}
             value={timing}
@@ -747,17 +735,17 @@ function AskForm({
             className={`filming-check ask-film-button pressable ${filming === "Yes" ? "is-on" : ""}`}
             onClick={() => setFilming((value) => value === "Yes" ? "No" : "Yes")}
           >
-            <span>Filming OK</span>
+            <span>{tr("Filming OK")}</span>
           </button>
         </section>
 
         <section className="ask-section">
-          <SectionLabel id="ask-note-heading" title="Note" hint="Optional" />
+          <SectionLabel id="ask-note-heading" title={tr("Note")} hint="Optional" />
           <textarea
             aria-labelledby="ask-note-heading"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="One line for your partner - vibe, timing, or a dare."
+            placeholder={tr("One line for your partner - vibe, timing, or a dare.")}
             rows={3}
             className="input note-field resize-none"
             maxLength={1800}
@@ -799,7 +787,7 @@ function AskForm({
                 }
               }}
             >
-              {submitting ? "Sending…" : "Send to " + (partner?.displayName?.split(" ")[0] || "partner")}
+              {submitting ? tr("Sending…") : tr("Send to ") + (partner?.displayName?.split(" ")[0] || tr("partner"))}
             </button>
           </div>
         </StickyAction>
@@ -822,9 +810,10 @@ function SectionLabel({
   hint?: string;
   action?: React.ReactNode;
 }) {
+  useLocale();
   return (
     <div className="mb-2 flex items-baseline justify-between">
-      <h2 id={id} className="font-display text-title text-ink">{title}</h2>
+      <h2 id={id} className="font-display text-title text-ink">{tr(title)}</h2>
       <div className="flex items-baseline gap-3">
         {hint && <span className="text-xs text-ink-3">{hint}</span>}
         {action}
@@ -846,6 +835,7 @@ function RadioRow<T extends string>({
   onChange: (v: T) => void;
   labelledBy?: string;
 }) {
+  useLocale();
   const values = options.map((opt) => opt.value);
   return (
     <div className="cadence-grid" role="radiogroup" aria-labelledby={labelledBy} onKeyDown={(event) => radioGroupKeyDown(event, values, value, onChange)}>
@@ -864,7 +854,7 @@ function RadioRow<T extends string>({
               active ? "is-picked" : "",
             ].join(" ")}
           >
-            {opt.label}
+            {tr(opt.label)}
           </button>
         );
       })}
@@ -881,6 +871,7 @@ function ActButton({
   selected: boolean;
   onClick: () => void;
 }) {
+  useLocale();
   return (
     <button
       type="button"
@@ -897,6 +888,7 @@ function ActButton({
 }
 
 function ActLabel({ label, className }: { label: string; className: string }) {
+  useLocale();
   const { emoji, text } = splitActLabel(label);
   return (
     <span className={className}>
@@ -913,6 +905,7 @@ function ActComposer({
   onCancel: () => void;
   onSubmit: (label: string) => Promise<void>;
 }) {
+  useLocale();
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -926,21 +919,19 @@ function ActComposer({
       await onSubmit(clean);
       setLabel("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save this Act.");
+      setError(err instanceof Error ? err.message : tr("Couldn't save this Act."));
       setBusy(false);
     }
   }
 
   return (
     <div className="act-composer card p-4">
-      <p className="font-display text-title text-ink">Add an Act</p>
-      <p className="mt-1 text-sm leading-relaxed text-ink-2">
-        Acts are physical things you do. Kinks stay in Inspiration.
-      </p>
+      <p className="font-display text-title text-ink">{tr("Add an Act")}</p>
+      <p className="mt-1 text-sm leading-relaxed text-ink-2">{tr("Acts are physical things you do. Kinks stay in Inspiration.")} </p>
       <input
         value={label}
         onChange={(event) => setLabel(event.target.value)}
-        placeholder="e.g. Slow undressing"
+        placeholder={tr("e.g. Slow undressing")}
         className="input mt-3"
         maxLength={80}
         autoCapitalize="none"
@@ -950,11 +941,9 @@ function ActComposer({
       />
       {error && <p className="mt-2 text-sm" role="alert" style={{ color: "rgb(var(--no-rgb))" }}>{error}</p>}
       <div className="mt-3 flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="btn-ghost text-sm" disabled={busy}>
-          Cancel
-        </button>
+        <button type="button" onClick={onCancel} className="btn-ghost text-sm" disabled={busy}>{tr("Cancel")} </button>
         <button type="button" onClick={submit} className="btn-primary text-sm" disabled={busy || !clean}>
-          {busy ? "Saving..." : "Add and select"}
+          {busy ? tr("Saving...") : tr("Add and select")}
         </button>
       </div>
     </div>

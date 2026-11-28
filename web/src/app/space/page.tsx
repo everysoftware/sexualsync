@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -139,6 +141,7 @@ function defaultPushPrefs() {
 }
 
 export default function SpacePage() {
+  const { t } = useLocale();
   const [state, setState] = useState<LoadState>(() => getCachedResource<LoadState>("space") ?? { kind: "loading" });
   useColdStart("space", setState);
   useEffect(() => { if (state.kind === "ready") setCachedResource("space", state); }, [state]);
@@ -391,14 +394,14 @@ export default function SpacePage() {
     <AppShell>
       <ScreenHeader
         showBrand={false}
-        title="Us"
+        title={t("Us")}
         subtitle={subtitleFor(state)}
         trailing={(
           <button
             ref={settingsTriggerRef}
             type="button"
             className="us-settings-trigger pressable"
-            aria-label="Settings"
+            aria-label={t("Settings")}
             aria-haspopup="dialog"
             aria-expanded={settingsOpen}
             data-testid="us-settings-open"
@@ -433,6 +436,7 @@ export default function SpacePage() {
 }
 
 function IconGear() {
+  const { t } = useLocale();
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <circle cx="12" cy="12" r="3.1" stroke="currentColor" strokeWidth="1.7" />
@@ -511,7 +515,7 @@ function Body({
           <SettingsLink
             href="/space/limits"
             title={t("Limits")}
-            sub={state.boundaries.length ? `${hardLimits} hard · ${careLimits} handle with care` : "None set yet. Hard No, Talk First, and more."}
+            sub={state.boundaries.length ? t("{hard} hard · {care} handle with care", { hard: hardLimits, care: careLimits }) : t("None set yet. Hard No, Talk First, and more.")}
           />
           <SettingsLink href="/space/acts" title={t("Your acts library")} sub={`${state.acts.length} ${t("available Acts")}`} />
           <SettingsLink href="/space/health" title={t("Health")} sub={t("Approved sex, Pile overlaps, and Act counts")} />
@@ -749,7 +753,7 @@ function SettingsSheet({
               target="_blank"
               rel="noreferrer"
             >
-              <span className="settings-coffee-mark" aria-hidden="true">k</span>
+              <span className="settings-coffee-mark" aria-hidden="true">{t("k")}</span>
               <span className="settings-coffee-copy">
                 <span>{t("Support Sexualsync on Ko-fi")}</span>
                 <small>{t("Help keep the room cared for.")}</small>
@@ -845,7 +849,7 @@ function FeedbackSection({ workspaceId }: { workspaceId: string }) {
         <div className="settings-feedback-actions">
           {(status || error) && (
             <p className={`settings-feedback-status ${error ? "is-error" : ""}`} role="status">
-              {error || status}
+              {t(error || status)}
             </p>
           )}
           <button type="submit" className="btn-primary pressable" disabled={!canSubmit}>
@@ -868,11 +872,12 @@ function SettingsLink({
   sub: string;
   arrow?: string;
 }) {
+  const { t } = useLocale();
   return (
     <Link href={href} className="settings-link pressable">
       <span>
-        {title}
-        <span className="settings-link-sub">{sub}</span>
+        {t(title)}
+        <span className="settings-link-sub">{t(sub)}</span>
       </span>
       <span className="settings-link-chev">{arrow}</span>
     </Link>
@@ -892,6 +897,7 @@ function SettingRow({
   onChange: (value: boolean) => void;
   dataPushPref?: string;
 }) {
+  const { t } = useLocale();
   // The whole row is the control (role=switch) so the title text is a tap
   // target too — a <label> does NOT forward clicks to a nested <button>, so the
   // old markup left only the small switch thumb tappable (WCAG 2.5.5). The
@@ -906,8 +912,8 @@ function SettingRow({
       onClick={() => onChange(!checked)}
     >
       <span>
-        <span className="settings-row-title">{title}</span>
-        <span className="settings-row-sub">{sub}</span>
+        <span className="settings-row-title">{t(title)}</span>
+        <span className="settings-row-sub">{t(sub)}</span>
       </span>
       <span className={`switch ${checked ? "is-on" : ""}`} aria-hidden="true">
         <span className="switch-thumb" />
@@ -917,10 +923,10 @@ function SettingRow({
 }
 
 function subtitleFor(state: LoadState) {
-  if (state.kind !== "ready") return "Your limits, Acts, notes, and Vault, together.";
-  if (!hasJoinedPartner(state.workspace, state.auth.email)) return "Your room. Invite your partner below.";
+  if (state.kind !== "ready") return tr("Your limits, Acts, notes, and Vault, together.");
+  if (!hasJoinedPartner(state.workspace, state.auth.email)) return tr("Your room. Invite your partner below.");
   const partnerName = partnerOf(state.workspace, state.auth.email)?.displayName?.split(" ")[0];
-  return partnerName ? `Your room with ${partnerName}.` : "Your room, together.";
+  return partnerName ? tr("Your room with {name}.", { name: partnerName }) : tr("Your room, together.");
 }
 
 function urlBase64ToUint8Array(value: string) {
@@ -947,6 +953,7 @@ function buildInviteShareUrl(inviteId: string): string {
 }
 
 function InviteSection({ workspaceId }: { workspaceId: string }) {
+  const { t } = useLocale();
   const [invite, setInvite] = useState<InvitePreview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<"" | "copy" | "regen">("");
@@ -1030,41 +1037,40 @@ function InviteSection({ workspaceId }: { workspaceId: string }) {
 
   return (
     <section className="settings-section">
-      <p className="eyebrow">Your room link</p>
+      <p className="eyebrow">{t("Your room link")}</p>
       <div className="settings-card space-invite-card">
         {loading ? (
-          <p className="space-invite-loading">Loading link&hellip;</p>
+          <p className="space-invite-loading">{t("Loading link…")}</p>
         ) : invite ? (
           <>
             <div className="space-invite-row">
               <span className="space-invite-url" title={buildInviteShareUrl(invite.id)}>
                 {buildInviteShareUrl(invite.id)}
               </span>
-              <span className="space-invite-status">Unclaimed</span>
+              <span className="space-invite-status">{t("Unclaimed")}</span>
             </div>
             <p className="space-invite-meta">
-              {formatRelativeAge(invite.createdAt)} &middot; expires {formatRelativeExpiry(invite.expiresAt)}
+              {formatRelativeAge(invite.createdAt)}  {t("· expires")} {formatRelativeExpiry(invite.expiresAt)}
             </p>
-            {error && <p className="space-invite-error" role="alert">{error}</p>}
+            {error && <p className="space-invite-error" role="alert">{t(error)}</p>}
             <div className="space-invite-actions">
               <button type="button" className="space-invite-pill" onClick={() => void copy()} disabled={busy === "copy"}>
-                {copied ? "Copied" : busy === "copy" ? "Copying..." : "Copy link"}
+                {copied ? t("Copied") : busy === "copy" ? t("Copying...") : t("Copy link")}
               </button>
               <button type="button" className="space-invite-pill space-invite-pill-ghost" onClick={() => void regenerate()} disabled={busy === "regen"}>
-                {busy === "regen" ? "Regenerating..." : "Revoke & regenerate"}
+                {busy === "regen" ? t("Regenerating...") : t("Revoke & regenerate")}
               </button>
             </div>
             <p className="space-invite-hint">
-              Revoking immediately voids the old link. Once your partner joins, this section goes away.
-            </p>
+               {t("Revoking immediately voids the old link. Once your partner joins, this section goes away.")} </p>
           </>
         ) : (
           <>
-            <p className="space-invite-empty">You don&apos;t have a shareable link yet for this room.</p>
-            {error && <p className="space-invite-error" role="alert">{error}</p>}
+            <p className="space-invite-empty">{t("You don't have a shareable link yet for this room.")}</p>
+            {error && <p className="space-invite-error" role="alert">{t(error)}</p>}
             <div className="space-invite-actions">
               <button type="button" className="space-invite-pill" onClick={() => void create()} disabled={Boolean(busy)}>
-                {busy ? "Creating..." : "Create invite link"}
+                {busy ? t("Creating...") : t("Create invite link")}
               </button>
             </div>
           </>
@@ -1076,26 +1082,26 @@ function InviteSection({ workspaceId }: { workspaceId: string }) {
 
 function formatRelativeAge(iso: string): string {
   const when = new Date(iso).getTime();
-  if (!Number.isFinite(when)) return "just now";
+  if (!Number.isFinite(when)) return tr("just now");
   const diff = Math.max(0, Date.now() - when);
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `created ${minutes}m ago`;
+  if (minutes < 1) return tr("just now");
+  if (minutes < 60) return tr("created {count}m ago", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `created ${hours}h ago`;
+  if (hours < 24) return tr("created {count}h ago", { count: hours });
   const days = Math.floor(hours / 24);
-  return `created ${days}d ago`;
+  return tr("created {count}d ago", { count: days });
 }
 
 function formatRelativeExpiry(iso: string): string {
   const when = new Date(iso).getTime();
-  if (!Number.isFinite(when)) return "soon";
+  if (!Number.isFinite(when)) return tr("soon");
   const diff = when - Date.now();
-  if (diff <= 0) return "now";
+  if (diff <= 0) return tr("now");
   const hours = Math.floor(diff / 3_600_000);
-  if (hours < 24) return `in ${hours}h`;
+  if (hours < 24) return tr("in {count}h", { count: hours });
   const days = Math.floor(hours / 24);
   const remHours = hours % 24;
-  if (remHours === 0) return `in ${days}d`;
-  return `in ${days}d ${remHours}h`;
+  if (remHours === 0) return tr("in {count}d", { count: days });
+  return tr("in {days}d {hours}h", { days, hours: remHours });
 }

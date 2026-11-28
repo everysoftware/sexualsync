@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/locale";
+
 /**
  * Full-screen video viewer for an unlocked Vault clip. Mounted as a portal
  * into document.body so the surrounding card layout / scroll doesn't bleed
@@ -34,6 +36,7 @@ export function VaultClipLightbox({
   initialTime: number;
   onClose: (currentTime?: number) => void;
 }) {
+  const { t } = useLocale();
   const lightboxVideoRef = useRef<HTMLVideoElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -70,8 +73,7 @@ export function VaultClipLightbox({
       <div className="vault-moment-lightbox-bar">
         <p className="vault-clip-lightbox-title">{title}</p>
         <button type="button" className="btn-ghost pressable" onClick={() => onClose(lightboxVideoRef.current?.currentTime)}>
-          Close
-        </button>
+           {t("Close")} </button>
       </div>
       <div className="vault-moment-lightbox-stage vault-clip-lightbox-stage">
         <video

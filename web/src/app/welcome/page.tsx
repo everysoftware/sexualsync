@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 /**
  * One-time post-accept welcome. Shown immediately after a user accepts a
@@ -39,6 +42,7 @@ function hasSeen(workspaceId: string): boolean {
 }
 
 export default function WelcomePage() {
+  const { t } = useLocale();
   const router = useRouter();
   // Router-ref pattern: avoid re-running the bootstrap effect on every render
   // if useRouter happens to return a fresh reference. See OnboardingPage for
@@ -79,7 +83,7 @@ export default function WelcomePage() {
         }
         setState({
           kind: "error",
-          message: error instanceof Error ? error.message : "Couldn't load your welcome.",
+          message: error instanceof Error ? error.message : tr("Couldn't load your welcome."),
         });
       }
     })();
@@ -98,12 +102,12 @@ export default function WelcomePage() {
         eyebrow="You're in"
         title={
           state.kind === "ready" ? (
-            <>Welcome to <em>{state.displayName}</em>.</>
+            <>{t("Welcome to")} <em>{state.displayName}</em>.</>
           ) : (
-            "Welcome."
+            tr("Welcome.")
           )
         }
-        subtitle="Here's how the room works."
+        subtitle={t("Here's how the room works.")}
       />
       <Body state={state} onDismiss={dismiss} />
     </AppShell>
@@ -117,18 +121,19 @@ function Body({
   state: LoadState;
   onDismiss: (workspaceId: string) => void;
 }) {
+  const { t } = useLocale();
   if (state.kind === "loading") return <SkeletonList count={3} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Sign in to continue"
-        body="You need to sign in to see your room."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={t("Sign in to continue")}
+        body={t("You need to sign in to see your room.")}
+        action={<Link href="/" className="btn-ghost">{t("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
-    return <ErrorState title="Couldn't load" body={state.message} />;
+    return <ErrorState title={t("Couldn't load")} body={t(state.message)} />;
   }
 
   return (
@@ -137,29 +142,29 @@ function Body({
         <li>
           <span className="welcome-num">1</span>
           <div>
-            <p className="welcome-step-title">Drop kinks in <strong>Play</strong></p>
-            <p className="welcome-step-sub">Catch the spark before either of you has to commit.</p>
+            <p className="welcome-step-title">{t("Drop kinks in")} <strong>{t("Play")}</strong></p>
+            <p className="welcome-step-sub">{t("Catch the spark before either of you has to commit.")}</p>
           </div>
         </li>
         <li>
           <span className="welcome-num">2</span>
           <div>
-            <p className="welcome-step-title">Send an Ask with the <strong>+</strong></p>
-            <p className="welcome-step-sub">One clear ask. Accept, counter, or pass without the awkward pause.</p>
+            <p className="welcome-step-title">{t("Send an Ask with the")} <strong>+</strong></p>
+            <p className="welcome-step-sub">{t("One clear ask. Accept, counter, or pass without the awkward pause.")}</p>
           </div>
         </li>
         <li>
           <span className="welcome-num">3</span>
           <div>
-            <p className="welcome-step-title">See what&apos;s mutual on <strong>Home</strong></p>
-            <p className="welcome-step-sub">Active asks, locked answers, and the overlap that&apos;s ready to act on.</p>
+            <p className="welcome-step-title">{t("See what's mutual on")} <strong>{t("Home")}</strong></p>
+            <p className="welcome-step-sub">{t("Active asks, locked answers, and the overlap that's ready to act on.")}</p>
           </div>
         </li>
         <li>
           <span className="welcome-num">4</span>
           <div>
-            <p className="welcome-step-title">Set limits in <strong>Us</strong></p>
-            <p className="welcome-step-sub">Limits, Acts, private notes, account controls.</p>
+            <p className="welcome-step-title">{t("Set limits in")} <strong>{t("Us")}</strong></p>
+            <p className="welcome-step-sub">{t("Limits, Acts, private notes, account controls.")}</p>
           </div>
         </li>
       </ol>
@@ -173,10 +178,9 @@ function Body({
           background: "var(--accent-mist)",
         }}
       >
-        <p className="welcome-step-title">One key step: the room passphrase</p>
+        <p className="welcome-step-title">{t("One key step: the room passphrase")}</p>
         <p className="welcome-step-sub">
-          Your room is end-to-end encrypted. Your partner will share a passphrase with you separately — keep it handy, you&apos;ll need it to unlock the room on each device.
-        </p>
+           {t("Your room is end-to-end encrypted. Your partner will share a passphrase with you separately — keep it handy, you'll need it to unlock the room on each device.")} </p>
       </div>
 
       <button
@@ -184,9 +188,8 @@ function Body({
         className="btn-primary welcome-cta"
         onClick={() => onDismiss(state.workspaceId)}
       >
-        Open the room
-      </button>
-      <p className="welcome-foot">Revisit anytime &middot; Us &rsaquo; Quick tour</p>
+         {t("Open the room")} </button>
+      <p className="welcome-foot">{t("Revisit anytime · Us &rsaquo; Quick tour")}</p>
     </div>
   );
 }

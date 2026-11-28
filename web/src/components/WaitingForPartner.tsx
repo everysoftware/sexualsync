@@ -1,3 +1,7 @@
+"use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 /**
  * Shared "Waiting on your partner" view, used on every room-dependent page
  * (sexboard, ask, mutual, games/pile, tonight) when the workspace exists but
@@ -23,28 +27,29 @@ export default function WaitingForPartner({
   // the generic "Waiting on your partner." line.
   intent?: string;
 }) {
+  const { t } = useLocale();
   const displayName = workspace.displayName || workspace.name || "Your room";
   const headline = intent
-    ? `${intent} needs your partner here.`
-    : "Waiting on your partner.";
+    ? tr("{value0} needs your partner here.", {value0: intent})
+    : tr("Waiting on your partner.");
   return (
     <div className="sexboard-waiting-shell">
-      <p className="eyebrow sexboard-waiting-eyebrow">Your room</p>
+      <p className="eyebrow sexboard-waiting-eyebrow">{t("Your room")}</p>
       <h2 className="sexboard-waiting-room">{displayName}</h2>
       <RoomSyncMark />
       <h3 className="sexboard-waiting-title">{headline}</h3>
       <p className="sexboard-waiting-body">
-        Once they open your invite link and sign in, this comes alive. Until then, only you can see inside.
-      </p>
+         {t("Once they open your invite link and sign in, this comes alive. Until then, only you can see inside.")} </p>
       <div className="sexboard-waiting-actions">
-        <Link href="/onboarding" className="btn-primary sexboard-waiting-cta">Share the link</Link>
-        <Link href="/space" className="btn-ghost sexboard-waiting-secondary">Manage in Us</Link>
+        <Link href="/onboarding" className="btn-primary sexboard-waiting-cta">{t("Share the link")}</Link>
+        <Link href="/space" className="btn-ghost sexboard-waiting-secondary">{t("Manage in Us")}</Link>
       </div>
     </div>
   );
 }
 
 function RoomSyncMark() {
+  const { t } = useLocale();
   return (
     <div className="sexboard-waiting-orb" data-mode="waiting" aria-hidden="true">
       <svg className="sexboard-waiting-wave" viewBox="0 0 160 112" fill="none" focusable="false">

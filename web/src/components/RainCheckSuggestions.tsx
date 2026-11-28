@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { splitActLabel } from "@/lib/act-label";
@@ -26,6 +28,7 @@ export default function RainCheckSuggestions({
   partnerName: string;
   workspaceId: string;
 }) {
+  useLocale();
   const [setAside, setSetAside] = useState<string[]>([]);
   const [busyId, setBusyId] = useState("");
   const due = useMemo(
@@ -50,33 +53,28 @@ export default function RainCheckSuggestions({
   return (
     // Uses the Sexboard's own section head so it reads as one more quiet row
     // group in the card, not a banner.
-    <section className="sexboard-handoff-section rain-check" aria-label="Try this again?" data-testid="rain-check">
-      <div className="sexboard-section-head"><span>Try this again?</span></div>
+    <section className="sexboard-handoff-section rain-check" aria-label={tr("Try this again?")} data-testid="rain-check">
+      <div className="sexboard-section-head"><span>{tr("Try this again?")}</span></div>
       {due.map((request) => {
         const acts = request.categories.map((label) => splitActLabel(label).text).filter(Boolean);
         return (
           <article key={request.id} className="rain-check-item" data-testid="rain-check-item">
             <p className="rain-check-body">
-              {partnerName} said to ask again {rainCheckWhen(request)}. It&rsquo;s your call.
-            </p>
+              {partnerName} {tr("said to ask again")} {rainCheckWhen(request)}{tr(". It’s your call.")} </p>
             {acts.length > 0 && <p className="rain-check-acts">{acts.join(" · ")}</p>}
             <div className="rain-check-actions">
               <Link
                 href={`/ask?again=${encodeURIComponent(request.id)}`}
                 className="cta-primary rain-check-cta pressable"
                 data-testid="rain-check-ask"
-              >
-                Ask again
-              </Link>
+              >{tr("Ask again")} </Link>
               <button
                 type="button"
                 className="btn-ghost rain-check-dismiss pressable"
                 disabled={busyId === request.id}
                 onClick={() => void dismiss(request.id)}
                 data-testid="rain-check-dismiss"
-              >
-                Not now
-              </button>
+              >{tr("Not now")} </button>
             </div>
           </article>
         );

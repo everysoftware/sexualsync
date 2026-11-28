@@ -1,3 +1,7 @@
+"use client";
+
+import { useLocale } from "@/lib/locale";
+
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import ScreenHeader from "@/components/ScreenHeader";
@@ -44,28 +48,28 @@ const STEPS = [
 ];
 
 export default function TutorialPage() {
+  const { t } = useLocale();
   return (
     <AppShell>
       <ScreenHeader
         back={{ href: "/space", label: "Us" }}
         showBrand={false}
-        title="Quick tour"
-        subtitle="A short map for getting from spark to yes."
+        title={t("Quick tour")}
+        subtitle={t("A short map for getting from spark to yes.")}
       />
 
       <div className="settings-stage">
         <section className="settings-section tutorial-intro">
-          <p className="eyebrow">The loop</p>
-          <h2>Catch a spark, map what you want, make it explicit — and keep the boundaries in plain sight.</h2>
+          <p className="eyebrow">{t("The loop")}</p>
+          <h2>{t("Catch a spark, map what you want, make it explicit — and keep the boundaries in plain sight.")}</h2>
           <p>
-            Sexualsync is your private, judgment-free room for the hot maybes, the explicit asks, and the shared rules that keep it safe enough to be greedy in.
-          </p>
-          <Link href="/inspiration" className="btn-primary pressable">Start with Inspiration</Link>
+             {t("Sexualsync is your private, judgment-free room for the hot maybes, the explicit asks, and the shared rules that keep it safe enough to be greedy in.")} </p>
+          <Link href="/inspiration" className="btn-primary pressable">{t("Start with Inspiration")}</Link>
         </section>
 
         <section className="settings-section">
-          <p className="eyebrow">Quick path</p>
-          <div className="settings-card" aria-label="Tutorial steps">
+          <p className="eyebrow">{t("Quick path")}</p>
+          <div className="settings-card" aria-label={t("Tutorial steps")}>
             {STEPS.map((step, index) => (
               <TutorialStep key={step.href} index={index + 1} {...step} />
             ))}
@@ -73,8 +77,7 @@ export default function TutorialPage() {
         </section>
 
         <Link href="/space" className="btn-primary tutorial-done-bottom pressable">
-          Done
-        </Link>
+           {t("Done")} </Link>
       </div>
     </AppShell>
   );
@@ -95,15 +98,16 @@ function TutorialStep({
   sub: string;
   cta: string;
 }) {
+  const { t } = useLocale();
   return (
     <Link href={href} className="settings-link tutorial-step pressable">
       <span className="tutorial-step-index">{index}</span>
       <span className="tutorial-step-copy">
-        <span className="tutorial-step-label">{label}</span>
-        <span className="settings-row-title">{title}</span>
-        <span className="settings-row-sub">{sub}</span>
+        <span className="tutorial-step-label">{t(label)}</span>
+        <span className="settings-row-title">{t(title)}</span>
+        <span className="settings-row-sub">{t(sub)}</span>
       </span>
-      <span className="settings-link-chev tutorial-step-cta">{cta}</span>
+      <span className="settings-link-chev tutorial-step-cta">{t(cta)}</span>
     </Link>
   );
 }

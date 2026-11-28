@@ -1,3 +1,7 @@
+"use client";
+
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import AppShell from "@/components/AppShell";
 import ScreenHeader from "@/components/ScreenHeader";
 import "../desire.css";
@@ -6,56 +10,43 @@ import "../desire.css";
 // here comes from a published study; the tags in lib/fantasy-themes.ts point
 // at these anchors. Keep the two in step.
 export default function WhyWeSayThisPage() {
+  useLocale();
   return (
     <AppShell>
-      <ScreenHeader variant="bar" back={{ href: "/inspiration", label: "Inspiration" }} title="Why we say this" />
+      <ScreenHeader variant="bar" back={{ href: "/inspiration", label: tr("Inspiration") }} title={tr("Why we say this")} />
       <article className="why-stage">
-        <p className="why-lead">
-          Most fantasies are ordinary. A study that asked 1,516 adults about 55 fantasies found very few that were statistically unusual. When a Kink matches a fantasy that research actually measured, we say how common it is. When we don&apos;t know, we say nothing.
-        </p>
+        <p className="why-lead">{tr("Most fantasies are ordinary. A study that asked 1,516 adults about 55 fantasies found very few that were statistically unusual. When a Kink matches a fantasy that research actually measured, we say how common it is. When we don't know, we say nothing.")} </p>
 
         <section id="power" className="why-section">
-          <h2 className="why-title">Power play</h2>
-          <p>
-            Fantasies about being dominated came up often in that study, and more often among women than men. Dominance and submission fantasies tend to go together.
-          </p>
-          <p className="why-source">Joyal, Cossette &amp; Lapierre, Journal of Sexual Medicine, 2015</p>
+          <h2 className="why-title">{tr("Power play")}</h2>
+          <p>{tr("Fantasies about being dominated came up often in that study, and more often among women than men. Dominance and submission fantasies tend to go together.")} </p>
+          <p className="why-source">{tr("Joyal, Cossette & Lapierre, Journal of Sexual Medicine, 2015")}</p>
         </section>
 
         <section id="stranger" className="why-section">
-          <h2 className="why-title">Someone new</h2>
-          <p>
-            Sex with a stranger was a fantasy for just under half of women and over 70% of men. Having the fantasy says nothing about wanting to act on it.
-          </p>
-          <p className="why-source">Joyal, Cossette &amp; Lapierre, Journal of Sexual Medicine, 2015</p>
+          <h2 className="why-title">{tr("Someone new")}</h2>
+          <p>{tr("Sex with a stranger was a fantasy for just under half of women and over 70% of men. Having the fantasy says nothing about wanting to act on it.")} </p>
+          <p className="why-source">{tr("Joyal, Cossette & Lapierre, Journal of Sexual Medicine, 2015")}</p>
         </section>
 
         <section id="swinging" className="why-section">
-          <h2 className="why-title">Swapping partners</h2>
-          <p>
-            42% of men and 18% of women reported fantasizing about swinging.
-          </p>
-          <p className="why-source">Joyal, Cossette &amp; Lapierre, Journal of Sexual Medicine, 2015</p>
+          <h2 className="why-title">{tr("Swapping partners")}</h2>
+          <p>{tr("42% of men and 18% of women reported fantasizing about swinging.")} </p>
+          <p className="why-source">{tr("Joyal, Cossette & Lapierre, Journal of Sexual Medicine, 2015")}</p>
         </section>
 
         <section id="kink" className="why-section">
-          <h2 className="why-title">Kink</h2>
-          <p>
-            Consensual kink is play, not a symptom. In a study of 902 people who practice BDSM, they were less neurotic, less sensitive to rejection, and reported higher well-being than a comparison group. The comparison group wasn&apos;t a perfect cross-section of the population, but later work points the same way.
-          </p>
-          <p className="why-source">Wismeijer &amp; van Assen, Journal of Sexual Medicine, 2013</p>
+          <h2 className="why-title">{tr("Kink")}</h2>
+          <p>{tr("Consensual kink is play, not a symptom. In a study of 902 people who practice BDSM, they were less neurotic, less sensitive to rejection, and reported higher well-being than a comparison group. The comparison group wasn't a perfect cross-section of the population, but later work points the same way.")} </p>
+          <p className="why-source">{tr("Wismeijer & van Assen, Journal of Sexual Medicine, 2013")}</p>
         </section>
 
         <section id="line" className="why-section">
-          <h2 className="why-title">Where the line is</h2>
-          <p>
-            The same researchers describe the fantasies worth worrying about: ones involving someone who didn&apos;t consent, real harm, or a fantasy you need in order to be satisfied at all. Role-play you both agree to is still play.
-          </p>
+          <h2 className="why-title">{tr("Where the line is")}</h2>
+          <p>{tr("The same researchers describe the fantasies worth worrying about: ones involving someone who didn't consent, real harm, or a fantasy you need in order to be satisfied at all. Role-play you both agree to is still play.")} </p>
         </section>
 
-        <p className="why-foot">
-          Numbers come from a few studies, not from this app. Nobody here sees what anyone else wrote.
-        </p>
+        <p className="why-foot">{tr("Numbers come from a few studies, not from this app. Nobody here sees what anyone else wrote.")} </p>
       </article>
     </AppShell>
   );

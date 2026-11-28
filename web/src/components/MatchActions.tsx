@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 // "Make it an Ask" / "Plan it" under a reveal result. A match is an invitation,
 // not a task: the copy talks about trying something you both want, and nothing
 // here is counted, tracked or nagged about. Plan it appears only when an
@@ -49,11 +51,12 @@ export function SeedLink({
   children: ReactNode;
   testId?: string;
 }) {
+  useLocale();
   const router = useRouter();
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
     if (storeAskSeed({ source, acts, note })) return;
     event.preventDefault();
-    router.push(`/ask?note=${encodeURIComponent(note || `From a reveal: ${acts.join(", ")}`)}`);
+    router.push(`/ask?note=${encodeURIComponent(note || tr("From a reveal: {p0}", { p0: acts.join(", ") }))}`);
   }
   return (
     <Link href={ASK_SEED_HREF} onClick={onClick} className={className} data-testid={testId}>
@@ -67,7 +70,7 @@ export default function MatchActions({
   acts,
   note = "",
   source,
-  label = "Make it an Ask",
+  label = tr("Make it an Ask"),
   lead,
   compact = false,
 }: {
@@ -79,6 +82,7 @@ export default function MatchActions({
   lead?: string;
   compact?: boolean;
 }) {
+  useLocale();
   const router = useRouter();
   const [plannable, setPlannable] = useState<RequestRecord | null>(null);
   const actsKey = acts.join("|");
@@ -98,22 +102,20 @@ export default function MatchActions({
     if (storeAskSeed({ source, acts, note })) return;
     // Storage blocked: fall back to the plain note prefill.
     event.preventDefault();
-    const fallback = note || `From a reveal: ${acts.join(", ")}`;
+    const fallback = note || tr("From a reveal: {p0}", { p0: acts.join(", ") });
     router.push(`/ask?note=${encodeURIComponent(fallback)}`);
   }
 
   if (!acts.length && !note) return null;
   return (
     <div className={`match-actions ${compact ? "is-compact" : ""}`}>
-      {lead && <p className="match-actions-lead">{lead}</p>}
+      {lead && <p className="match-actions-lead">{tr(lead)}</p>}
       <div className="match-actions-row">
         <Link href={ASK_SEED_HREF} onClick={onAsk} className="rg-btn is-grow pressable" data-testid="make-it-an-ask">
-          {label}
+          {tr(label)}
         </Link>
         {plannable && (
-          <Link href={mutualAskHref(plannable.id)} className="btn-ghost match-actions-plan pressable" data-testid="plan-it-from-reveal">
-            Plan it
-          </Link>
+          <Link href={mutualAskHref(plannable.id)} className="btn-ghost match-actions-plan pressable" data-testid="plan-it-from-reveal">{tr("Plan it")} </Link>
         )}
       </div>
     </div>

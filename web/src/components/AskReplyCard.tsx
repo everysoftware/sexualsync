@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import AskCounterSheet from "@/components/AskCounterSheet";
 import { splitActLabel } from "@/lib/act-label";
@@ -80,6 +82,7 @@ export function AskHero({
   noteAuthor: string;
   limits?: string[];
 }) {
+  useLocale();
   return (
     <div className="reply-hero">
       <p className="kicker reply-hero-kicker">{kicker}</p>
@@ -87,7 +90,7 @@ export function AskHero({
         {heading}
       </h1>
       {categories.length > 0 ? (
-        <ul className="reply-acts" aria-label="Requested Acts">
+        <ul className="reply-acts" aria-label={tr("Requested Acts")}>
           {categories.map((label, index) => {
             const { emoji, text } = splitActLabel(label);
             return (
@@ -99,7 +102,7 @@ export function AskHero({
           })}
         </ul>
       ) : (
-        <p className="reply-acts-empty">No Acts picked, just the note.</p>
+        <p className="reply-acts-empty">{tr("No Acts picked, just the note.")}</p>
       )}
       <div className="reply-chips">{chips}</div>
       {note && (
@@ -110,7 +113,7 @@ export function AskHero({
       )}
       {limits && limits.length > 0 && (
         <div className="reply-limits">
-          <p className="reply-limits-label">Limits touched</p>
+          <p className="reply-limits-label">{tr("Limits touched")}</p>
           <ul>
             {limits.map((item) => <li key={item}>{item}</li>)}
           </ul>
@@ -156,6 +159,7 @@ export default function AskReplyCard({
   onSubmit: (decisions: ReplyDecisionPayload[], note: string, kind: ReplyKind, extra?: PassExtra) => Promise<void>;
   onMaybe?: () => Promise<void>;
 }) {
+  useLocale();
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const counterButtonRef = useRef<HTMLButtonElement>(null);
@@ -169,7 +173,7 @@ export default function AskReplyCard({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [remaining, setRemaining] = useState(Math.ceil(REPLY_UNDO_MS / 1000));
   const multi = categories.length > 1;
-  const yesLabel = multi ? "Yes to all" : "Yes";
+  const yesLabel = multi ? tr("Yes to all") : "Yes";
 
   // Focus starts on the card heading so a screen reader hears who and what.
   useEffect(() => {
@@ -182,13 +186,13 @@ export default function AskReplyCard({
     setError(null);
     try {
       if (kind === "maybe") {
-        if (!onMaybe) throw new Error("Maybe isn't available here.");
+        if (!onMaybe) throw new Error(tr("Maybe isn't available here."));
         await onMaybe();
       } else {
         await onSubmit(allActDecisions(categories, kind === "yes" ? "Yes" : "No"), "", kind, kind === "pass" ? extra : undefined);
       }
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't send your answer. Try again.");
+      setError(err instanceof Error && err.message ? err.message : tr("Couldn't send your answer. Try again."));
       setSending(null);
     }
   }, [categories, onMaybe, onSubmit]);
@@ -265,16 +269,16 @@ export default function AskReplyCard({
     try {
       await onSubmit(decisions, counterNote, "counter");
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't send your counter. Try again.");
+      setError(err instanceof Error && err.message ? err.message : tr("Couldn't send your counter. Try again."));
       setSending(null);
     }
   }
 
   const busy = Boolean(sending);
   const statusText = pending
-    ? `${QUICK_COPY[pending].pending}. Undo within ${Math.ceil(undoWindowMs(pending) / 1000)} seconds.`
+    ? tr("{p0}. Undo within {p1} seconds.", { p0: tr(QUICK_COPY[pending].pending), p1: Math.ceil(undoWindowMs(pending) / 1000) })
     : sending && sending !== "counter"
-      ? QUICK_COPY[sending].sending
+      ? tr(QUICK_COPY[sending].sending)
       : "";
 
   // Spoken through the app's one polite announcer (no second live region).
@@ -290,22 +294,20 @@ export default function AskReplyCard({
             headingId={headingId}
             headingRef={headingRef}
             kicker={kicker}
-            heading={`${partnerName} wants`}
+            heading={tr("{p0} wants", { p0: partnerName })}
             categories={categories}
             chips={(
               <>
-                <span className="chip">{timing}</span>
-                <span className="chip">{filming === "Yes" ? "Filming ok" : "No filming"}</span>
+                <span className="chip">{tr(timing)}</span>
+                <span className="chip">{filming === "Yes" ? tr("Filming ok") : tr("No filming")}</span>
               </>
             )}
             note={note}
-            noteAuthor={`${partnerName}'s note`}
+            noteAuthor={tr("{p0}'s note", { p0: partnerName })}
             limits={limits}
           />
           {isMaybe && (
-            <p className="reply-maybe-line">
-              You said maybe earlier. Decide now, or leave it for later.
-            </p>
+            <p className="reply-maybe-line">{tr("You said maybe earlier. Decide now, or leave it for later.")} </p>
           )}
         </article>
       </div>
@@ -315,17 +317,15 @@ export default function AskReplyCard({
         {pending ? (
           <div className="reply-undo" data-kind={pending}>
             <div className="reply-undo-copy">
-              <span className="reply-undo-label">{QUICK_COPY[pending].pending}</span>
-              <span className="reply-undo-count" aria-hidden="true">{remaining}s</span>
+              <span className="reply-undo-label">{tr(QUICK_COPY[pending].pending)}</span>
+              <span className="reply-undo-count" aria-hidden="true">{remaining} {tr("sec")}</span>
             </div>
             <div className="reply-undo-track" aria-hidden="true">
               <div className="reply-undo-fill" style={{ animationDuration: `${undoWindowMs(pending)}ms` }} />
             </div>
             {pending === "pass" && (
               <div className="reply-pass-notes" role="group" aria-labelledby={`${headingId}-pass-notes`}>
-                <p id={`${headingId}-pass-notes`} className="reply-pass-notes-label">
-                  Add a few warm words for {partnerName}? Optional.
-                </p>
+                <p id={`${headingId}-pass-notes`} className="reply-pass-notes-label">{tr("Add a few warm words for")} {partnerName}{tr("? Optional.")} </p>
                 <div className="reply-pass-chips">
                   {PASS_REASSURANCES.map((item) => (
                     <button
@@ -338,7 +338,7 @@ export default function AskReplyCard({
                         commit("pass", { passNote: item.id, ...(at ? { rainCheckAt: at.toISOString() } : {}) });
                       }}
                     >
-                      {item.chip}
+                      {tr(item.chip)}
                     </button>
                   ))}
                 </div>
@@ -354,12 +354,8 @@ export default function AskReplyCard({
                   setPending(null);
                 }}
                 data-testid="ask-reply-undo"
-              >
-                Undo
-              </button>
-              <button type="button" className="rg-answer is-into pressable" onClick={() => commit(pending)} data-testid="ask-reply-send-now">
-                Send now
-              </button>
+              >{tr("Undo")} </button>
+              <button type="button" className="rg-answer is-into pressable" onClick={() => commit(pending)} data-testid="ask-reply-send-now">{tr("Send now")} </button>
             </div>
           </div>
         ) : (
@@ -373,9 +369,9 @@ export default function AskReplyCard({
               aria-haspopup="dialog"
               data-testid="ask-reply-counter"
             >
-              {busy && sending === "counter" ? "Sending counter…" : "Counter with something else"}
+              {busy && sending === "counter" ? tr("Sending counter…") : tr("Counter with something else")}
             </button>
-            <div ref={answersRef} className="rg-answers reply-answers" role="group" aria-label="Your answer">
+            <div ref={answersRef} className="rg-answers reply-answers" role="group" aria-label={tr("Your answer")}>
               <button
                 type="button"
                 className="rg-answer is-pass pressable"
@@ -383,7 +379,7 @@ export default function AskReplyCard({
                 disabled={busy}
                 data-testid="ask-reply-pass"
               >
-                {sending === "pass" ? "Sending…" : "Pass"}
+                {sending === "pass" ? tr("Sending…") : tr("Pass")}
               </button>
               {allowMaybe && onMaybe && (
                 <button
@@ -393,7 +389,7 @@ export default function AskReplyCard({
                   disabled={busy}
                   data-testid="ask-reply-maybe"
                 >
-                  {sending === "maybe" ? "Saving…" : "Maybe"}
+                  {sending === "maybe" ? tr("Saving…") : tr("Maybe")}
                 </button>
               )}
               <button
@@ -403,7 +399,7 @@ export default function AskReplyCard({
                 disabled={busy}
                 data-testid="ask-reply-yes"
               >
-                {sending === "yes" ? "Sending…" : yesLabel}
+                {sending === "yes" ? tr("Sending…") : tr(yesLabel)}
               </button>
             </div>
           </>

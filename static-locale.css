@@ -1,0 +1,33 @@
+.static-locale-picker {
+  position: fixed;
+  z-index: 1000;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid rgba(243, 220, 217, .2);
+  border-radius: 10px;
+  background: #23111a;
+  color: #f3dcd9;
+  font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.static-locale-picker label { margin: 0; }
+.static-locale-picker select {
+  min-height: 32px;
+  max-width: 110px;
+  padding: 3px 5px;
+  border: 1px solid rgba(243, 220, 217, .25);
+  border-radius: 6px;
+  background: #170a10;
+  color: #f3dcd9;
+  font: inherit;
+  color-scheme: dark;
+}
+.static-locale-picker select:focus-visible { outline: 2px solid #e9a8b3; outline-offset: 3px; }
+.static-locale-picker--presentation { bottom: 52px; }
+@media (max-width: 700px) {
+  .static-locale-picker--presentation { bottom: max(12px, env(safe-area-inset-bottom)); }
+}
+@media print { .static-locale-picker { display: none; } }

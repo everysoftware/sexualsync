@@ -1,5 +1,9 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
+
 import { FormEvent, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import AppShell, { useFocusedRun } from "@/components/AppShell";
@@ -24,7 +28,7 @@ import type {
   ProfileResponse,
   Workspace,
 } from "@/lib/types";
-import { DEFAULT_BLIND_REVEAL_QUESTION, nextBlindRevealQuestion } from "@/lib/blind-reveal-questions";
+import { DEFAULT_BLIND_REVEAL_QUESTION, nextBlindRevealQuestion, blindRevealQuestionLabel } from "@/lib/blind-reveal-questions";
 import { useQueryParam } from "@/lib/use-query-param";
 import { useLiveRoomReload } from "@/lib/use-live-room";
 import { normalizeEmail, partnerOf } from "@/lib/workspace";
@@ -47,6 +51,7 @@ type LoadState =
     };
 
 export default function BlindRevealPage() {
+  useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const revealIdParam = useQueryParam("id");
   const highlightedFromActivity = useQueryParam("activity") === "1";
@@ -117,7 +122,7 @@ export default function BlindRevealPage() {
           setState({ kind: "unauthorized" });
           return;
         }
-        setState({ kind: "error", message: error instanceof Error ? error.message : "Couldn't load Blind Reveal." });
+        setState({ kind: "error", message: error instanceof Error ? error.message : tr("Couldn't load Blind Reveal.") });
       }
     })();
     return () => { cancelled = true; };
@@ -143,9 +148,9 @@ export default function BlindRevealPage() {
     <AppShell>
       <ScreenHeader
         variant="bar"
-        back={{ href: "/games", label: "Play" }}
-        title="Blind Reveal"
-        trailing={<span className="status-pill"><span className="dot" />Lock-in</span>}
+        back={{ href: "/games", label: tr("Play") }}
+        title={tr("Blind Reveal")}
+        trailing={<span className="status-pill"><span className="dot" />{tr("Lock-in")}</span>}
       />
       <Body
         state={state}
@@ -194,27 +199,28 @@ function Body({
   onRevealSelect: (reveal: BlindReveal) => void;
   highlightedRevealId: string;
 }) {
+  useLocale();
   if (state.kind === "loading") return <SkeletonList count={3} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to open Blind Reveal."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={tr("Session expired")}
+        body={tr("Sign in again to open Blind Reveal.")}
+        action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "no-workspace") {
     return (
       <ErrorState
-        title="No partner space yet"
-        body="Blind Reveal needs two active partners."
-        action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+        title={tr("No partner space yet")}
+        body={tr("Blind Reveal needs two active partners.")}
+        action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
-    return <ErrorState title="Couldn't load Blind Reveal" body={state.message} />;
+    return <ErrorState title={tr("Couldn't load Blind Reveal")} body={state.message} />;
   }
   if (!state.reveal) return <StartReveal state={state} onReload={onReload} onRevealChange={onRevealChange} onRevealSelect={onRevealSelect} highlightedRevealId={highlightedRevealId} />;
   if (state.reveal.status === "revealed" || state.reveal.status === "archived") return <OpenedReveal state={state} onReload={onReload} onRevealChange={onRevealChange} onRevealSelect={onRevealSelect} highlightedRevealId={highlightedRevealId} />;
@@ -234,6 +240,7 @@ function StartReveal({
   onRevealSelect: (reveal: BlindReveal) => void;
   highlightedRevealId: string;
 }) {
+  useLocale();
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -248,7 +255,7 @@ function StartReveal({
       if (navigator.vibrate) navigator.vibrate([6, 16, 8]);
       onRevealChange(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't start Blind Reveal.");
+      setError(err instanceof Error ? err.message : tr("Couldn't start Blind Reveal."));
       await onReload();
     } finally {
       setBusy(false);
@@ -257,21 +264,19 @@ function StartReveal({
 
   return (
     <div className="reveal-stage">
-      <p className="eyebrow">One question, two answers.</p>
-      <h2 className="h-intimate reveal-headline">Both write it. Then it opens.</h2>
+      <p className="eyebrow">{tr("One question, two answers.")}</p>
+      <h2 className="h-intimate reveal-headline">{tr("Both write it. Then it opens.")}</h2>
       <form className="reveal-prompt" onSubmit={submit}>
-        <p className="reveal-prompt-eyebrow">The question</p>
+        <p className="reveal-prompt-eyebrow">{tr("The question")}</p>
         <div className="reveal-prompt-helper-row">
-          <p className="reveal-prompt-helper">Don&apos;t like this question? Write your own.</p>
-          <button type="button" className="reveal-prompt-shuffle pressable" onClick={() => setPrompt((current) => nextBlindRevealQuestion(current))}>
-            Another question
-          </button>
+          <p className="reveal-prompt-helper">{tr("Don't like this question? Write your own.")}</p>
+          <button type="button" className="reveal-prompt-shuffle pressable" onClick={() => setPrompt((current) => nextBlindRevealQuestion(current))}> {tr("Another question")} </button>
         </div>
         <textarea
           className="input min-h-[96px] resize-none"
-          value={prompt}
+          value={blindRevealQuestionLabel(prompt)}
           onChange={(event) => setPrompt(event.target.value)}
-          aria-label="The question"
+          aria-label={tr("The question")}
           autoCapitalize="none"
           autoCorrect="on"
           spellCheck
@@ -279,7 +284,7 @@ function StartReveal({
         />
         {error && <p className="mt-2 text-sm" role="alert" aria-live="assertive" style={{ color: "rgb(var(--no-rgb))" }}>{error}</p>}
         <button type="submit" className="btn-primary mt-3 w-full" disabled={busy || !prompt.trim()}>
-          {busy ? "Starting..." : "Start Blind Reveal"}
+          {busy ? tr("Starting...") : tr("Start Blind Reveal")}
         </button>
       </form>
       <RevealHistory reveals={state.reveals} onRevealSelect={onRevealSelect} highlightedRevealId={highlightedRevealId} />
@@ -298,11 +303,12 @@ function RevealHistory({
   highlightedRevealId: string;
   currentRevealId?: string;
 }) {
+  useLocale();
   const archived = reveals.filter((reveal) => reveal.status !== "open" && reveal.id !== currentRevealId).slice(0, 6);
   if (!archived.length) return null;
   return (
-    <section className="blind-history-section" aria-label="Blind Reveal history">
-      <p className="eyebrow">Recent reveals</p>
+    <section className="blind-history-section" aria-label={tr("Blind Reveal history")}>
+      <p className="eyebrow">{tr("Recent reveals")}</p>
       <div className="blind-history-list">
         {archived.map((reveal) => (
           <RevealHistoryCard
@@ -326,6 +332,7 @@ function RevealHistoryCard({
   onRevealSelect: (reveal: BlindReveal) => void;
   highlighted: boolean;
 }) {
+  useLocale();
   const cardRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -343,16 +350,15 @@ function RevealHistoryCard({
       className={`blind-history-card pressable ${highlighted ? "is-activity-highlight" : ""}`}
       data-activity-highlight={highlighted ? "true" : undefined}
       onClick={() => onRevealSelect(reveal)}
-      aria-label={`Open ${reveal.status === "archived" ? "closed" : "opened"} Blind Reveal: ${reveal.prompt}`}
+      aria-label={tr("Open {status} Blind Reveal: {prompt}", { status: tr(reveal.status === "archived" ? "closed" : "opened"), prompt: reveal.prompt })}
     >
       <div className="blind-history-card-head">
-        <span>{reveal.status === "archived" ? "Closed" : "Opened"}</span>
+        <span>{reveal.status === "archived" ? tr("Closed") : tr("Opened")}</span>
         <span>{formatWhen(reveal.updatedAt || reveal.revealedAt || reveal.createdAt)}</span>
       </div>
-      <p className="blind-history-prompt">{reveal.prompt}</p>
+      <p className="blind-history-prompt">{blindRevealQuestionLabel(reveal.prompt)}</p>
       <p className="blind-history-meta">
-        {reveal.submittedCount}/{reveal.requiredCount} locked
-      </p>
+        {reveal.submittedCount}/{reveal.requiredCount} {tr("locked")} </p>
     </button>
   );
 }
@@ -370,6 +376,7 @@ function ActiveReveal({
   onRevealSelect: (reveal: BlindReveal) => void;
   highlightedRevealId: string;
 }) {
+  useLocale();
   const reveal = state.reveal!;
   // Writing your answer is a focused run; once it's locked in, the tab bar
   // comes back while you wait.
@@ -377,9 +384,9 @@ function ActiveReveal({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const isHighlighted = reveal.id === highlightedRevealId;
   const partner = partnerOf(state.workspace, state.auth.email);
-  const partnerName = partner?.displayName?.split(" ")[0] || "your partner";
-  const partnerLockedLabel = partnerName === "your partner" ? "Partner locked" : `${partnerName} locked`;
-  const partnerStatusLabel = reveal.partnerSubmitted ? partnerLockedLabel : `Waiting on ${partnerName}`;
+  const partnerName = partner?.displayName?.split(" ")[0] || tr("your partner");
+  const partnerLockedLabel = partnerName === tr("your partner") ? tr("Partner locked") : tr("{partner} locked", { partner: partnerName });
+  const partnerStatusLabel = reveal.partnerSubmitted ? partnerLockedLabel : tr("Waiting on {partner}", { partner: partnerName });
   const [answer, setAnswer] = useState(reveal.myEntry?.text || "");
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -395,7 +402,7 @@ function ActiveReveal({
       if (navigator.vibrate) navigator.vibrate([6, 16, 8]);
       onRevealChange(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't lock this in.");
+      setError(err instanceof Error ? err.message : tr("Couldn't lock this in."));
     } finally {
       setBusy(false);
     }
@@ -404,8 +411,8 @@ function ActiveReveal({
   async function cancel() {
     if (busy || cancelling) return;
     const message = reveal.partnerSubmitted
-      ? `${partnerName} already locked in an answer. Take this Blind Reveal back anyway? Their answer is discarded.`
-      : "Take back this Blind Reveal? It's removed for both of you.";
+      ? tr("{partner} already locked in an answer. Take this Blind Reveal back anyway? Their answer is discarded.", { partner: partnerName })
+      : tr("Take back this Blind Reveal? It's removed for both of you.");
     if (!window.confirm(message)) return;
     setCancelling(true);
     setError(null);
@@ -414,7 +421,7 @@ function ActiveReveal({
       if (navigator.vibrate) navigator.vibrate(8);
       onRevealChange(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't take it back.");
+      setError(err instanceof Error ? err.message : tr("Couldn't take it back."));
     } finally {
       setCancelling(false);
     }
@@ -430,16 +437,16 @@ function ActiveReveal({
 
   return (
     <div ref={stageRef} className={`reveal-stage reveal-active-stage ${isHighlighted ? "is-activity-highlight" : ""}`} data-activity-highlight={isHighlighted ? "true" : undefined}>
-      <p className="eyebrow">Reveal time · <em>{reveal.submittedCount}/{reveal.requiredCount} locked</em></p>
-      <h2 className="h-intimate reveal-headline">Both write it. Then it opens.</h2>
+      <p className="eyebrow">{tr("Reveal time ·")} <em>{reveal.submittedCount}/{reveal.requiredCount} {tr("locked")}</em></p>
+      <h2 className="h-intimate reveal-headline">{tr("Both write it. Then it opens.")}</h2>
       <div className="reveal-prompt">
-        <p className="reveal-prompt-eyebrow">The question</p>
+        <p className="reveal-prompt-eyebrow">{tr("The question")}</p>
         <p className="reveal-prompt-text">{reveal.prompt}</p>
       </div>
 
       <div className="reveal-pair">
         <div className="reveal-side reveal-mine">
-          <p className="reveal-side-label">You wrote</p>
+          <p className="reveal-side-label">{tr("You wrote")}</p>
           {reveal.mySubmitted ? (
             <div className="reveal-textbox locked">
               <div className="reveal-cover" />
@@ -451,8 +458,8 @@ function ActiveReveal({
                 className="input min-h-[132px] resize-none"
                 value={answer}
                 onChange={(event) => setAnswer(event.target.value)}
-                placeholder="Write your answer. It locks until both sides are in."
-                aria-label="Your answer"
+                placeholder={tr("Write your answer. It locks until both sides are in.")}
+                aria-label={tr("Your answer")}
                 autoCapitalize="none"
                 autoCorrect="on"
                 spellCheck
@@ -460,14 +467,14 @@ function ActiveReveal({
               />
               {error && <p className="text-sm" role="alert" aria-live="assertive" style={{ color: "rgb(var(--no-rgb))" }}>{error}</p>}
               <button type="submit" className="btn-primary w-full" disabled={!answer.trim() || busy}>
-                {busy ? "Locking..." : "Lock in"}
+                {busy ? tr("Locking...") : tr("Lock in")}
               </button>
             </form>
           )}
         </div>
 
         <div className="reveal-side reveal-theirs">
-          <p className="reveal-side-label">Partner</p>
+          <p className="reveal-side-label">{tr("Partner")}</p>
           <div
             className={`reveal-textbox reveal-partner-box ${reveal.partnerSubmitted ? "locked" : "is-waiting"}`}
             aria-label={partnerStatusLabel}
@@ -493,7 +500,7 @@ function ActiveReveal({
           disabled={busy || cancelling}
           data-testid="blind-reveal-cancel"
         >
-          {cancelling ? "Taking it back…" : "Take back this reveal"}
+          {cancelling ? tr("Taking it back…") : tr("Take back this reveal")}
         </button>
       )}
       <RevealHistory
@@ -538,6 +545,7 @@ function OpenedReveal({
   onRevealSelect: (reveal: BlindReveal) => void;
   highlightedRevealId: string;
 }) {
+  useLocale();
   const reveal = state.reveal!;
   const [busy, setBusy] = useState("");
   const [closing, setClosing] = useState(false);
@@ -551,7 +559,7 @@ function OpenedReveal({
   // Turning their answer into an Ask: the prompt and their words ride along in
   // the note, one-shot via sessionStorage, never in the URL.
   const askNote = theirEntry?.text
-    ? `From our Blind Reveal (${reveal.prompt}): "${theirEntry.text.slice(0, 300)}"`
+    ? tr("From our Blind Reveal ({prompt}): \"{answer}\"", { prompt: blindRevealQuestionLabel(reveal.prompt), answer: theirEntry.text.slice(0, 300) })
     : "";
 
   useEffect(() => {
@@ -592,7 +600,7 @@ function OpenedReveal({
       onRevealChange(result);
     } catch {
       setClosing(false);
-      setArchiveError("Couldn't close this reveal. Try again.");
+      setArchiveError(tr("Couldn't close this reveal. Try again."));
     } finally {
       setBusy("");
     }
@@ -611,7 +619,7 @@ function OpenedReveal({
       data-activity-highlight={isHighlighted ? "true" : undefined}
     >
       <p className="eyebrow candle-eyebrow">
-        {isArchived ? "Closed reveal" : "Two answers"} · <em>by candle</em>
+        {isArchived ? tr("Closed reveal") : tr("Two answers")} · <em>{tr("by candle")}</em>
       </p>
 
       <p className="reveal-prompt-text candle-prompt">{reveal.prompt}</p>
@@ -628,7 +636,7 @@ function OpenedReveal({
               style={{ "--i": index } as CSSProperties}
             >
               <span className="candle-flame" aria-hidden="true" />
-              <p className="candle-side">{isMine ? "You" : entry.name || "Partner"}</p>
+              <p className="candle-side">{isMine ? tr("You") : entry.name || tr("Partner")}</p>
               <p className="candle-text">{entry.text}</p>
             </article>
           );
@@ -637,9 +645,9 @@ function OpenedReveal({
 
       <div className="candle-status" aria-live="polite">
         <span className="candle-status-open">
-          {isArchived ? <>Closed · <em>reopened from history</em></> : <>Both · <em>locked in</em> · open</>}
+          {isArchived ? <>{tr("Closed ·")} <em>{tr("reopened from history")}</em></> : <>{tr("Both ·")} <em>{tr("locked in")}</em> {tr("· open")}</>}
         </span>
-        {!isArchived && <span className="candle-status-close">Read once · <em>then sealed</em></span>}
+        {!isArchived && <span className="candle-status-close">{tr("Read once ·")} <em>{tr("then sealed")}</em></span>}
       </div>
 
       {!isArchived && (
@@ -651,9 +659,7 @@ function OpenedReveal({
               note={askNote}
               className="btn-primary w-full mb-2 pressable"
               testId="blind-reveal-make-it-an-ask"
-            >
-              Make it an Ask
-            </SeedLink>
+            > {tr("Make it an Ask")} </SeedLink>
           )}
           {myEntry && (
             <button
@@ -663,10 +669,10 @@ function OpenedReveal({
               disabled={Boolean(busy) || Boolean(myEntry.promotedIdeaId)}
             >
               {myEntry.promotedIdeaId
-                ? "Saved to Inspiration"
+                ? tr("Saved to Inspiration")
                 : busy === "promote"
-                ? "Saving..."
-                : "Save mine to Inspiration"}
+                ? tr("Saving...")
+                : tr("Save mine to Inspiration")}
             </button>
           )}
           <button
@@ -675,7 +681,7 @@ function OpenedReveal({
             onClick={archive}
             disabled={Boolean(busy)}
           >
-            {busy === "archive" ? "Closing..." : "Close this reveal"}
+            {busy === "archive" ? tr("Closing...") : tr("Close this reveal")}
           </button>
           {archiveError && (
             <p className="text-sm mt-2" role="alert" aria-live="assertive" style={{ color: "rgb(var(--no-rgb))" }}>
@@ -696,10 +702,10 @@ function OpenedReveal({
 
 function formatWhen(value: string) {
   const time = new Date(value || "").getTime();
-  if (!Number.isFinite(time)) return "recent";
+  if (!Number.isFinite(time)) return tr("recent");
   const diff = Math.max(0, Date.now() - time);
-  if (diff < 60_000) return "just now";
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(time);
+  if (diff < 60_000) return tr("just now");
+  if (diff < 3_600_000) return tr("{count}m ago", { count: Math.floor(diff / 60_000) });
+  if (diff < 86_400_000) return tr("{count}h ago", { count: Math.floor(diff / 3_600_000) });
+  return new Intl.DateTimeFormat(getActiveLocale(), { month: "short", day: "numeric" }).format(time);
 }

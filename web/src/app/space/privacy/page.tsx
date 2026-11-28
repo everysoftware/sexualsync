@@ -1,3 +1,7 @@
+"use client";
+
+import { useLocale } from "@/lib/locale";
+
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import PrivacyProofActions from "@/components/PrivacyProofActions";
@@ -54,114 +58,110 @@ const SYSTEM_DETAILS = [
 ];
 
 export default function SpacePrivacyPage() {
+  const { t } = useLocale();
   return (
     <AppShell>
       <ScreenHeader
         back={{ href: "/space", label: "Us" }}
         showBrand={false}
-        title="Privacy"
-        subtitle="What the app sees, what stays local, and what is encrypted."
+        title={t("Privacy")}
+        subtitle={t("What the app sees, what stays local, and what is encrypted.")}
         trailing={
-          <Link href="/privacy.html" className="btn-ghost privacy-policy-link pressable" aria-label="Open the full privacy policy">
-            Policy
-          </Link>
+          <Link href="/privacy.html" className="btn-ghost privacy-policy-link pressable" aria-label={t("Open the full privacy policy")}>
+             {t("Policy")} </Link>
         }
       />
 
       <div className="privacy-stage">
         <section className="privacy-hero" aria-labelledby="privacy-title">
-          <p className="eyebrow">The short version</p>
-          <h2 id="privacy-title">Sexualsync should be inspectable, not just trusted.</h2>
+          <p className="eyebrow">{t("The short version")}</p>
+          <h2 id="privacy-title">{t("Sexualsync should be inspectable, not just trusted.")}</h2>
           <p>
-            You can export your room data, check what stays on this device, and see the boundaries around encryption and deletion. We do not have your Vault passphrase, and private notes are device-only until you choose to share them.
-          </p>
+             {t("You can export your room data, check what stays on this device, and see the boundaries around encryption and deletion. We do not have your Vault passphrase, and private notes are device-only until you choose to share them.")} </p>
         </section>
 
-        <section className="privacy-section" aria-label="See for yourself">
+        <section className="privacy-section" aria-label={t("See for yourself")}>
           <div className="privacy-section-head">
-            <h2>See for yourself</h2>
-            <span>receipts</span>
+            <h2>{t("See for yourself")}</h2>
+            <span>{t("receipts")}</span>
           </div>
           <PrivacyProofActions />
         </section>
 
-        <section className="privacy-section" aria-label="Data visibility">
+        <section className="privacy-section" aria-label={t("Data visibility")}>
           <div className="privacy-section-head">
-            <h2>What goes where</h2>
-            <span>plain language</span>
+            <h2>{t("What goes where")}</h2>
+            <span>{t("plain language")}</span>
           </div>
           <div className="privacy-data-grid">
             {DATA_POINTS.map((item) => (
               <article className="privacy-data-card" key={item.label}>
-                <span>{item.label}</span>
-                <h3>{item.title}</h3>
-                <p>{item.copy}</p>
+                <span>{t(item.label)}</span>
+                <h3>{t(item.title)}</h3>
+                <p>{t(item.copy)}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section className="privacy-section" aria-label="Boundaries">
+        <section className="privacy-section" aria-label={t("Boundaries")}>
           <div className="privacy-section-head">
-            <h2>Lines we draw</h2>
-            <span>by design</span>
+            <h2>{t("Lines we draw")}</h2>
+            <span>{t("by design")}</span>
           </div>
           <div className="settings-card privacy-boundary-list">
             {BOUNDARIES.map((item) => (
               <div className="settings-row privacy-boundary-row" key={item}>
-                <span className="privacy-check" aria-hidden="true">OK</span>
-                <span className="settings-row-title">{item}</span>
+                <span className="privacy-check" aria-hidden="true">{t("OK")}</span>
+                <span className="settings-row-title">{t(item)}</span>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="privacy-section" aria-label="System details">
+        <section className="privacy-section" aria-label={t("System details")}>
           <div className="privacy-section-head">
-            <h2>Where care still matters</h2>
-            <span>edge cases</span>
+            <h2>{t("Where care still matters")}</h2>
+            <span>{t("edge cases")}</span>
           </div>
           <div className="privacy-detail-list">
             {SYSTEM_DETAILS.map((item) => (
               <article className="health-card privacy-detail-card" key={item.title}>
-                <h3>{item.title}</h3>
-                <p>{item.copy}</p>
+                <h3>{t(item.title)}</h3>
+                <p>{t(item.copy)}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section className="privacy-section" aria-label="Code transparency">
+        <section className="privacy-section" aria-label={t("Code transparency")}>
           <div className="privacy-section-head">
-            <h2>Verify the code, don&rsquo;t just trust it</h2>
-            <span>open by default</span>
+            <h2>{t("Verify the code, don’t just trust it")}</h2>
+            <span>{t("open by default")}</span>
           </div>
           <div className="privacy-detail-list">
             <article className="health-card privacy-detail-card">
-              <h3>Signed build manifest</h3>
+              <h3>{t("Signed build manifest")}</h3>
               <p>
-                The app runs JavaScript served from our server, and that code is what performs the encryption — so its integrity matters. Every release publishes an Ed25519-signed manifest of the exact files it shipped. You, or anyone, can fetch it and confirm the code running here is the published, signed build and was not tampered with in transit.
-              </p>
+                 {t("The app runs JavaScript served from our server, and that code is what performs the encryption — so its integrity matters. Every release publishes an Ed25519-signed manifest of the exact files it shipped. You, or anyone, can fetch it and confirm the code running here is the published, signed build and was not tampered with in transit.")} </p>
               <p>
-                <a href="/.well-known/code-transparency.json" target="_blank" rel="noopener noreferrer">Signed manifest</a>
+                <a href="/.well-known/code-transparency.json" target="_blank" rel="noopener noreferrer">{t("Signed manifest")}</a>
                 {" · "}
-                <a href="/.well-known/code-transparency-key.json" target="_blank" rel="noopener noreferrer">Signing key</a>
+                <a href="/.well-known/code-transparency-key.json" target="_blank" rel="noopener noreferrer">{t("Signing key")}</a>
               </p>
             </article>
           </div>
         </section>
 
-        <section className="privacy-policy-card" aria-label="Full policy">
+        <section className="privacy-policy-card" aria-label={t("Full policy")}>
           <div>
-            <p className="eyebrow">Formal policy</p>
-            <h2>Need the legal version?</h2>
+            <p className="eyebrow">{t("Formal policy")}</p>
+            <h2>{t("Need the legal version?")}</h2>
             <p>
-              The full Privacy Policy covers collection, providers, AI-assisted features, deletion, export, and safety reporting.
-            </p>
+               {t("The full Privacy Policy covers collection, providers, AI-assisted features, deletion, export, and safety reporting.")} </p>
           </div>
           <Link href="/privacy.html" className="btn-primary pressable">
-            Read full policy
-          </Link>
+             {t("Read full policy")} </Link>
         </section>
       </div>
     </AppShell>

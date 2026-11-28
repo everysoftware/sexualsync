@@ -1,9 +1,13 @@
+"use client";
+import { useLocale } from "@/lib/locale";
+
 import BrandWordmark from "@/components/BrandWordmark";
 import "../signin-preview.css";
 
 const GOOGLE_SIGN_IN_URL = "/api/auth/google?returnTo=%2Fsexboard";
 
 export default function SignInMockupB() {
+  const { t } = useLocale();
   return (
     <main className="surface signin min-h-screen">
       <div className="atmosphere" aria-hidden="true">
@@ -13,18 +17,17 @@ export default function SignInMockupB() {
       </div>
 
       <span className="preview-tag" aria-hidden="true">
-        Preview · Mockup <b>B</b> · Sealed
-      </span>
+         {t("Preview · Mockup")} <b>{t("B")}</b>  {t("· Sealed")} </span>
 
       <header className="signin-header">
         <BrandWordmark />
       </header>
 
       <section className="pb-stage">
-        <p className="pb-eyebrow">For two</p>
+        <p className="pb-eyebrow">{t("For two")}</p>
         <h1 className="h-intimate pb-headline">
-          <span>Cross the</span>
-          <span>threshold.</span>
+          <span>{t("Cross the")}</span>
+          <span>{t("threshold.")}</span>
         </h1>
 
         <div className="pb-ornament" aria-hidden="true">
@@ -40,33 +43,31 @@ export default function SignInMockupB() {
         </div>
 
         <div className="pb-card">
-          <h2 className="pb-card-title">Step inside</h2>
+          <h2 className="pb-card-title">{t("Step inside")}</h2>
           <p className="pb-card-sub">
-            For couples ready to discuss the things they&apos;ve never said out loud.
-          </p>
+             {t("For couples ready to discuss the things they've never said out loud.")} </p>
 
           <a className="pb-cta pressable" href={GOOGLE_SIGN_IN_URL}>
-            <span className="pb-cta-glyph" aria-hidden="true">g</span>
-            Continue with Google
-          </a>
+            <span className="pb-cta-glyph" aria-hidden="true">{t("g")}</span>
+             {t("Continue with Google")} </a>
 
           <hr className="pb-card-divider" />
 
           <a className="pb-ghost" href={GOOGLE_SIGN_IN_URL}>
-            Have an invite? <u>Enter the code</u>
+             {t("Have an invite?")} <u>{t("Enter the code")}</u>
           </a>
         </div>
 
         <p className="pb-foot">
           18+ ·{" "}
-          <a href="/privacy.html">Trust</a> ·{" "}
-          <a href="/terms.html">Terms</a>
+          <a href="/privacy.html">{t("Trust")}</a> ·{" "}
+          <a href="/terms.html">{t("Terms")}</a>
         </p>
 
-        <nav className="preview-switcher" aria-label="Mockup switcher">
-          <a href="/v1-preview/signin-a">A · Hushed</a>
-          <a href="/v1-preview/signin-b" aria-current="page">B · Sealed</a>
-          <a href="/v1-preview/signin-c">C · Teaser</a>
+        <nav className="preview-switcher" aria-label={t("Mockup switcher")}>
+          <a href="/v1-preview/signin-a">{t("A · Hushed")}</a>
+          <a href="/v1-preview/signin-b" aria-current="page">{t("B · Sealed")}</a>
+          <a href="/v1-preview/signin-c">{t("C · Teaser")}</a>
         </nav>
       </section>
     </main>

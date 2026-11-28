@@ -183,7 +183,7 @@ export default function TabBar() {
               {unread ? (
                 <>
                   <span className="tab-unread-dot" aria-hidden="true"><RollingNumber value={unread} max={9} /></span>
-                  <span className="sr-only">{unread} unread</span>
+                  <span className="sr-only">{unread} {t("unread")}</span>
                 </>
               ) : null}
             </Link>

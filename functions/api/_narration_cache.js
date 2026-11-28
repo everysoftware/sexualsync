@@ -37,6 +37,7 @@ export function stripNarrationEmoji(value) {
 
 function normalizedInput(input) {
   return {
+    ...(input?.locale === "ru" ? { locale: "ru" } : {}),
     you: String(input?.you || "").trim(),
     partner: String(input?.partner || "").trim(),
     acts: (Array.isArray(input?.acts) ? input.acts : [])

@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -32,6 +35,7 @@ type LoadState =
   | { kind: "submitted"; request: ReviewTokenRequest; reply: ReplyKind; partnerName: string };
 
 export default function ReviewPage() {
+  const { t } = useLocale();
   return (
     <Suspense fallback={<ReviewShell><SkeletonList count={3} /></ReviewShell>}>
       <ReviewFlow />
@@ -40,16 +44,18 @@ export default function ReviewPage() {
 }
 
 function ReviewFlow() {
+  const { t } = useLocale();
   const params = useSearchParams();
   const token = (params.get("token") || params.get("review") || "").trim();
   return <ReviewFlowForToken key={token || "missing"} token={token} />;
 }
 
 function ReviewFlowForToken({ token }: { token: string }) {
+  const { t } = useLocale();
   const [state, setState] = useState<LoadState>(() => (
     token
       ? { kind: "loading" }
-      : { kind: "error", message: "This reply link is missing its private token." }
+      : { kind: "error", message: tr("This reply link is missing its private token.") }
   ));
 
   useEffect(() => {
@@ -77,7 +83,7 @@ function ReviewFlowForToken({ token }: { token: string }) {
         }
         setState({
           kind: "error",
-          message: error instanceof Error ? error.message : "This reply link could not be opened.",
+          message: error instanceof Error ? error.message : tr("This reply link could not be opened."),
         });
       });
     return () => { cancelled = true; };
@@ -89,11 +95,11 @@ function ReviewFlowForToken({ token }: { token: string }) {
     const returnTo = `/review?token=${encodeURIComponent(state.token)}`;
     const signInUrl = `/api/auth/google?${new URLSearchParams({ returnTo }).toString()}`;
     return (
-      <ReviewShell title="Ask from your partner" subtitle="Sign in to answer this Ask.">
+      <ReviewShell title={t("Ask from your partner")} subtitle={t("Sign in to answer this Ask.")}>
         <ErrorState
-          title="Sign in to reply"
-          body="Use the same account this Ask was sent to."
-          action={<a href={signInUrl} className="btn-primary">Continue with Google</a>}
+          title={t("Sign in to reply")}
+          body={t("Use the same account this Ask was sent to.")}
+          action={<a href={signInUrl} className="btn-primary">{t("Continue with Google")}</a>}
         />
       </ReviewShell>
     );
@@ -101,11 +107,11 @@ function ReviewFlowForToken({ token }: { token: string }) {
 
   if (state.kind === "error") {
     return (
-      <ReviewShell title="Ask details">
+      <ReviewShell title={t("Ask details")}>
         <ErrorState
-          title="Reply link unavailable"
-          body={state.message}
-          action={<Link href="/sexboard" className="btn-ghost">Open Sexboard</Link>}
+          title={t("Reply link unavailable")}
+          body={t(state.message)}
+          action={<Link href="/sexboard" className="btn-ghost">{tr("Open Sexboard")}</Link>}
         />
       </ReviewShell>
     );
@@ -125,12 +131,12 @@ function ReviewFlowForToken({ token }: { token: string }) {
   const closed = !["pending", "sent"].includes(request.status);
   if (closed) {
     return (
-      <ReviewShell title="Reply to Ask">
+      <ReviewShell title={t("Reply to Ask")}>
         <div className="review-stage">
           <ErrorState
-            title="Already answered"
-            body="This Ask is no longer waiting for a reply."
-            action={<Link href="/sexboard" className="btn-ghost">Open Sexboard</Link>}
+            title={t("Already answered")}
+            body={t("This Ask is no longer waiting for a reply.")}
+            action={<Link href="/sexboard" className="btn-ghost">{tr("Open Sexboard")}</Link>}
           />
         </div>
       </ReviewShell>
@@ -156,7 +162,7 @@ function ReviewFlowForToken({ token }: { token: string }) {
 
 function ReviewShell({
   children,
-  title = "Ask details",
+  title = tr("Ask details"),
   subtitle,
   focused = false,
 }: {
@@ -166,12 +172,13 @@ function ReviewShell({
   // The reply card (or its result) carries the page heading.
   focused?: boolean;
 }) {
+  const { t } = useLocale();
   return (
     <AppShell>
       <ScreenHeader
         back={{ href: "/sexboard", label: "Sexboard" }}
         showBrand={false}
-        title={focused ? undefined : title}
+        title={focused ? undefined : t(title)}
         subtitle={focused ? undefined : subtitle}
       />
       {children}
@@ -195,8 +202,9 @@ function SubmittedResult({
   reply: ReplyKind;
   partnerName: string;
 }) {
+  const { t } = useLocale();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const body = `${SUBMITTED_COPY[reply]} ${partnerName} can open it from the Sexboard.`;
+  const body = tr("{value0} {value1} can open it from the Sexboard.", {value0: SUBMITTED_COPY[reply], value1: partnerName});
   // Focus reads the title; the explanation goes through the app's one polite
   // announcer rather than a second live region.
   useEffect(() => {
@@ -205,18 +213,17 @@ function SubmittedResult({
   }, [body]);
   return (
     <section className="reply-result" data-testid="ask-reply-result">
-      <h1 ref={headingRef} tabIndex={-1} className="reply-result-title">Reply sent</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="reply-result-title">{t("Reply sent")}</h1>
       <p className="reply-result-body">{body}</p>
       <div className="reply-result-actions">
         {reply === "yes" ? (
           <>
             <Link href={mutualAskHref(request.id, request.categories || [], "")} className="cta-primary pressable">
-              See the match
-            </Link>
-            <Link href="/sexboard" className="btn-ghost w-full">Open Sexboard</Link>
+               {t("See the match")} </Link>
+            <Link href="/sexboard" className="btn-ghost w-full">{t("Open Sexboard")}</Link>
           </>
         ) : (
-          <Link href="/sexboard" className="cta-primary pressable">Open Sexboard</Link>
+          <Link href="/sexboard" className="cta-primary pressable">{t("Open Sexboard")}</Link>
         )}
       </div>
     </section>
@@ -234,6 +241,7 @@ function ReviewForm({
   initialActs: Act[];
   onSubmitted: (request: ReviewTokenRequest, reply: ReplyKind) => void;
 }) {
+  const { t } = useLocale();
   const request = data.request;
   const [acts, setActs] = useState(initialActs);
   const partnerName = request.requesterName || "Your partner";
@@ -267,7 +275,7 @@ function ReviewForm({
     <div className="review-stage reply-stage">
       <AskReplyCard
         partnerName={partnerName}
-        kicker={`From ${partnerName} · private reply link`}
+        kicker={tr("From {value0} · private reply link", {value0: partnerName})}
         categories={request.categories}
         timing={request.timing}
         filming={request.filming}

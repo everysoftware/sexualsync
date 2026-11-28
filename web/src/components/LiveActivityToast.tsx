@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -69,6 +71,7 @@ export function LiveApprovalSplashRedirect() {
 }
 
 export default function LiveActivityToast() {
+  useLocale();
   const pathname = usePathname();
   const disabled = pathname === "/sexboard";
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -219,6 +222,7 @@ export function LiveActivitySection({
   initialActivity?: ActivityResponse | null;
   refreshOnRoomEvent?: boolean;
 }) {
+  const { locale } = useLocale();
   const [activity, setActivity] = useState<ActivityResponse | null>(initialActivity);
   const [loading, setLoading] = useState(!initialActivity);
   const [markingRead, setMarkingRead] = useState(false);
@@ -298,14 +302,18 @@ export function LiveActivitySection({
     return () => window.clearInterval(timer);
   }, [refreshActivity]);
 
-  const partnerFirstName = firstName(partnerName) || "Partner";
+  const partnerFirstName = firstName(partnerName) || tr("Partner");
+
   const items = useMemo(() => {
+    // Presentation helpers read the active language.
+    void locale;
     return compactActivityRows(dedupeActivity((activity?.items || [])
       .filter((item) => !sameEmail(item.actorEmail, myEmail))
       .filter((item) => !dismissedIds.has(item.id))
     )).slice(0, MAX_ACTIVITY_ROWS);
-  }, [activity?.items, dismissedIds, myEmail]);
-  const groupedItems = useMemo(() => groupActivityByDay(items), [items]);
+  }, [activity?.items, dismissedIds, myEmail, locale]);
+
+  const groupedItems = useMemo(() => { void locale; return groupActivityByDay(items); }, [items, locale]);
   const unreadTotal = activity?.unreadTotal || 0;
   // A mood match or a change of plans has no actor, so it says nothing about
   // when the partner was last active.
@@ -359,11 +367,11 @@ export function LiveActivitySection({
   }
 
   return (
-    <section className="sexboard-activity-card" aria-label={`${possessiveName(partnerFirstName)} Activity`}>
+    <section className="sexboard-activity-card" aria-label={tr("{p0} Activity", { p0: partnerFirstName })}>
       <div className="sexboard-activity-head">
         <div>
-          <p className="eyebrow">Live room</p>
-          <h2>{possessiveName(partnerFirstName)} Activity</h2>
+          <p className="eyebrow">{tr("Live room")}</p>
+          <h2>{tr("{p0} Activity", { p0: partnerFirstName })}</h2>
           <p className="sexboard-activity-last">{lastActiveLine}</p>
         </div>
         <button
@@ -371,15 +379,13 @@ export function LiveActivitySection({
           className="live-activity-read-btn pressable"
           onClick={markVisibleRead}
           disabled={!items.length || markingRead}
-        >
-          Mark read
-        </button>
+        >{tr("Mark read")} </button>
       </div>
 
       <p className="sexboard-activity-summary">
         {unreadTotal
-          ? `${unreadTotal} unread update${unreadTotal === 1 ? "" : "s"} from ${partnerFirstName}.`
-          : `Quick view of what ${partnerFirstName} has been doing in the app.`}
+          ? tr("{p0} unread update{p1} from {p2}.", { p0: unreadTotal, p1: unreadTotal === 1 ? "" : "s", p2: partnerFirstName })
+          : tr("Quick view of what {p0} has been doing in the app.", { p0: partnerFirstName })}
       </p>
 
       <div className="live-activity-list sexboard-activity-list">
@@ -387,7 +393,7 @@ export function LiveActivitySection({
           <LiveActivitySkeleton />
         ) : groupedItems.length ? groupedItems.map((group) => (
           <div className="live-activity-group" key={group.label}>
-            <p className="live-activity-group-label">{group.label}</p>
+            <p className="live-activity-group-label">{tr(group.label)}</p>
             <div className="live-activity-group-list">
               {group.items.map((item) => (
                 <ActivityRow
@@ -403,7 +409,7 @@ export function LiveActivitySection({
           </div>
         )) : (
           <p className="live-activity-empty">
-            {`${partnerFirstName}'s saves, reactions, reveals, Pile locks, and Blind Reveal moves will collect here.`}
+            {tr("{p0}'s saves, reactions, reveals, Pile locks, and Blind Reveal moves will collect here.", { p0: partnerFirstName })}
           </p>
         )}
       </div>
@@ -424,6 +430,7 @@ function ActivityRow({
   onOpen: () => void;
   onDismiss: () => void;
 }) {
+  useLocale();
   const startX = useRef<number | null>(null);
   const swiped = useRef(false);
   const [dragX, setDragX] = useState(0);
@@ -433,15 +440,15 @@ function ActivityRow({
   // same on both phones.
   const actorless = !mood && !item.actorEmail;
   const actor = mood
-    ? "Both of you"
+    ? tr("Both of you")
     : actorless ? ""
-    : sameEmail(item.actorEmail, myEmail) ? "You" : (firstName(item.actorName) || fallbackActorName || "Partner");
+    : sameEmail(item.actorEmail, myEmail) ? tr("You") : (firstName(item.actorName) || fallbackActorName || tr("Partner"));
   const title = mood ? moodMatchCopy(item.action) : item.label;
-  const meta = mood ? "Horny"
+  const meta = mood ? tr("Horny")
     : item.groupedCount && item.groupedCount > 1
-    ? `${item.groupedCount} updates - ${item.resourceLabel}`
-    : item.action === "focused" ? "heat signal"
-    : item.passive ? "quick view" : item.resourceLabel;
+    ? tr("{p0} updates - {p1}", { p0: item.groupedCount, p1: tr(item.resourceLabel) })
+    : item.action === "focused" ? tr("heat signal")
+    : item.passive ? tr("quick view") : tr(item.resourceLabel);
   const clampedDragX = Math.max(-104, Math.min(104, dragX));
   const swipeActive = swipeStarted && Math.abs(clampedDragX) > 6;
   const swipeReady = Math.abs(clampedDragX) >= 54;
@@ -487,7 +494,7 @@ function ActivityRow({
     >
       <span className="live-activity-swipe-indicator" aria-hidden="true">
         <span className="live-activity-swipe-icon">✓</span>
-        <span>Mark read</span>
+        <span>{tr("Mark read")}</span>
       </span>
       <Link
         className={`live-activity-item pressable ${item.unread ? "is-unread" : ""} ${item.passive ? "is-passive" : ""}`}
@@ -529,7 +536,7 @@ function ActivityRow({
           <span className="live-activity-glyph" aria-hidden="true">{ACTIVITY_RESOURCE_GLYPHS[item.resource]}</span>
         )}
         <span className="live-activity-main">
-          <span className="live-activity-title">{title}</span>
+          <span className="live-activity-title">{tr(title)}</span>
           <span className="live-activity-meta">{actor ? `${actor} - ${meta}` : meta}</span>
         </span>
         <span className="live-activity-time">{timeLabel(item.at)}</span>
@@ -537,7 +544,7 @@ function ActivityRow({
       <button
         type="button"
         className="live-activity-dismiss pressable"
-        aria-label={`Dismiss: ${title}`}
+        aria-label={tr("Dismiss: {p0}", { p0: title })}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();
@@ -552,8 +559,9 @@ function ActivityRow({
 }
 
 function LiveActivitySkeleton() {
+  useLocale();
   return (
-    <div className="live-activity-skeleton-list" aria-label="Loading activity">
+    <div className="live-activity-skeleton-list" aria-label={tr("Loading activity")}>
       {[0, 1, 2].map((item) => (
         <span className="live-activity-skeleton-row" key={item} aria-hidden="true" />
       ))}
@@ -603,10 +611,10 @@ function timeLabel(value: string) {
   const time = new Date(value).getTime();
   if (!Number.isFinite(time)) return "";
   const diff = Math.max(0, Date.now() - time);
-  if (diff < 60_000) return "now";
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h`;
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(time);
+  if (diff < 60_000) return tr("now");
+  if (diff < 3_600_000) return tr("{p0}m", { p0: Math.floor(diff / 60_000) });
+  if (diff < 86_400_000) return tr("{p0}h", { p0: Math.floor(diff / 3_600_000) });
+  return new Intl.DateTimeFormat(getActiveLocale() === "ru" ? "ru-RU" : undefined, { month: "short", day: "numeric" }).format(time);
 }
 
 function activityStatusLine(activityAt: string, partnerLastSeen: string, partnerFirstName: string) {
@@ -616,14 +624,14 @@ function activityStatusLine(activityAt: string, partnerLastSeen: string, partner
     Number.isFinite(activityTime) ? activityTime : 0,
     Number.isFinite(presenceTime) ? presenceTime : 0
   );
-  if (!latest) return `Waiting for ${partnerFirstName}'s first signal.`;
-  return `${partnerFirstName} active ${longTimeLabel(latest)}`;
+  if (!latest) return tr("Waiting for {p0}'s first signal.", { p0: partnerFirstName });
+  return tr("{p0} active {p1}", { p0: partnerFirstName, p1: longTimeLabel(latest) });
 }
 
 function longTimeLabel(time: number) {
   const diff = Math.max(0, Date.now() - time);
-  if (diff < 60_000) return "now";
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(time);
+  if (diff < 60_000) return tr("now");
+  if (diff < 3_600_000) return tr("{p0}m ago", { p0: Math.floor(diff / 60_000) });
+  if (diff < 86_400_000) return tr("{p0}h ago", { p0: Math.floor(diff / 3_600_000) });
+  return new Intl.DateTimeFormat(getActiveLocale() === "ru" ? "ru-RU" : undefined, { month: "short", day: "numeric" }).format(time);
 }

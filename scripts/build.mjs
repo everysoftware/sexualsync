@@ -29,6 +29,9 @@ const APP_VERSION_TAG = buildVersionTag();
 
 const rootFiles = [
   "legal.css",
+  "static-locale.css",
+  "static-locale-ru.js",
+  "static-locale.js",
   "sw.js",
   "manifest.webmanifest",
   "presentation.html",

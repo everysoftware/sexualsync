@@ -7,6 +7,7 @@ import PushReconnect from "@/components/PushReconnect";
 import PwaBridge from "@/components/PwaBridge";
 import RoomEncryptionGate from "@/components/RoomEncryptionGate";
 import RouteAnnouncer from "@/components/RouteAnnouncer";
+import LocaleText from "@/components/LocaleText";
 import { LocaleProvider } from "@/lib/locale";
 import "./globals.css";
 import "./polish-shared.css";
@@ -94,13 +95,13 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="Private" />
       </head>
       <body className="min-h-screen antialiased">
+        <LocaleProvider>
         <a
           href="#app-main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-skip-link focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-ink focus:outline focus:outline-2 focus:outline-ink"
         >
-          Skip to content
+          <LocaleText>Skip to content</LocaleText>
         </a>
-        <LocaleProvider>
           <RouteAnnouncer />
           <AmbientMotion />
           <MobileAccessGate>

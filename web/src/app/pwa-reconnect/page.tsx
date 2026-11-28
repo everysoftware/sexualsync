@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import BrandWordmark from "@/components/BrandWordmark";
@@ -240,7 +243,8 @@ function finishReconnect(returnTo: string): void {
 }
 
 export default function PwaReconnectPage() {
-  const [screen, setScreen] = useState<Screen>({ kind: "loading", message: "Preparing a secure reconnect." });
+  const { t } = useLocale();
+  const [screen, setScreen] = useState<Screen>({ kind: "loading", message: tr("Preparing a secure reconnect.") });
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   // Bumped by "Restart reconnect" so the setup effect runs again in place.
   const [attempt, setAttempt] = useState(0);
@@ -266,7 +270,7 @@ export default function PwaReconnectPage() {
         const timer = window.setTimeout(() => {
           setScreen({
             kind: "error",
-            message: "This reconnect link is missing its secret. In the installed app, tap Copy link instead and paste the whole link into Safari.",
+            message: tr("This reconnect link is missing its secret. In the installed app, tap Copy link instead and paste the whole link into Safari."),
           });
         }, 0);
         return () => window.clearTimeout(timer);
@@ -285,13 +289,13 @@ export default function PwaReconnectPage() {
           }
           if (!response.ok) {
             const body = await response.json().catch(() => ({}));
-            throw new Error(body.error || "This reconnect request expired.");
+            throw new Error(body.error || tr("This reconnect request expired."));
           }
           try { window.sessionStorage.removeItem(`${APPROVAL_SECRET_PREFIX}${approveId}`); } catch {}
           setScreen({ kind: "approved" });
         } catch (error) {
           if (!cancelled) {
-            setScreen({ kind: "error", message: error instanceof Error ? error.message : "Reconnect failed." });
+            setScreen({ kind: "error", message: error instanceof Error ? error.message : tr("Reconnect failed.") });
           }
         }
       })();
@@ -319,8 +323,8 @@ export default function PwaReconnectPage() {
           const body = await response.json().catch(() => ({}));
           if (!response.ok) {
             const fallback = response.status === 429
-              ? "Too many reconnect attempts from this network."
-              : "Couldn't start reconnect.";
+              ? tr("Too many reconnect attempts from this network.")
+              : tr("Couldn't start reconnect.");
             throw new HandoffError(
               body.error || fallback,
               response.status,
@@ -357,8 +361,8 @@ export default function PwaReconnectPage() {
           setScreen({
             kind: "error",
             message: timedOut
-              ? "The server didn't answer in time. Check your connection, then try again."
-              : "Couldn't reach Sexualsync. Check your connection, then try again.",
+              ? tr("The server didn't answer in time. Check your connection, then try again.")
+              : tr("Couldn't reach Sexualsync. Check your connection, then try again."),
             status: 0,
             retryAt: 0,
             failedAt,
@@ -391,7 +395,7 @@ export default function PwaReconnectPage() {
     async function redeem() {
       if (cancelled || redeemingRef.current || Date.now() < pausedUntil) return;
       if (Date.now() > pending.expiresAt + EXPIRY_GRACE_MS) {
-        fail("Safari didn't approve in time. Start a fresh reconnect.");
+        fail(tr("Safari didn't approve in time. Start a fresh reconnect."));
         return;
       }
       redeemingRef.current = true;
@@ -416,7 +420,7 @@ export default function PwaReconnectPage() {
             if (!cancelled) finishReconnect(pending.returnTo);
             return;
           }
-          if (!cancelled) fail(body.error || "Reconnect request expired. Try again.", response.status);
+          if (!cancelled) fail(body.error || tr("Reconnect request expired. Try again."), response.status);
           return;
         }
         finishReconnect(body.returnTo || pending.returnTo);
@@ -469,7 +473,7 @@ export default function PwaReconnectPage() {
       const search = params.toString();
       window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}`);
     }
-    setScreen({ kind: "loading", message: "Starting a fresh reconnect." });
+    setScreen({ kind: "loading", message: tr("Starting a fresh reconnect.") });
     setAttempt((count) => count + 1);
   }, [params]);
 
@@ -501,35 +505,31 @@ export default function PwaReconnectPage() {
       markOpened();
     };
     const status = screen.opened
-      ? `Waiting for ${browserName} to approve. If it didn't open, copy the link and paste it into ${browserName}.`
-      : "This link expires in 10 minutes.";
+      ? tr("Waiting for {value0} to approve. If it didn't open, copy the link and paste it into {value1}.", {value0: browserName, value1: browserName})
+      : tr("This link expires in 10 minutes.");
     return (
-      <ReconnectShell eyebrow="Reconnect installed app" title={`Use your ${browserName} sign-in.`}>
+      <ReconnectShell eyebrow={tr("Reconnect installed app")} title={t("Use your {value0} sign-in.").replace("{value0}", String(browserName))}>
         <p>
-          Your existing web sign-in in {browserName} will approve this installed app—no password is copied into the app.
-        </p>
+           {t("Your existing web sign-in in")} {browserName}  {t("will approve this installed app—no password is copied into the app.")} </p>
         {env.ios ? (
           <a className="btn-primary pressable" href={safariHandoffHref(browserPath)} onClick={markOpened}>
-            Open Safari to reconnect
-          </a>
+             {t("Open Safari to reconnect")} </a>
         ) : (
           <a className="btn-primary pressable" href={browserPath} target="_blank" rel="noopener" onClick={markOpened}>
-            Open browser to reconnect
-          </a>
+             {t("Open browser to reconnect")} </a>
         )}
         <button type="button" className="btn-ghost pressable pwa-reconnect-copy" onClick={() => void copyLink()}>
-          {copyState === "copied" ? "Link copied" : "Copy link instead"}
+          {copyState === "copied" ? t("Link copied") : t("Copy link instead")}
         </button>
         {copyState === "manual" ? (
           <p className="pwa-reconnect-manual">
-            Couldn’t copy automatically. Long-press this link and choose Copy:
-            {" "}
+             {t("Couldn’t copy automatically. Long-press this link and choose Copy:")} {" "}
             <a href={browserPath} target="_blank" rel="noopener">{absoluteUrl}</a>
           </p>
         ) : null}
-        <p className="pwa-reconnect-status" role="status">{status}</p>
+        <p className="pwa-reconnect-status" role="status">{t(status)}</p>
         <p className="pwa-reconnect-alt">
-          <a href="/signin" onClick={allowInAppSignIn}>Sign in here instead</a>
+          <a href="/signin" onClick={allowInAppSignIn}>{t("Sign in here instead")}</a>
         </p>
       </ReconnectShell>
     );
@@ -537,25 +537,25 @@ export default function PwaReconnectPage() {
 
   if (screen.kind === "approved") {
     return (
-      <ReconnectShell eyebrow="Connected" title="Installed app approved.">
-        <p>Return to the installed app. It will finish reconnecting automatically.</p>
+      <ReconnectShell eyebrow={tr("Connected")} title={t("Installed app approved.")}>
+        <p>{t("Return to the installed app. It will finish reconnecting automatically.")}</p>
       </ReconnectShell>
     );
   }
 
   if (screen.kind === "browser-auth") {
     return (
-      <ReconnectShell eyebrow="Browser sign-in needed" title="Sign in once here.">
-        <p>Use the web sign-in already saved in this browser. You’ll return here to approve the installed app.</p>
-        <a className="btn-primary pressable" href={screen.signInUrl}>Continue to web sign-in</a>
+      <ReconnectShell eyebrow={tr("Browser sign-in needed")} title={t("Sign in once here.")}>
+        <p>{t("Use the web sign-in already saved in this browser. You’ll return here to approve the installed app.")}</p>
+        <a className="btn-primary pressable" href={screen.signInUrl}>{t("Continue to web sign-in")}</a>
       </ReconnectShell>
     );
   }
 
   if (screen.kind === "browser-info") {
     return (
-      <ReconnectShell eyebrow="Browser reconnect" title="Start from the installed app.">
-        <p>Open the Home Screen app first. It will create a one-time reconnect link for this browser.</p>
+      <ReconnectShell eyebrow={tr("Browser reconnect")} title={t("Start from the installed app.")}>
+        <p>{t("Open the Home Screen app first. It will create a one-time reconnect link for this browser.")}</p>
       </ReconnectShell>
     );
   }
@@ -563,9 +563,9 @@ export default function PwaReconnectPage() {
   if (screen.kind === "error") {
     if (!env.standalone) {
       return (
-        <ReconnectShell eyebrow="Reconnect stopped" title="Try again from the app.">
-          <p role="alert">{screen.message}</p>
-          <p>Open the installed app from your Home Screen and tap Restart reconnect there.</p>
+        <ReconnectShell eyebrow={tr("Reconnect stopped")} title={t("Try again from the app.")}>
+          <p role="alert">{t(screen.message)}</p>
+          <p>{t("Open the installed app from your Home Screen and tap Restart reconnect there.")}</p>
         </ReconnectShell>
       );
     }
@@ -575,8 +575,8 @@ export default function PwaReconnectPage() {
     // right here is the dependable way in, so it takes the primary slot.
     const signInFirst = locked || failures >= FAILURES_BEFORE_SIGN_IN_PRIMARY;
     const details = [
-      failures > 1 ? `Attempt ${failures}` : "",
-      screen.failedAt ? `failed at ${formatClock(screen.failedAt)}` : "",
+      failures > 1 ? tr("Attempt {value0}", {value0: failures}) : "",
+      screen.failedAt ? tr("failed at {value0}", {value0: formatClock(screen.failedAt)}) : "",
       screen.status ? `HTTP ${screen.status}` : screen.status === 0 ? "no response" : "",
     ].filter(Boolean).join(" · ");
     const restartButton = (
@@ -586,8 +586,7 @@ export default function PwaReconnectPage() {
         onClick={restart}
         disabled={locked}
       >
-        Restart reconnect
-      </button>
+         {t("Restart reconnect")} </button>
     );
     const signInLink = (
       <a
@@ -595,18 +594,17 @@ export default function PwaReconnectPage() {
         onClick={allowInAppSignIn}
         className={signInFirst ? "btn-primary pressable" : undefined}
       >
-        Sign in here instead
-      </a>
+         {t("Sign in here instead")} </a>
     );
     return (
-      <ReconnectShell eyebrow="Reconnect stopped" title={signInFirst ? "Sign in on this phone." : "Start a fresh reconnect."}>
-        <p role="alert">{screen.message}</p>
+      <ReconnectShell eyebrow={tr("Reconnect stopped")} title={signInFirst ? t("Sign in on this phone.") : t("Start a fresh reconnect.")}>
+        <p role="alert">{t(screen.message)}</p>
         {signInFirst ? (
           <>
             <p>
               {locked
-                ? "This network has hit the reconnect limit for now. Signing in here doesn't use it."
-                : "The Safari reconnect keeps failing. Signing in here works without Safari."}
+                ? t("This network has hit the reconnect limit for now. Signing in here doesn't use it.")
+                : t("The Safari reconnect keeps failing. Signing in here works without Safari.")}
             </p>
             {signInLink}
             {restartButton}
@@ -618,15 +616,15 @@ export default function PwaReconnectPage() {
           </>
         )}
         <p className="pwa-reconnect-status" role="status">
-          {locked ? `Reconnect unlocks in ${formatCountdown(remainingMs)} and retries on its own.` : details}
+          {locked ? t("Reconnect unlocks in {value0} and retries on its own.").replace("{value0}", String(formatCountdown(remainingMs))) : details}
         </p>
       </ReconnectShell>
     );
   }
 
   return (
-    <ReconnectShell eyebrow="Secure reconnect" title="One moment.">
-      <p role="status">{screen.message}</p>
+    <ReconnectShell eyebrow={tr("Secure reconnect")} title={t("One moment.")}>
+      <p role="status">{t(screen.message)}</p>
     </ReconnectShell>
   );
 }
@@ -640,13 +638,14 @@ function ReconnectShell({
   title: string;
   children: ReactNode;
 }) {
+  const { t } = useLocale();
   return (
     <main id="app-main" tabIndex={-1} className="pwa-reconnect min-h-screen">
       <div className="pwa-reconnect-glow" aria-hidden="true" />
       <section className="pwa-reconnect-card" aria-labelledby="pwa-reconnect-title">
         <BrandWordmark className="pwa-reconnect-wordmark" />
         <p className="eyebrow">{eyebrow}</p>
-        <h1 id="pwa-reconnect-title">{title}</h1>
+        <h1 id="pwa-reconnect-title">{t(title)}</h1>
         {children}
       </section>
     </main>

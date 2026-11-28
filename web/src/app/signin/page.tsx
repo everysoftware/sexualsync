@@ -1,5 +1,5 @@
 "use client";
-
+import { translate as tr } from "@/lib/locale-string";
 /*  Sexualsync sign-in — stacked-wave edition.
     Also handles deep-link invite landings via /signin?invite=<id>:
       - Signed-out + invite param  → "You've been invited" hero, OAuth returnTo preserves the invite
@@ -147,10 +147,10 @@ function readSigninNotice(): string {
   try {
     const params = new URL(window.location.href).searchParams;
     if (params.get("access") === "private-preview") {
-      return "Sexualsync is in private preview. Public sign-ups are closed for now.";
+      return tr("Sexualsync is in private preview. Public sign-ups are closed for now.");
     }
     if (params.get("auth")) {
-      return "Sign-in couldn't finish. Please try again.";
+      return tr("Sign-in couldn't finish. Please try again.");
     }
     return "";
   } catch {
@@ -161,7 +161,7 @@ function readSigninNotice(): string {
 function inviteErrorMessage(_error: unknown): string {
   // Single neutral string so the UX doesn't leak "expired vs revoked vs
   // never existed" to anyone probing invite IDs.
-  return "This invite link doesn't work. Ask the sender for a fresh one.";
+  return tr("This invite link doesn't work. Ask the sender for a fresh one.");
 }
 
 export default function SignInPage() {
@@ -301,7 +301,7 @@ export default function SignInPage() {
       clearPwaReconnectAttempt();
       router.replace("/welcome");
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Couldn't accept this invite.");
+      setActionError(error instanceof Error ? error.message : tr("Couldn't accept this invite."));
       setBusy("");
     }
   }
@@ -314,7 +314,7 @@ export default function SignInPage() {
       await declineInvite(inviteId);
       router.replace("/onboarding");
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Couldn't decline this invite.");
+      setActionError(error instanceof Error ? error.message : tr("Couldn't decline this invite."));
       setBusy("");
     }
   }
@@ -336,9 +336,9 @@ export default function SignInPage() {
       });
       setEmailStage("code");
       setEmailCode("");
-      setEmailMessage("Code sent. Check your email.");
+      setEmailMessage(tr("Code sent. Check your email."));
     } catch (error) {
-      setEmailError(error instanceof Error ? error.message : "Couldn't send a code.");
+      setEmailError(error instanceof Error ? error.message : tr("Couldn't send a code."));
     } finally {
       setEmailBusy("");
     }
@@ -357,7 +357,7 @@ export default function SignInPage() {
       });
       window.location.assign(sameOriginReturnTo(result.returnTo || DEFAULT_RETURN_TO));
     } catch (error) {
-      setEmailError(error instanceof Error ? error.message : "That code didn't work.");
+      setEmailError(error instanceof Error ? error.message : tr("That code didn't work."));
       setEmailBusy("");
     }
   }
@@ -382,7 +382,7 @@ export default function SignInPage() {
       });
       window.location.assign(sameOriginReturnTo(result.returnTo || DEFAULT_RETURN_TO));
     } catch (error) {
-      setLocalError(error instanceof Error ? error.message : "Sign-in failed.");
+      setLocalError(error instanceof Error ? error.message : tr("Sign-in failed."));
       setLocalBusy(false);
     }
   }
@@ -475,7 +475,7 @@ export default function SignInPage() {
           {locale === "ru" ? (
             <><span className="quiet">Иногда проще</span><br /><span className="glow">написать,</span><br /><span className="quiet">чем сказать вслух.</span></>
           ) : (
-            <><span className="quiet">Some things are</span><br /><em>easier</em> to type<br /><span className="quiet">than</span>{" "}<span className="glow">say.</span></>
+            <><span className="quiet">{t("Some things are")}</span><br /><em>{t("easier")}</em>  {t("to type")}<br /><span className="quiet">{t("than")}</span>{" "}<span className="glow">{t("say.")}</span></>
           )}
         </h1>
       )}
@@ -606,7 +606,7 @@ export default function SignInPage() {
             aria-disabled={!legalAccepted}
             onClick={onGoogleSignIn}
           >
-            <span className="pa-cta-glyph" aria-hidden="true">G</span>
+            <span className="pa-cta-glyph" aria-hidden="true">{t("G")}</span>
             {t(ctaLabel)}
           </a>
         )}
@@ -627,7 +627,7 @@ export default function SignInPage() {
               </button>
             ) : emailStage === "email" ? (
               <form className="email-auth-form" onSubmit={(event) => void onSendEmailCode(event, emailReturnTo)}>
-                <label className="sr-only" htmlFor="email-auth-address">Email address</label>
+                <label className="sr-only" htmlFor="email-auth-address">{t("Email address")}</label>
                 <input
                   id="email-auth-address"
                   className="email-auth-input"
@@ -648,7 +648,7 @@ export default function SignInPage() {
               </form>
             ) : (
               <form className="email-auth-form" onSubmit={(event) => void onVerifyEmailCode(event)}>
-                <label className="sr-only" htmlFor="email-auth-code">Sign-in code</label>
+                <label className="sr-only" htmlFor="email-auth-code">{t("Sign-in code")}</label>
                 <input
                   id="email-auth-code"
                   className="email-auth-input email-auth-input--code"
@@ -720,6 +720,7 @@ function InvitePreviewScreen({
   onAccept: (id: string) => Promise<void>;
   onDecline: (id: string) => Promise<void>;
 }) {
+  const { t } = useLocale();
   const inviterName = invite.inviterName?.split(" ")[0] || "Someone";
   const roomLabel = invite.workspaceName || "their room";
   return (
@@ -730,20 +731,18 @@ function InvitePreviewScreen({
         <div className="grain" />
       </div>
       <div className="invite-preview-stage">
-        <p className="pa-eyebrow signin-eyebrow">Invite from {inviterName}</p>
-        <h1 className="invite-preview-title">Join {inviterName}&apos;s room?</h1>
+        <p className="pa-eyebrow signin-eyebrow">{t("Invite from")} {inviterName}</p>
+        <h1 className="invite-preview-title">{t("Join")} {inviterName}{t("'s room?")}</h1>
         <p className="invite-preview-sub">
-          {inviterName} set up a private space and is waiting for one other person. The two of you can share kinks, fantasies, and asks &mdash; nobody else will ever see it.
-        </p>
+          {inviterName}  {t("set up a private space and is waiting for one other person. The two of you can share kinks, fantasies, and asks &mdash; nobody else will ever see it.")} </p>
         <ul className="invite-preview-list">
-          <li><span aria-hidden="true">✓</span>Private to the two of you</li>
-          <li><span aria-hidden="true">✓</span>You can leave anytime</li>
-          <li><span aria-hidden="true">✓</span>No public profile, no feed</li>
+          <li><span aria-hidden="true">✓</span>{t("Private to the two of you")}</li>
+          <li><span aria-hidden="true">✓</span>{t("You can leave anytime")}</li>
+          <li><span aria-hidden="true">✓</span>{t("No public profile, no feed")}</li>
         </ul>
 
         <p className="invite-preview-sub">
-          One thing to have ready: the room is end-to-end encrypted, so {inviterName} will share a room passphrase with you separately. You&apos;ll need it to unlock the room after you join.
-        </p>
+           {t("One thing to have ready: the room is end-to-end encrypted, so")} {inviterName}  {t("will share a room passphrase with you separately. You'll need it to unlock the room after you join.")} </p>
 
         {actionError && <p className="invite-preview-error" role="alert">{actionError}</p>}
 
@@ -754,7 +753,7 @@ function InvitePreviewScreen({
             onClick={() => void onAccept(invite.id)}
             disabled={busy !== ""}
           >
-            {busy === "accept" ? "Joining..." : `Join ${inviterName}'s room`}
+            {busy === "accept" ? t("Joining...") : t("Join {value0}'s room").replace("{value0}", String(inviterName))}
           </button>
           <button
             type="button"
@@ -762,11 +761,11 @@ function InvitePreviewScreen({
             onClick={() => void onDecline(invite.id)}
             disabled={busy !== ""}
           >
-            {busy === "decline" ? "Declining..." : "Not me — decline"}
+            {busy === "decline" ? t("Declining...") : t("Not me — decline")}
           </button>
         </div>
         <p className="pa-foot invite-preview-foot">
-          Room: <em>{roomLabel}</em>
+           {t("Room:")} <em>{roomLabel}</em>
         </p>
       </div>
     </main>
@@ -774,6 +773,7 @@ function InvitePreviewScreen({
 }
 
 function InviteErrorScreen({ message }: { message: string }) {
+  const { t } = useLocale();
   return (
     <main id="app-main" tabIndex={-1} className="surface signin signin-b min-h-screen">
       <div className="atmosphere" aria-hidden="true">
@@ -782,13 +782,13 @@ function InviteErrorScreen({ message }: { message: string }) {
         <div className="grain" />
       </div>
       <div className="invite-preview-stage">
-        <p className="pa-eyebrow signin-eyebrow">Invite link</p>
-        <h1 className="invite-preview-title">This link doesn&apos;t work.</h1>
+        <p className="pa-eyebrow signin-eyebrow">{t("Invite link")}</p>
+        <h1 className="invite-preview-title">{t("This link doesn't work.")}</h1>
         <p className="invite-preview-sub">
-          {message || "It may have expired, been revoked, or already been claimed. Ask the person who sent it for a fresh link."}
+          {message || t("It may have expired, been revoked, or already been claimed. Ask the person who sent it for a fresh link.")}
         </p>
         <div className="invite-preview-actions">
-          <a className="btn-primary invite-preview-cta" href="/sexboard">Open the app</a>
+          <a className="btn-primary invite-preview-cta" href="/sexboard">{t("Open the app")}</a>
         </div>
       </div>
     </main>

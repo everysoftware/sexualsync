@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/lib/locale";
 /**
  * Self-contained "partner's top turn-ons" showcase. Fetches the Sex Quiz for a
  * workspace and renders the partner's pinned picks once the quiz is revealed.
@@ -18,6 +19,7 @@ export default function PartnerTurnOns({
   workspaceId: string;
   variant?: "card" | "strip";
 }) {
+  useLocale();
   const [picks, setPicks] = useState<string[]>([]);
   const [name, setName] = useState("");
 

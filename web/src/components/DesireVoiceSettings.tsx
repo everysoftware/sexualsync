@@ -92,7 +92,7 @@ export default function DesireVoiceSettings() {
           onChange={pickVoice}
           testId="desire-voice"
         />
-        {error && <p className="desire-settings-error" role="alert">{error}</p>}
+        {error && <p className="desire-settings-error" role="alert">{t(error)}</p>}
       </div>
     </section>
   );
@@ -118,8 +118,8 @@ function Segmented<T extends string>({
   const { t } = useLocale();
   return (
     <div className="desire-seg-row">
-      <span className="settings-row-title">{title}</span>
-      <span className="settings-row-sub">{sub}</span>
+      <span className="settings-row-title">{t(title)}</span>
+      <span className="settings-row-sub">{t(sub)}</span>
       <div className="desire-seg" role="radiogroup" aria-label={name} data-testid={testId}>
         {options.map((option) => (
           <button

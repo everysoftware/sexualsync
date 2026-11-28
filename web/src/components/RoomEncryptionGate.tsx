@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -107,6 +110,7 @@ function beginLaunchReauth() {
 }
 
 export default function RoomEncryptionGate({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
   const pathname = usePathname() || "/";
   const [state, setState] = useState<GateState>(() => initialGateState(pathname));
   const [passphrase, setPassphrase] = useState("");
@@ -378,7 +382,7 @@ export default function RoomEncryptionGate({ children }: { children: ReactNode }
       setPassphrase("");
       setState({ kind: "open" });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Couldn't unlock or recover this room.");
+      setError(caught instanceof Error ? caught.message : tr("Couldn't unlock or recover this room."));
     } finally {
       setBusy(false);
     }
@@ -390,7 +394,7 @@ export default function RoomEncryptionGate({ children }: { children: ReactNode }
 
   if (state.kind === "locked") {
     return (
-      <div className="lock-overlay lock-overlay-room" role="dialog" aria-modal="true" aria-label="Room locked">
+      <div className="lock-overlay lock-overlay-room" role="dialog" aria-modal="true" aria-label={t("Room locked")}>
         <div className="lock-overlay-atmosphere" aria-hidden="true">
           <div className="lock-overlay-bloom" />
           <div className="lock-overlay-grain" />
@@ -432,11 +436,10 @@ export default function RoomEncryptionGate({ children }: { children: ReactNode }
             </div>
           </div>
           <h1 className="lock-overlay-title">
-            <span className="word">Room</span> <span className="word">locked.</span>
+            <span className="word">{t("Room")}</span> <span className="word">{t("locked.")}</span>
           </h1>
           <p className="lock-overlay-sub">
-            Your account is verified. This passphrase decrypts the room on this device for {ROOM_E2EE_DEVICE_UNLOCK_DAYS} days.
-          </p>
+             {t("Your account is verified. This passphrase decrypts the room on this device for")} {ROOM_E2EE_DEVICE_UNLOCK_DAYS}  {t("days.")} </p>
           <input
             className="input lock-overlay-passphrase"
             type="password"
@@ -445,8 +448,8 @@ export default function RoomEncryptionGate({ children }: { children: ReactNode }
             onKeyDown={(event) => {
               if (event.key === "Enter") unlock();
             }}
-            placeholder="Room passphrase"
-            aria-label="Room passphrase"
+            placeholder={t("Room passphrase")}
+            aria-label={t("Room passphrase")}
             autoCapitalize="none"
             autoCorrect="off"
             autoComplete="off"
@@ -459,11 +462,11 @@ export default function RoomEncryptionGate({ children }: { children: ReactNode }
               <rect x="4" y="10" width="16" height="11" rx="2.5" stroke="currentColor" strokeWidth="2" />
               <circle cx="12" cy="15.5" r="1.6" fill="currentColor" />
             </svg>
-            <span>{busy ? "Unlocking…" : "Unlock room"}</span>
+            <span>{busy ? t("Unlocking…") : t("Unlock room")}</span>
           </button>
           {error && (
             <p className="lock-overlay-error" role="alert" aria-live="assertive">
-              {error}
+              {t(error)}
             </p>
           )}
           <p
@@ -476,8 +479,7 @@ export default function RoomEncryptionGate({ children }: { children: ReactNode }
               lineHeight: 1.5,
             }}
           >
-            Don&apos;t have the passphrase yet? Your partner will share it with you separately — you&apos;ll need it to open the room.
-          </p>
+             {t("Don't have the passphrase yet? Your partner will share it with you separately — you'll need it to open the room.")} </p>
           <button
             type="button"
             onClick={beginLaunchReauth}
@@ -497,11 +499,9 @@ export default function RoomEncryptionGate({ children }: { children: ReactNode }
               cursor: busy ? "wait" : "pointer",
             }}
           >
-            Sign out
-          </button>
+             {t("Sign out")} </button>
           <p className="lock-room-meter" aria-hidden="true">
-            <span className="dot" /> End-to-end encrypted
-          </p>
+            <span className="dot" />  {t("End-to-end encrypted")} </p>
         </section>
       </div>
     );

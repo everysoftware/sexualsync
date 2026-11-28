@@ -1,3 +1,6 @@
+"use client";
+import { useLocale } from "@/lib/locale";
+
 import Link from "next/link";
 import BrandWordmark from "@/components/BrandWordmark";
 import "../signin-preview.css";
@@ -34,6 +37,7 @@ const MOCKUPS: Mockup[] = [
 ];
 
 export default function SignInPreviewIndex() {
+  const { t } = useLocale();
   return (
     <main className="surface signin min-h-screen">
       <div className="atmosphere" aria-hidden="true">
@@ -48,16 +52,16 @@ export default function SignInPreviewIndex() {
 
       <section className="preview-index-stage">
         <div className="preview-index-lede">
-          <h1>Sign-in mockups</h1>
-          <p>Three directions for redoing the sign-in. Open any one to see it full-screen.</p>
+          <h1>{t("Sign-in mockups")}</h1>
+          <p>{t("Three directions for redoing the sign-in. Open any one to see it full-screen.")}</p>
         </div>
 
         <ul className="preview-index-list">
           {MOCKUPS.map((m) => (
             <li key={m.slug}>
               <a className="preview-index-card pressable" href={`/v1-preview/${m.slug}`}>
-                <kbd>Mockup {m.letter}</kbd>
-                <h2>{m.title}</h2>
+                <kbd>{t("Mockup")} {m.letter}</kbd>
+                <h2>{t(m.title)}</h2>
                 <p>{m.pitch}</p>
               </a>
             </li>
@@ -65,8 +69,7 @@ export default function SignInPreviewIndex() {
         </ul>
 
         <Link className="preview-index-back" href="/">
-          ← Back to live sign-in
-        </Link>
+           {t("← Back to live sign-in")} </Link>
       </section>
     </main>
   );

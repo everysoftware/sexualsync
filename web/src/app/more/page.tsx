@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/locale";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -27,6 +29,7 @@ type LoadState =
   | { kind: "ready"; auth: AuthInfo; profile: ProfileResponse; workspace: Workspace };
 
 export default function MorePage() {
+  const { t } = useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState("");
@@ -110,7 +113,7 @@ export default function MorePage() {
       <ScreenHeader
         back={{ href: "/space?settings=1", label: "Settings" }}
         showBrand={false}
-        title="Account and data"
+        title={t("Account and data")}
         subtitle={state.kind === "ready" ? state.auth.email : undefined}
       />
       <Body
@@ -146,31 +149,32 @@ function Body({
   onDelete: () => Promise<void>;
   onReload: () => Promise<void>;
 }) {
+  const { t } = useLocale();
   if (state.kind === "loading") return <SkeletonList count={3} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to manage your account."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={t("Session expired")}
+        body={t("Sign in again to manage your account.")}
+        action={<Link href="/" className="btn-ghost">{t("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
     return (
       <ErrorState
-        title="Couldn't load Account"
-        body={state.message}
-        action={<button type="button" className="btn-ghost" onClick={() => { void onReload(); }}>Try again</button>}
+        title={t("Couldn't load Account")}
+        body={t(state.message)}
+        action={<button type="button" className="btn-ghost" onClick={() => { void onReload(); }}>{t("Try again")}</button>}
       />
     );
   }
   if (state.kind === "no-workspace") {
     return (
       <ErrorState
-        title="No partner space yet"
-        body="You're signed in, but no shared room is attached yet."
-        action={<a className="btn-ghost" href="/api/auth/logout" onClick={prepareSignOut}>Sign out</a>}
+        title={t("No partner space yet")}
+        body={t("You're signed in, but no shared room is attached yet.")}
+        action={<a className="btn-ghost" href="/api/auth/logout" onClick={prepareSignOut}>{t("Sign out")}</a>}
       />
     );
   }
@@ -181,12 +185,11 @@ function Body({
   return (
     <div className="settings-stage">
       <section className="settings-section">
-        <p className="eyebrow">Data</p>
+        <p className="eyebrow">{t("Data")}</p>
         <div className="settings-card">
           <button type="button" className="settings-link pressable" onClick={onDownload} disabled={Boolean(busy)}>
             <span>
-              Download my data
-              <span className="settings-link-sub">JSON export of this shared room and private notes</span>
+               {t("Download my data")} <span className="settings-link-sub">{t("JSON export of this shared room and private notes")}</span>
             </span>
             <span className="settings-link-chev">{busy === "download" ? "..." : "→"}</span>
           </button>
@@ -194,12 +197,11 @@ function Body({
       </section>
 
       <section className="settings-section">
-        <p className="eyebrow">Session</p>
+        <p className="eyebrow">{t("Session")}</p>
         <div className="settings-card">
           <a className="settings-link pressable" href="/api/auth/logout" onClick={prepareSignOut}>
             <span>
-              Sign out of this device
-              <span className="settings-link-sub">Clears the Google session here</span>
+               {t("Sign out of this device")} <span className="settings-link-sub">{t("Clears the Google session here")}</span>
             </span>
             <span className="settings-link-chev">→</span>
           </a>
@@ -207,18 +209,17 @@ function Body({
       </section>
 
       <section className="settings-section">
-        <p className="eyebrow">Step away or close the room</p>
+        <p className="eyebrow">{t("Step away or close the room")}</p>
         <div className="settings-card settings-card-danger">
-          <p className="settings-danger-title">Begin closing this room</p>
+          <p className="settings-danger-title">{t("Begin closing this room")}</p>
           <p className="settings-danger-body">
-            Both partners are notified. You have <strong>7 days</strong> to undo before anything is removed.
-          </p>
+             {t("Both partners are notified. You have")} <strong>{t("7 days")}</strong>  {t("to undo before anything is removed.")} </p>
           <input
             className="input"
             value={confirmation}
             onChange={(event) => onConfirmation(event.target.value)}
-            placeholder={`Type ${expected}`}
-            aria-label="Type the room name to confirm closing"
+            placeholder={t("Type {value0}").replace("{value0}", String(expected))}
+            aria-label={t("Type the room name to confirm closing")}
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -229,12 +230,12 @@ function Body({
             onClick={onDelete}
             disabled={!canDelete || Boolean(busy)}
           >
-            {busy === "delete" ? "Scheduling..." : "Begin closing"}
+            {busy === "delete" ? t("Scheduling...") : t("Begin closing")}
           </button>
         </div>
       </section>
 
-      {message && <p className="text-sm leading-relaxed text-ink-2">{message}</p>}
+      {message && <p className="text-sm leading-relaxed text-ink-2">{t(message)}</p>}
     </div>
   );
 }

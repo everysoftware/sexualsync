@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/locale";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
@@ -9,6 +11,7 @@ import { getProfileCached } from "@/lib/profile-cache";
 import { loadPrivateNotes, savePrivateNotes, type PrivateNote } from "@/lib/private-notes";
 
 export default function NotesPage() {
+  const { t } = useLocale();
   const [notes, setNotes] = useState<PrivateNote[]>([]);
   const [draft, setDraft] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
@@ -72,8 +75,8 @@ export default function NotesPage() {
       <ScreenHeader
         back={{ href: "/space", label: "Us" }}
         showBrand={false}
-        title="Private notes"
-        subtitle="Keep it just for you."
+        title={t("Private notes")}
+        subtitle={t("Keep it just for you.")}
       />
 
       <div className="space-y-4 px-5 pb-10">
@@ -82,19 +85,18 @@ export default function NotesPage() {
             className="input min-h-[112px] resize-none"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Write the thing you want to remember."
-            aria-label="Private note"
+            placeholder={t("Write the thing you want to remember.")}
+            aria-label={t("Private note")}
             autoCapitalize="none"
             autoCorrect="on"
             spellCheck
             inputMode="text"
           />
           <button type="button" className="btn-primary mt-3 w-full" disabled={!draft.trim()} onClick={addNote}>
-            Save note
-          </button>
+             {t("Save note")} </button>
         </section>
 
-        {status && <p className="text-sm text-ink-2">{status}</p>}
+        {status && <p className="text-sm text-ink-2">{t(status)}</p>}
 
         <section className="space-y-2">
           {notes.map((note) => (
@@ -111,8 +113,7 @@ export default function NotesPage() {
         </section>
 
         <p className="text-center text-xs text-ink-3">
-          Stored only on this device, never synced. Signing out of this device deletes them, so download your data first (Account and data) if you want to keep them.
-        </p>
+           {t("Stored only on this device, never synced. Signing out of this device deletes them, so download your data first (Account and data) if you want to keep them.")} </p>
       </div>
     </AppShell>
   );
@@ -133,6 +134,7 @@ function PrivateNoteCard({
   onDelete: (id: string) => void;
   onShare: (note: PrivateNote) => void;
 }) {
+  const { t } = useLocale();
   const noteInputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -156,37 +158,35 @@ function PrivateNoteCard({
         value={note.text}
         onChange={(event) => onChange(note.id, event.target.value)}
         rows={1}
-        aria-label="Edit private note"
+        aria-label={t("Edit private note")}
         autoCapitalize="none"
         autoCorrect="on"
         spellCheck
         inputMode="text"
       />
       <p className="mt-3 text-caption text-ink-3">
-        Private · {new Date(note.createdAt).toLocaleDateString()}
+         {t("Private ·")} {new Date(note.createdAt).toLocaleDateString(t("en-US"))}
       </p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Link
           href={`/ask?note=${encodeURIComponent(note.text)}`}
           className="btn-ghost min-w-0 px-2 text-center text-xs leading-tight"
         >
-          Turn into Ask
-        </Link>
+           {t("Turn into Ask")} </Link>
         <button
           type="button"
           className="btn-ghost min-w-0 px-2 text-center text-xs leading-tight"
           disabled={!workspaceId || busyId === note.id}
           onClick={() => onShare(note)}
         >
-          {busyId === note.id ? "Sharing..." : "Share Kink"}
+          {busyId === note.id ? t("Sharing...") : t("Share Kink")}
         </button>
         <button
           type="button"
           className="btn-ghost min-w-0 px-2 text-center text-xs leading-tight"
           onClick={() => onDelete(note.id)}
         >
-          Delete
-        </button>
+           {t("Delete")} </button>
       </div>
     </article>
   );

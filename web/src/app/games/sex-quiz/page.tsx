@@ -1,5 +1,9 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
+
 /**
  * Sex Quiz — a double-blind desire profile. Each partner privately rates the
  * deck (Pass / Curious / Into it, plus Give / Receive / Both where it applies)
@@ -54,6 +58,7 @@ type LoadState =
   | { kind: "ready"; auth: AuthInfo; workspace: Workspace; quiz: SexQuizResponse };
 
 export default function SexQuizPage() {
+  useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   useEffect(() => {
@@ -75,7 +80,7 @@ export default function SexQuizPage() {
           setState({ kind: "unauthorized" });
           return;
         }
-        setState({ kind: "error", message: error instanceof Error ? error.message : "Couldn't load the Sex Quiz." });
+        setState({ kind: "error", message: error instanceof Error ? error.message : tr("Couldn't load the Sex Quiz.") });
       }
     })();
     return () => { cancelled = true; };
@@ -99,8 +104,8 @@ export default function SexQuizPage() {
     <AppShell>
       <ScreenHeader
         variant="bar"
-        back={{ href: "/games", label: "Play" }}
-        title="Sex Quiz"
+        back={{ href: "/games", label: tr("Play") }}
+        title={tr("Sex Quiz")}
       />
       <Body state={state} setState={setState} />
     </AppShell>
@@ -108,17 +113,18 @@ export default function SexQuizPage() {
 }
 
 function Body({ state, setState }: { state: LoadState; setState: (s: LoadState) => void }) {
+  useLocale();
   // Rating only the cards added since this person last submitted.
   const [topUp, setTopUp] = useState(false);
   // Going back through every answer (pre-filled) to change any of them.
   const [editing, setEditing] = useState(false);
   if (state.kind === "loading") return <SkeletonList count={4} />;
   if (state.kind === "unauthorized") {
-    return <ErrorState title="Session expired" body="Sign in again to take the Sex Quiz." action={<Link href="/" className="btn-ghost">Back to sign-in</Link>} />;
+    return <ErrorState title={tr("Session expired")} body={tr("Sign in again to take the Sex Quiz.")} action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>} />;
   }
-  if (state.kind === "error") return <ErrorState title="Couldn't load the Sex Quiz" body={state.message} />;
+  if (state.kind === "error") return <ErrorState title={tr("Couldn't load the Sex Quiz")} body={state.message} />;
   if (state.kind === "no-workspace") {
-    return <ErrorState title="No partner space yet" body="The Sex Quiz needs a paired room." action={<Link href="/space" className="btn-ghost">Open Us</Link>} />;
+    return <ErrorState title={tr("No partner space yet")} body={tr("The Sex Quiz needs a paired room.")} action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>} />;
   }
 
   const { workspace, quiz } = state;
@@ -178,6 +184,7 @@ function QuizRunner({
   baseline?: { ratings: Record<string, SexQuizRating>; topPicks: string[] };
   onCancel?: () => void;
 }) {
+  useLocale();
   const baselineRatings = baseline?.ratings;
   const deck = useMemo(() => (baselineRatings ? unratedQuizCards(baselineRatings) : QUIZ_DECK), [baselineRatings]);
   const draftKey = baseline ? "sex-quiz-new-cards" : "sex-quiz";
@@ -334,7 +341,7 @@ function QuizRunner({
       clearRunnerDraft(draftKey, workspace.id);
       onSubmitted(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't submit. Try again.");
+      setError(e instanceof Error ? e.message : tr("Couldn't submit. Try again."));
       setSubmitting(false);
     }
   }
@@ -343,17 +350,14 @@ function QuizRunner({
 
     return (
       <div className="rg-pane">
-        <p className="eyebrow">New cards</p>
+        <p className="eyebrow">{tr("New cards")}</p>
         <p className="rg-lead">
-          <strong>{deck.length}</strong> new {deck.length === 1 ? "card" : "cards"} since you last played. Rate just these; your other answers and top turn-ons stay as they are.
-        </p>
-        <p className="rg-hint">
-          🔒 Same rules: your passes stay private, and only what you both want shows up as a match.
-        </p>
+          {tr("{count} new cards since you last played. Rate just these; your other answers and top turn-ons stay as they are.", { count: deck.length })} </p>
+        <p className="rg-hint"> {tr("🔒 Same rules: your passes stay private, and only what you both want shows up as a match.")} </p>
         <button type="button" className="rg-btn pressable" onClick={savedDraftCount > 0 ? resumeDraft : startFresh}>
-          {savedDraftCount > 0 ? `Resume — ${savedDraftCount} rated` : "Rate the new cards"}
+          {savedDraftCount > 0 ? tr("Resume — {count} rated", { count: savedDraftCount }) : tr("Rate the new cards")}
         </button>
-        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Not now</button>}
+        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>{tr("Not now")}</button>}
       </div>
     );
   }
@@ -361,33 +365,22 @@ function QuizRunner({
   if (phase === "intro") {
     return (
       <div className="rg-pane">
-        <p className="eyebrow">Build your desire map</p>
+        <p className="eyebrow">{tr("Build your desire map")}</p>
         <p className="rg-lead">
-          {deck.length} cards, softest first — the full map of what turns you on. Mark each <strong>Pass</strong>, <strong>Curious</strong>, or <strong>Into it</strong>, and call who gives or receives where it fits.
-        </p>
-        <p className="rg-lead">
-          Then pick your <strong>top 5 most-wanted</strong> — the highlights your partner sees first.
-        </p>
-        <p className="rg-hint">
-          🔒 It&apos;s double-blind: nothing you pick shows to {workspace.members?.length ? "your partner" : "them"} until you&apos;ve <em>both</em> finished. Passes stay private.
-        </p>
-        <p className="rg-hint">
-          No wrong answers — nothing&apos;s too much or too tame. Let the slut out; your passes never show, so be greedy.
-        </p>
+          {deck.length} {tr("cards, softest first — the full map of what turns you on. Mark each")} <strong>{tr("Pass")}</strong>, <strong>{tr("Curious")}</strong>{tr(", or")} <strong>{tr("Into it")}</strong>{tr(", and call who gives or receives where it fits.")} </p>
+        <p className="rg-lead"> {tr("Then pick your")} <strong>{tr("top 5 most-wanted")}</strong> {tr("— the highlights your partner sees first.")} </p>
+        <p className="rg-hint"> {tr("🔒 Your answers stay hidden until you both finish. Passes stay private.")} </p>
+        <p className="rg-hint"> {tr("No wrong answers — nothing's too much or too tame. Let the slut out; your passes never show, so be greedy.")} </p>
         <DesireStyles />
         {savedDraftCount > 0 ? (
           <>
-            <button type="button" className="rg-btn pressable" onClick={resumeDraft}>
-              Resume — {savedDraftCount} rated
-            </button>
-            <button type="button" className="btn-ghost" onClick={startFresh}>Start over</button>
+            <button type="button" className="rg-btn pressable" onClick={resumeDraft}> {tr("Resume —")} {savedDraftCount} {tr("rated")} </button>
+            <button type="button" className="btn-ghost" onClick={startFresh}>{tr("Start over")}</button>
           </>
         ) : (
-          <button type="button" className="rg-btn pressable" onClick={startFresh}>
-            Start
-          </button>
+          <button type="button" className="rg-btn pressable" onClick={startFresh}> {tr("Start")} </button>
         )}
-        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Not now</button>}
+        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>{tr("Not now")}</button>}
       </div>
     );
   }
@@ -395,14 +388,10 @@ function QuizRunner({
   if (phase === "picks") {
     return (
       <div className="rg-pane is-tight">
-        <p className="eyebrow">Your top turn-ons</p>
-        <p className="rg-lead">
-          Tap your <strong>5 most-wanted</strong> in order — first tap is your #1. These are the highlights your partner sees first.
-        </p>
+        <p className="eyebrow">{tr("Your top turn-ons")}</p>
+        <p className="rg-lead"> {tr("Tap your")} <strong>{tr("5 most-wanted")}</strong> {tr("in order — first tap is your #1. These are the highlights your partner sees first.")} </p>
         {intoCards.length === 0 ? (
-          <p className="rg-hint">
-            You didn&apos;t mark anything &quot;Into it&quot; — that&apos;s okay. You can still reveal and compare.
-          </p>
+          <p className="rg-hint"> {tr("You didn't mark anything \"Into it\" — that's okay. You can still reveal and compare.")} </p>
         ) : (
           <div className="rg-chips">
             {intoCards.map((c) => {
@@ -422,12 +411,12 @@ function QuizRunner({
             })}
           </div>
         )}
-        <div className="rg-count">{topPicks.length} / 5 pinned</div>
+        <div className="rg-count">{topPicks.length} {tr("/ 5 pinned")}</div>
         {error && <p className="rg-error">{error}</p>}
         <div className="rg-actions">
-          <button type="button" className="btn-ghost" onClick={() => setPhase("cards")} disabled={submitting}>Back</button>
+          <button type="button" className="btn-ghost" onClick={() => setPhase("cards")} disabled={submitting}>{tr("Back")}</button>
           <button type="button" className="rg-btn is-grow pressable" disabled={submitting} onClick={submit}>
-            {submitting ? "Revealing…" : "Reveal to your partner"}
+            {submitting ? tr("Revealing…") : tr("Reveal to your partner")}
           </button>
         </div>
       </div>
@@ -436,9 +425,9 @@ function QuizRunner({
 
   // phase === "cards"
   const pct = Math.round(((index + 1) / deck.length) * 100);
-  const swipeHint = drag.x > 50 ? { label: "Into it", color: "var(--accent)" }
-    : drag.x < -50 ? { label: "Pass", color: "var(--cream-muted)" }
-    : drag.y < -45 ? { label: "Curious", color: "var(--cream)" }
+  const swipeHint = drag.x > 50 ? { label: tr("Into it"), color: "var(--accent)" }
+    : drag.x < -50 ? { label: tr("Pass"), color: "var(--cream-muted)" }
+    : drag.y < -45 ? { label: tr("Curious"), color: "var(--cream)" }
     : null;
   const swipeOpacity = Math.min(1, Math.max(Math.abs(drag.x) / 90, drag.y < 0 ? -drag.y / 80 : 0));
   const savedInterest = ratings[card.id]?.interest;
@@ -446,13 +435,13 @@ function QuizRunner({
   return (
     <div className="rg-runner">
       <div className="rg-progress">
-        <button type="button" className="rg-step" onClick={back} aria-label="Previous card" disabled={index === 0}>‹</button>
+        <button type="button" className="rg-step" onClick={back} aria-label={tr("Previous card")} disabled={index === 0}>‹</button>
         <div className="rg-track">
           {/* scaleX, not width — a width transition re-runs layout every frame. */}
           <div className="rg-track-fill" style={{ transform: `scaleX(${pct / 100})` }} />
         </div>
         <div className="rg-count">{index + 1} / {deck.length}</div>
-        <button type="button" className="rg-step" onClick={next} aria-label="Next card" disabled={nextDisabled}>›</button>
+        <button type="button" className="rg-step" onClick={next} aria-label={tr("Next card")} disabled={nextDisabled}>›</button>
       </div>
 
       <div className="rg-stage">
@@ -470,20 +459,20 @@ function QuizRunner({
             </div>
           )}
           <div className="rg-card-kicker">
-            {categoryTitle(card.category)}{card.edge ? " · Talk first" : ""}
+            {categoryTitle(card.category)}{card.edge ? tr(" · Talk first") : ""}
           </div>
           <div className="rg-card-emoji">{card.emoji}</div>
           <div className="rg-card-title">{card.label}</div>
           <div className="rg-card-desc">{card.desc}</div>
           {card.role && (
             <>
-              <div className="rg-card-label">I want to</div>
+              <div className="rg-card-label">{tr("I want to")}</div>
               <div className="rg-roles">
                 {(["give", "receive", "both"] as QuizRole[]).map((r) => {
                   const on = role === r;
                   return (
                     <button key={r} type="button" className="rg-chip is-small rg-role" onClick={() => setRole(on ? "" : r)} aria-pressed={on}>
-                      {r}
+                      {tr(r)}
                     </button>
                   );
                 })}
@@ -493,13 +482,11 @@ function QuizRunner({
         </div>
       </div>
 
-      <p className="rg-tip">
-        Swipe ← pass · ↑ curious · into → — or tap
-      </p>
+      <p className="rg-tip"> {tr("Swipe ← pass · ↑ curious · into → — or tap")} </p>
       <div className="rg-answers">
-        <button type="button" className={`rg-answer is-pass pressable${savedInterest && savedInterest !== "pass" ? " is-dim" : ""}`} aria-pressed={savedInterest === "pass"} onClick={() => rate("pass")}>Pass</button>
-        <button type="button" className={`rg-answer pressable${savedInterest && savedInterest !== "curious" ? " is-dim" : ""}`} aria-pressed={savedInterest === "curious"} onClick={() => rate("curious")}>Curious</button>
-        <button type="button" className={`rg-answer is-into pressable${savedInterest && savedInterest !== "into" ? " is-dim" : ""}`} aria-pressed={savedInterest === "into"} onClick={() => rate("into")}>Into it</button>
+        <button type="button" className={`rg-answer is-pass pressable${savedInterest && savedInterest !== "pass" ? " is-dim" : ""}`} aria-pressed={savedInterest === "pass"} onClick={() => rate("pass")}>{tr("Pass")}</button>
+        <button type="button" className={`rg-answer pressable${savedInterest && savedInterest !== "curious" ? " is-dim" : ""}`} aria-pressed={savedInterest === "curious"} onClick={() => rate("curious")}>{tr("Curious")}</button>
+        <button type="button" className={`rg-answer is-into pressable${savedInterest && savedInterest !== "into" ? " is-dim" : ""}`} aria-pressed={savedInterest === "into"} onClick={() => rate("into")}>{tr("Into it")}</button>
       </div>
     </div>
   );
@@ -511,6 +498,7 @@ function QuizRunner({
 // both partners lock in again, so nobody can edit one card and watch what
 // changes. Your saved answers carry over; keeping them is one tap.
 function NewRound({ workspace, quiz, onUpdate }: { workspace: Workspace; quiz: SexQuizResponse; onUpdate: (next: SexQuizResponse) => void }) {
+  useLocale();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -519,7 +507,7 @@ function NewRound({ workspace, quiz, onUpdate }: { workspace: Workspace; quiz: S
     setBusy(true);
     setError("");
     try { onUpdate(await confirmSexQuiz(workspace.id)); }
-    catch (e) { setError(e instanceof Error ? e.message : "Couldn't lock in. Try again."); }
+    catch (e) { setError(e instanceof Error ? e.message : tr("Couldn't lock in. Try again.")); }
     finally { setBusy(false); }
   }
   function change() {
@@ -535,29 +523,25 @@ function NewRound({ workspace, quiz, onUpdate }: { workspace: Workspace; quiz: S
   const reanswer = Boolean(quiz.reanswerRequired);
   return (
     <div className="rg-pane is-centered" data-testid="quiz-new-round">
-      <p className="rg-done-title">A new round is open</p>
+      <p className="rg-done-title">{tr("A new round is open")}</p>
       {changed !== null && changed > 0 && (
         <p className="rg-done-body" data-testid="quiz-partner-changed">
-          {`${quiz.partnerName || "Your partner"} changed ${changed} ${changed === 1 ? "answer" : "answers"} since last time.`}
+          {tr("{partner} changed {count} answers since last time.", { partner: quiz.partnerName || tr("Your partner"), count: changed })}
         </p>
       )}
       {reanswer ? (
-        <p className="rg-done-body">
-          Look over yours before you lock in, so you know exactly what the next reveal will show.
-        </p>
+        <p className="rg-done-body"> {tr("Look over yours before you lock in, so you know exactly what the next reveal will show.")} </p>
       ) : (
-        <p className="rg-done-body">
-          Your answers from last time are saved. Keep them as they are, or change anything first. The next reveal opens once you&apos;re both in.
-        </p>
+        <p className="rg-done-body"> {tr("Your answers from last time are saved. Keep them as they are, or change anything first. The next reveal opens once you're both in.")} </p>
       )}
       {reanswer ? (
-        <button type="button" className="rg-btn pressable" disabled={busy} onClick={change}>Look over my answers</button>
+        <button type="button" className="rg-btn pressable" disabled={busy} onClick={change}>{tr("Look over my answers")}</button>
       ) : (
         <>
           <button type="button" className="rg-btn pressable" disabled={busy} onClick={keep}>
-            {busy ? "Locking in…" : "Keep my answers"}
+            {busy ? tr("Locking in…") : tr("Keep my answers")}
           </button>
-          <button type="button" className="btn-ghost" disabled={busy} onClick={change}>Change my answers</button>
+          <button type="button" className="btn-ghost" disabled={busy} onClick={change}>{tr("Change my answers")}</button>
         </>
       )}
       {error && <p className="rg-error" role="alert">{error}</p>}
@@ -569,29 +553,29 @@ function revealOpensLabel(iso?: string): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return date.toLocaleString(getActiveLocale(), { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
 // ---------- Waiting for partner ----------
 
 // Shown once someone has submitted but the deck has grown since.
 function NewCardsPrompt({ quiz, onRateNew }: { quiz: SexQuizResponse; onRateNew: () => void }) {
+  useLocale();
   const count = useMemo(() => unratedQuizCards(quiz.myRatings).length, [quiz.myRatings]);
   if (count === 0) return null;
   return (
     <div className="quiz-new-cards rg-panel is-row">
       <div className="rg-panel-main">
-        <p className="rg-panel-title">{count} new {count === 1 ? "card" : "cards"} to rate</p>
-        <p className="rg-panel-body">The deck grew since you played. Your other answers stay.</p>
+        <p className="rg-panel-title">{tr("New cards to rate: {count}", { count })}</p>
+        <p className="rg-panel-body">{tr("The deck grew since you played. Your other answers stay.")}</p>
       </div>
-      <button type="button" className="rg-btn is-compact pressable" onClick={onRateNew}>
-        Rate them
-      </button>
+      <button type="button" className="rg-btn is-compact pressable" onClick={onRateNew}> {tr("Rate them")} </button>
     </div>
   );
 }
 
 function Waiting({ workspace, quiz, onUpdate, onRateNew, onChangeAnswers }: { workspace: Workspace; quiz: SexQuizResponse; onUpdate: (next: SexQuizResponse) => void; onRateNew: () => void; onChangeAnswers: () => void }) {
+  useLocale();
   const [showMine, setShowMine] = useState(false);
   const hasPicks = (quiz.myTopPicks?.length || 0) > 0;
   // Open the pinner by default when nothing's pinned yet — this is the step
@@ -600,29 +584,25 @@ function Waiting({ workspace, quiz, onUpdate, onRateNew, onChangeAnswers }: { wo
   return (
     <div className="rg-pane is-centered">
       <div className="rg-done-emoji">🔒</div>
-      <p className="rg-done-title">Your answers are locked in</p>
+      <p className="rg-done-title">{tr("Your answers are locked in")}</p>
       <NewCardsPrompt quiz={quiz} onRateNew={onRateNew} />
       {quiz.revealOpensAt ? (
-        <p className="rg-done-body" data-testid="quiz-reveal-opens">
-          You&apos;re both in. A new reveal opens a day after the last one, so this one opens {revealOpensLabel(quiz.revealOpensAt)}.
+        <p className="rg-done-body" data-testid="quiz-reveal-opens"> {tr("You're both in. A new reveal opens a day after the last one, so this one opens {time}.", { time: revealOpensLabel(quiz.revealOpensAt) })}
         </p>
       ) : (
         <p className="rg-done-body">
-          {quiz.partnerName || "Your partner"}&apos;s answers stay hidden until they finish too — but you can always look back at your own.
-        </p>
+          {tr("{partner}'s answers stay hidden until they finish too — but you can always look back at your own.", { partner: quiz.partnerName || tr("Your partner") })} </p>
       )}
       <button type="button" className="btn-ghost" onClick={() => setEditPicks((v) => !v)} aria-expanded={editPicks}>
-        {hasPicks ? (editPicks ? "Done editing turn-ons" : "Edit my top turn-ons") : (editPicks ? "Hide" : "Pick my top turn-ons")}
+        {hasPicks ? (editPicks ? tr("Done editing turn-ons") : tr("Edit my top turn-ons")) : (editPicks ? tr("Hide") : tr("Pick my top turn-ons"))}
       </button>
       {editPicks && <TopPicksEditor workspace={workspace} quiz={quiz} onUpdate={onUpdate} />}
       <button type="button" className="btn-ghost" onClick={() => setShowMine((v) => !v)} aria-expanded={showMine}>
-        {showMine ? "Hide my answers" : "View my answers"}
+        {showMine ? tr("Hide my answers") : tr("View my answers")}
       </button>
       {showMine && <MyAnswers quiz={quiz} />}
       <EdgePassToLimits workspace={workspace} quiz={quiz} />
-      <button type="button" className="btn-ghost mt-2" onClick={onChangeAnswers} data-testid="quiz-change-answers">
-        Change my answers
-      </button>
+      <button type="button" className="btn-ghost mt-2" onClick={onChangeAnswers} data-testid="quiz-change-answers"> {tr("Change my answers")} </button>
     </div>
   );
 }
@@ -631,6 +611,7 @@ function Waiting({ workspace, quiz, onUpdate, onRateNew, onChangeAnswers }: { wo
 // the fix for "I never got to pick my top 5." Saves only this actor's picks via
 // set_top_picks; ratings, status, and the reveal are untouched.
 function TopPicksEditor({ workspace, quiz, onUpdate }: { workspace: Workspace; quiz: SexQuizResponse; onUpdate: (next: SexQuizResponse) => void }) {
+  useLocale();
   const intoCards = useMemo(
     () => Object.entries(quiz.myRatings)
       .filter(([, r]) => r.interest === "into")
@@ -659,17 +640,13 @@ function TopPicksEditor({ workspace, quiz, onUpdate }: { workspace: Workspace; q
 
   if (intoCards.length === 0) {
     return (
-      <p className="rg-hint max-w-[34ch]">
-        You didn&apos;t mark anything &quot;Into it&quot; yet — redo the quiz to add some, then pin your favorites here.
-      </p>
+      <p className="rg-hint max-w-[34ch]"> {tr("You didn't mark anything \"Into it\" yet — redo the quiz to add some, then pin your favorites here.")} </p>
     );
   }
   return (
     <div className="rg-panel">
-      <p className="eyebrow">Your top turn-ons</p>
-      <p className="rg-hint">
-        Tap up to 5 in order — first tap is your #1. The highlights {quiz.partnerName || "your partner"} sees first.
-      </p>
+      <p className="eyebrow">{tr("Your top turn-ons")}</p>
+      <p className="rg-hint"> {tr("Tap up to 5 in order — first tap is your #1. The highlights {partner} sees first.", { partner: quiz.partnerName || tr("your partner") })} </p>
       <div className="rg-chips">
         {intoCards.map((c) => {
           const rank = picks.indexOf(c.id);
@@ -682,9 +659,9 @@ function TopPicksEditor({ workspace, quiz, onUpdate }: { workspace: Workspace; q
         })}
       </div>
       <div className="rg-panel-foot">
-        <span className="rg-count">{picks.length} / 5 pinned</span>
+        <span className="rg-count">{picks.length} {tr("/ 5 pinned")}</span>
         <button type="button" className="rg-btn is-compact pressable" disabled={saving || !dirty} onClick={save}>
-          {saving ? "Saving…" : saved && !dirty ? "Saved ✓" : "Save"}
+          {saving ? tr("Saving…") : saved && !dirty ? tr("Saved ✓") : tr("Save")}
         </button>
       </div>
     </div>
@@ -695,24 +672,25 @@ function TopPicksEditor({ workspace, quiz, onUpdate }: { workspace: Workspace; q
 // every card. Available while waiting (and in the reveal) so you never have to
 // retake just to remember what you said.
 function MyAnswers({ quiz }: { quiz: SexQuizResponse }) {
+  useLocale();
   const rows = fullAnswerRows(quiz.myRatings);
   if (rows.length === 0) {
     return (
-      <p className="rg-hint">You didn&apos;t rate any cards.</p>
+      <p className="rg-hint">{tr("You didn't rate any cards.")}</p>
     );
   }
   return (
     <div className="rg-stack">
-      <TopTurnOns name="Your" cardIds={quiz.myTopPicks} ranked />
+      <TopTurnOns name={tr("Your")} cardIds={quiz.myTopPicks} ranked />
       <section>
-        <p className="eyebrow">Your answers</p>
+        <p className="eyebrow">{tr("Your answers")}</p>
         <div className="rg-list">
           {rows.map(({ card, rating }) => (
             <div key={card.id} className="rg-list-row">
               <span className="rg-list-emoji">{card.emoji}</span>
               <span className="rg-list-label">{card.label}</span>
               <span className="rg-list-meta" style={{ color: interestColor(rating.interest) }}>
-                {interestLabel(rating.interest)}{rating.role ? ` · ${rating.role}` : ""}
+                {interestLabel(rating.interest)}{rating.role ? ` · ${tr(rating.role)}` : ""}
               </span>
             </div>
           ))}
@@ -725,57 +703,62 @@ function MyAnswers({ quiz }: { quiz: SexQuizResponse }) {
 // ---------- Reveal ----------
 
 function Reveal({ workspace, quiz, onUpdate, onRateNew, onChangeAnswers }: { workspace: Workspace; quiz: SexQuizResponse; onUpdate: (next: SexQuizResponse) => void; onRateNew: () => void; onChangeAnswers: () => void }) {
+  const { locale } = useLocale();
   // The reveal opens at the top, not wherever the last screen was scrolled to.
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, []);
   const fits = quiz.matches.filter((m) => m.complementary).length;
   const overlapByCategory = useMemo(
-    () => quizOverlapByCategory(quiz.matches, quiz.curiousTogether),
-    [quiz.matches, quiz.curiousTogether],
+    () => {
+      // Deck display getters depend on the selected locale.
+      void locale;
+      return quizOverlapByCategory(quiz.matches, quiz.curiousTogether);
+    },
+    [quiz.matches, quiz.curiousTogether, locale],
   );
   const maxOverlap = overlapByCategory.reduce((max, c) => Math.max(max, c.matches + c.curious), 0);
-  const partnerName = quiz.partnerName || "your partner";
+  const partnerName = quiz.partnerName || tr("your partner");
   const [editPicks, setEditPicks] = useState(false);
 
   return (
     <div className="rg-reveal">
       <NewCardsPrompt quiz={quiz} onRateNew={onRateNew} />
       <div>
-        <p className="rg-reveal-title">{quiz.matches.length ? "What you both want" : "Your reveal is open"}</p>
+        <p className="rg-reveal-title">{quiz.matches.length ? tr("What you both want") : tr("Your reveal is open")}</p>
         <p className="rg-reveal-body">
           {quiz.matches.length
-            ? <>You both lit up on <strong>{quiz.matches.length}</strong> of the same desires{fits > 0 ? <> and <strong>{fits}</strong> are a perfect give/receive fit.</> : "."}</>
-            : <>No shared &ldquo;into it&rdquo; this round. Anything you&apos;re both curious about is below.</>}
+            ? <>{tr("You both want {count} of the same desires.", { count: quiz.matches.length })}{fits > 0 ? <> {tr("{count} are a perfect give/receive fit.", { count: fits })}</> : null}</>
+            : <>{tr("No shared “into it“ this round. Anything you're both curious about is below.")}</>}
         </p>
       </div>
 
       {overlapByCategory.length > 1 && (
         <details className="sync-breakdown">
-          <summary>Where you overlap most</summary>
+          <summary>{tr("Where you overlap most")}</summary>
           <ul>
             {overlapByCategory.map((c) => (
               <li key={c.category}>
                 <span className="sync-breakdown-title">{c.title}</span>
                 <span className="sync-breakdown-bar" aria-hidden="true"><span style={{ transform: `scaleX(${(c.matches + c.curious) / maxOverlap})` }} /></span>
-                <span className="sync-breakdown-value">{c.matches} into{c.curious ? ` · ${c.curious} curious` : ""}</span>
+                <span className="sync-breakdown-value">{tr("Want: {count}", { count: c.matches })}{c.curious ? ` · ${tr("Curious: {count}", { count: c.curious })}` : ""}</span>
               </li>
             ))}
           </ul>
         </details>
       )}
 
-      <TopTurnOns name={partnerName} cardIds={quiz.partnerTopPicks} ranked caption={`What ${partnerName} craves most — with you.`} />
+      <TopTurnOns name={partnerName} cardIds={quiz.partnerTopPicks} ranked caption={tr("What {partner} craves most — with you.", { partner: partnerName })} />
 
       {quiz.matches.length > 0 && (
         <section>
-          <p className="eyebrow">Matches · both into it · tap to propose</p>
+          <p className="eyebrow">{tr("Matches · both into it · tap to propose")}</p>
           <div className="rg-list">
             {quiz.matches.map((m) => {
               const card = QUIZ_CARD_BY_ID[m.cardId];
               if (!card) return null;
               return (
-                <SeedLink key={m.cardId} source="quiz" acts={[card.label]} note={`From our Sex Quiz: ${card.label}`} className="rg-list-row pressable">
+                <SeedLink key={m.cardId} source="quiz" acts={[card.label]} note={tr("From our Sex Quiz: {label}", { label: card.label })} className="rg-list-row pressable">
                   <span className="rg-list-emoji">{card.emoji}</span>
                   <span className="rg-list-label">{card.label}</span>
                   <span className="rg-list-meta" style={{ color: m.complementary ? "var(--accent)" : "var(--cream-faint)" }}>
@@ -791,20 +774,18 @@ function Reveal({ workspace, quiz, onUpdate, onRateNew, onChangeAnswers }: { wor
 
       {quiz.curiousTogether.length > 0 && (
         <section>
-          <p className="eyebrow">Curious together · tap to propose</p>
+          <p className="eyebrow">{tr("Curious together · tap to propose")}</p>
           <div className="rg-chips mt-2">
             {quiz.curiousTogether.map(({ cardId }) => {
               const card = QUIZ_CARD_BY_ID[cardId];
               if (!card) return null;
-              return <SeedLink key={cardId} source="quiz" acts={[card.label]} note={`Curious together, from our Sex Quiz: ${card.label}`} className="rg-chip is-small pressable">{card.emoji} {card.label}</SeedLink>;
+              return <SeedLink key={cardId} source="quiz" acts={[card.label]} note={tr("Curious together, from our Sex Quiz: {label}", { label: card.label })} className="rg-chip is-small pressable">{card.emoji} {card.label}</SeedLink>;
             })}
           </div>
         </section>
       )}
 
-      <p className="rg-note">
-        🔒 Passes &amp; limits stay private — never shown to {partnerName} as a &quot;no&quot;.
-      </p>
+      <p className="rg-note"> {tr("🔒 Passes & limits stay private — never shown to {partner} as a \"no\".", { partner: partnerName })} </p>
 
       {quiz.matches.length > 0 && (
         <MatchActions
@@ -812,7 +793,7 @@ function Reveal({ workspace, quiz, onUpdate, onRateNew, onChangeAnswers }: { wor
           source="quiz"
           acts={topMatchLabels(quiz)}
           note={askNote(quiz)}
-          lead="Something new you both want. Make it an Ask whenever it feels right."
+          lead={tr("Something new you both want. Make it an Ask whenever it feels right.")}
         />
       )}
 
@@ -820,14 +801,14 @@ function Reveal({ workspace, quiz, onUpdate, onRateNew, onChangeAnswers }: { wor
 
       {quiz.partnerRatings && (
         <section>
-          <p className="eyebrow">{partnerName}&apos;s full answers</p>
+          <p className="eyebrow">{tr("{partner}'s full answers", { partner: partnerName })}</p>
           <div className="rg-list">
             {fullAnswerRows(quiz.partnerRatings).map(({ card, rating }) => (
               <div key={card.id} className="rg-list-row">
                 <span className="rg-list-emoji">{card.emoji}</span>
                 <span className="rg-list-label">{card.label}</span>
                 <span className="rg-list-meta" style={{ color: interestColor(rating.interest) }}>
-                  {interestLabel(rating.interest)}{rating.role ? ` · ${rating.role}` : ""}
+                  {interestLabel(rating.interest)}{rating.role ? ` · ${tr(rating.role)}` : ""}
                 </span>
               </div>
             ))}
@@ -838,16 +819,12 @@ function Reveal({ workspace, quiz, onUpdate, onRateNew, onChangeAnswers }: { wor
       <FullRevealToggle workspace={workspace} quiz={quiz} onUpdate={onUpdate} />
 
       <button type="button" className="btn-ghost" onClick={() => setEditPicks((v) => !v)} aria-expanded={editPicks}>
-        {editPicks ? "Done editing turn-ons" : "Edit my top turn-ons"}
+        {editPicks ? tr("Done editing turn-ons") : tr("Edit my top turn-ons")}
       </button>
       {editPicks && <TopPicksEditor workspace={workspace} quiz={quiz} onUpdate={onUpdate} />}
 
-      <button type="button" className="btn-ghost" onClick={onChangeAnswers} data-testid="quiz-change-answers">
-        Change my answers
-      </button>
-      <p className="rg-note">
-        Your answers carry over, so change only what you want. A change starts a new round: you both lock in again, and the next reveal opens a day after this one.
-      </p>
+      <button type="button" className="btn-ghost" onClick={onChangeAnswers} data-testid="quiz-change-answers"> {tr("Change my answers")} </button>
+      <p className="rg-note"> {tr("Your answers carry over, so change only what you want. A change starts a new round: you both lock in again, and the next reveal opens a day after this one.")} </p>
     </div>
   );
 }
@@ -859,7 +836,8 @@ function Reveal({ workspace, quiz, onUpdate, onRateNew, onChangeAnswers }: { wor
 const LIGHTS_PREF_KEY = "ss:lights-them-up";
 
 function LightsThemUp({ workspace, quiz }: { workspace: Workspace; quiz: SexQuizResponse }) {
-  const partnerName = quiz.partnerName || "your partner";
+  useLocale();
+  const partnerName = quiz.partnerName || tr("your partner");
   // Rendered only after the quiz loads on the client, so reading storage in the
   // initializer can't mismatch a server render.
   const [open, setOpen] = useState(() => {
@@ -887,21 +865,21 @@ function LightsThemUp({ workspace, quiz }: { workspace: Workspace; quiz: SexQuiz
   return (
     <section className="rg-panel is-quiet lights-them-up" data-testid="lights-them-up">
       <button type="button" className="lights-them-up-toggle pressable" aria-expanded={open} onClick={toggle}>
-        <span>What lights {partnerName} up</span>
+        <span>{tr("What lights {partner} up", { partner: partnerName })}</span>
         <span aria-hidden="true">{open ? "−" : "+"}</span>
       </button>
       {open && (
         <div className="lights-them-up-body">
           {theirs.length > 0 && (
             <>
-              <p className="rg-panel-body">Ideas {partnerName} is into that you&apos;re into too, if you&apos;re ever in the mood to spoil them.</p>
-              <div className="rg-chips">{theirs.map((m) => chip(m.cardId, "Something I'd love to give you:"))}</div>
+              <p className="rg-panel-body">{tr("Ideas {partner} is into that you're into too, if you're ever in the mood to spoil them.", { partner: partnerName })}</p>
+              <div className="rg-chips">{theirs.map((m) => chip(m.cardId, tr("Something I'd love to give you:")))}</div>
             </>
           )}
           {yours.length > 0 && (
             <>
-              <p className="rg-panel-body">And what lights you up, that {partnerName} wants too. Ask for yours as freely as you give.</p>
-              <div className="rg-chips">{yours.map((m) => chip(m.cardId, "Something I'd love from you:"))}</div>
+              <p className="rg-panel-body">{tr("And what lights you up, that {partner} wants too. Ask for yours as freely as you give.", { partner: partnerName })}</p>
+              <div className="rg-chips">{yours.map((m) => chip(m.cardId, tr("Something I'd love from you:")))}</div>
             </>
           )}
         </div>
@@ -921,6 +899,7 @@ function topMatchLabels(quiz: SexQuizResponse): string[] {
 }
 
 function FullRevealToggle({ workspace, quiz, onUpdate }: { workspace: Workspace; quiz: SexQuizResponse; onUpdate: (next: SexQuizResponse) => void }) {
+  useLocale();
   const [busy, setBusy] = useState(false);
   async function toggle() {
     setBusy(true);
@@ -931,13 +910,13 @@ function FullRevealToggle({ workspace, quiz, onUpdate }: { workspace: Workspace;
   const both = Boolean(quiz.fullRevealOpen);
   return (
     <div className="rg-panel is-quiet">
-      <p className="rg-panel-title">Open the full deck to each other?</p>
+      <p className="rg-panel-title">{tr("Open the full deck to each other?")}</p>
       <p className="rg-panel-body">
-        {both ? "You're both open — every answer is visible above." : quiz.fullRevealMine ? `Waiting for ${quiz.partnerName || "your partner"} to opt in too.` : "Only if you both choose to — then you'll each see every rating, not just the matches."}
+        {both ? tr("You're both open — every answer is visible above.") : quiz.fullRevealMine ? tr("Waiting for {partner} to opt in too.", { partner: quiz.partnerName || tr("your partner") }) : tr("Only if you both choose to — then you'll each see every rating, not just the matches.")}
       </p>
       {!both && (
         <button type="button" className={`${quiz.fullRevealMine ? "rg-chip is-small" : "rg-btn is-compact"} mt-2.5 self-start pressable`} disabled={busy} onClick={toggle}>
-          {quiz.fullRevealMine ? "You're in — undo" : "I'm open to it"}
+          {quiz.fullRevealMine ? tr("You're in — undo") : tr("I'm open to it")}
         </button>
       )}
     </div>
@@ -945,6 +924,7 @@ function FullRevealToggle({ workspace, quiz, onUpdate }: { workspace: Workspace;
 }
 
 function EdgePassToLimits({ workspace, quiz }: { workspace: Workspace; quiz: SexQuizResponse }) {
+  useLocale();
   const edgePasses = useMemo(
     () => Object.entries(quiz.myRatings).filter(([id, r]) => r.interest === "pass" && QUIZ_CARD_BY_ID[id]?.edge).map(([id]) => id),
     [quiz.myRatings],
@@ -966,7 +946,7 @@ function EdgePassToLimits({ workspace, quiz }: { workspace: Workspace; quiz: Sex
       // createBoundary throws in a locked Room-Encryption workspace and on
       // network errors; some boundaries may already be saved (createBoundary
       // dedups, so a retry is safe).
-      setError("Couldn't save them all. If Room Encryption is on, unlock it in Privacy, then try again.");
+      setError(tr("Couldn't save them all. If Room Encryption is on, unlock it in Privacy, then try again."));
     } finally {
       setBusy(false);
     }
@@ -974,7 +954,7 @@ function EdgePassToLimits({ workspace, quiz }: { workspace: Workspace; quiz: Sex
   return (
     <div className="rg-edge">
       <button type="button" className="rg-chip is-small mt-1 pressable" disabled={busy} onClick={fileThem}>
-        {busy ? "Saving…" : `File ${edgePasses.length} hard-pass${edgePasses.length === 1 ? "" : "es"} as Limits`}
+        {busy ? tr("Saving…") : tr("File {count} hard passes as Limits", { count: edgePasses.length })}
       </button>
       {error && <span className="rg-error">{error}</span>}
     </div>
@@ -983,18 +963,18 @@ function EdgePassToLimits({ workspace, quiz }: { workspace: Workspace; quiz: Sex
 
 function roleTag(m: { myRole: string; partnerRole: string; complementary: boolean }): string {
   if (m.complementary && m.myRole && m.partnerRole) {
-    if (m.myRole === "both" && m.partnerRole === "both") return "✨ you both switch";
-    const mine = m.myRole === "both" ? "give & receive" : m.myRole;
-    const theirs = m.partnerRole === "both" ? "give & receive" : m.partnerRole;
-    return `✨ you ${mine} · them ${theirs}`;
+    if (m.myRole === "both" && m.partnerRole === "both") return tr("✨ you both switch");
+    const mine = tr(m.myRole === "both" ? "both" : m.myRole);
+    const theirs = tr(m.partnerRole === "both" ? "both" : m.partnerRole);
+    return tr("✨ you {mine} · them {theirs}", { mine, theirs });
   }
-  if (m.myRole && m.partnerRole && m.myRole === m.partnerRole) return `both ${m.myRole === "both" ? "switch" : m.myRole}`;
-  return "both";
+  if (m.myRole && m.partnerRole && m.myRole === m.partnerRole) return tr("both {role}", { role: tr(m.myRole === "both" ? "switch" : m.myRole) });
+  return tr("Both");
 }
 
 function askNote(quiz: SexQuizResponse): string {
   const labels = topMatchLabels(quiz);
-  return labels.length ? `From our Sex Quiz: ${labels.join(", ")}` : "From our Sex Quiz";
+  return labels.length ? tr("From our Sex Quiz: {label}", { label: labels.join(", ") }) : tr("From our Sex Quiz");
 }
 
 const INTEREST_ORDER: Record<string, number> = { into: 0, curious: 1, pass: 2 };
@@ -1007,7 +987,7 @@ function fullAnswerRows(ratings: Record<string, SexQuizRating>): Array<{ card: Q
 }
 
 function interestLabel(interest: string): string {
-  return interest === "into" ? "Into it" : interest === "curious" ? "Curious" : "Pass";
+  return interest === "into" ? tr("Into it") : interest === "curious" ? tr("Curious") : tr("Pass");
 }
 
 function interestColor(interest: string): string {

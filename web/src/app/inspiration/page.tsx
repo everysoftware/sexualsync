@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import { FormEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -79,6 +81,7 @@ async function writeKinkDraft(workspaceId: string, text: string): Promise<void> 
 }
 
 export default function InspirationPage() {
+  useLocale();
   // Instant paint from the last snapshot on revisit; reload() revalidates.
   const [state, setState] = useState<LoadState>(() => getCachedResource<LoadState>("inspiration") ?? { kind: "loading" });
   useColdStart("inspiration", setState);
@@ -174,20 +177,18 @@ export default function InspirationPage() {
     <AppShell>
       <ScreenHeader
         showBrand={false}
-        back={{ href: "/games", label: "Play" }}
+        back={{ href: "/games", label: tr("Play") }}
         title={(
-          <>
-            Find the spark.
-            <br />
+          <>{tr("Find the spark.")} <br />
             {/* Copy follows this person's own voice setting (desire-voice.ts). */}
-            {voice === "gentle" ? "Say what you want." : voice === "filthy" ? "Be filthy out loud." : "Release the inner slut."}
+            {voice === "gentle" ? tr("Say what you want.") : voice === "filthy" ? tr("Be filthy out loud.") : tr("Release the inner slut.")}
           </>
         )}
         subtitle={voice === "gentle"
-          ? "Where ideas live before they become acts. Find something that gets you going, then share a fantasy and see what lands with your partner."
+          ? tr("Where ideas live before they become acts. Find something that gets you going, then share a fantasy and see what lands with your partner.")
           : voice === "filthy"
-            ? "Porn, erotica, your own clips. Get yourself worked up, then tell your partner exactly what you want them to do to you."
-            : "Where ideas live before they become acts. Get inspired below with porn, erotica, your own clips, then share kinks/fantasies, and see what lands with your partner."}
+            ? tr("Porn, erotica, your own clips. Get yourself worked up, then tell your partner exactly what you want them to do to you.")
+            : tr("Where ideas live before they become acts. Get inspired below with porn, erotica, your own clips, then share kinks/fantasies, and see what lands with your partner.")}
       />
       <div className="insp-stage">
         <Body
@@ -254,13 +255,14 @@ async function loadPrompt(workspaceId: string) {
 }
 
 function Body({ state, onReload, onRetry }: { state: LoadState; onReload: () => Promise<void>; onRetry: () => Promise<void> }) {
+  useLocale();
   if (state.kind === "loading") return <SkeletonList count={4} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to see Inspiration."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={tr("Session expired")}
+        body={tr("Sign in again to see Inspiration.")}
+        action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>}
       />
     );
   }
@@ -270,9 +272,9 @@ function Body({ state, onReload, onRetry }: { state: LoadState; onReload: () => 
   if (state.kind === "no-workspace") {
     return (
       <EmptyState
-        title="Set up your room"
-        body="You're signed in, but you don't have a partner-paired room yet."
-        action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+        title={tr("Set up your room")}
+        body={tr("You're signed in, but you don't have a partner-paired room yet.")}
+        action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>}
       />
     );
   }
@@ -286,6 +288,7 @@ function InspirationReady({
   state: Extract<LoadState, { kind: "ready" }>;
   onReload: () => Promise<void>;
 }) {
+  const { locale } = useLocale();
   const [openSharedKinks, setOpenSharedKinks] = useState(false);
 
   useLiveRoomReload({
@@ -323,12 +326,13 @@ function InspirationReady({
   }, []);
 
   const partner = partnerOf(state.workspace, state.auth.email);
-  const partnerName = partner?.displayName?.split(" ")[0] || "your partner";
+  const partnerName = partner?.displayName?.split(" ")[0] || tr("your partner");
   const kinks = state.backlog.ideas;
   const { spice, voice } = useDesireSettings();
   // Today's prompt walks a low-to-high ladder capped at this person's own
   // ceiling. The generated prompt (confession-style) only shows above "mild".
-  const promptText = spice !== "mild" && state.promptIsLive ? state.promptText : dailyPromptFor(spice);
+  const promptMatchesLocale = locale !== "ru" || /[А-Яа-яЁё]/.test(state.promptText);
+  const promptText = spice !== "mild" && state.promptIsLive && promptMatchesLocale ? state.promptText : tr(dailyPromptFor(spice));
 
   return (
     <>
@@ -338,8 +342,8 @@ function InspirationReady({
 
       <section className="insp-section">
         <div className="insp-section-head">
-          <p className="eyebrow">Kinks, fantasies &amp; confessions · <em>{state.backlog.ideas.length} shared</em></p>
-          <span className="insp-link text-ink-3">{state.backlog.graveyard.length} archived</span>
+          <p className="eyebrow">{tr("Kinks, fantasies & confessions ·")} <em>{state.backlog.ideas.length} {tr("shared")}</em></p>
+          <span className="insp-link text-ink-3">{state.backlog.graveyard.length} {tr("archived")}</span>
         </div>
         <button
           type="button"
@@ -354,14 +358,14 @@ function InspirationReady({
             field.focus({ preventScroll: true });
           }}
         >
-          <span className="weekly-prompt-kicker">Today&apos;s prompt</span>
+          <span className="weekly-prompt-kicker">{tr("Today's prompt")}</span>
           <span className="weekly-prompt-text">{promptText}</span>
         </button>
         <KinkComposer workspaceId={state.workspace.id} partnerName={partnerName} onSaved={onReload} spice={spice} voice={voice} />
         <KinkLibrary kinks={kinks} auth={state.auth} workspace={state.workspace} openOnLoad={openSharedKinks} onReload={onReload} voice={voice} />
         {state.backlog.graveyard.length > 0 && (
           <details className="ideas-graveyard-v1">
-            <summary>Archived <span>{state.backlog.graveyard.length}</span></summary>
+            <summary>{tr("Archived")} <span>{state.backlog.graveyard.length}</span></summary>
             <ul className="kink-list mt-3">
               {state.backlog.graveyard.map((kink) => (
                 <ArchivedKinkCard
@@ -397,6 +401,7 @@ function KinkLibrary({
   onReload: () => Promise<void>;
   voice: ExplicitVoice;
 }) {
+  useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -467,7 +472,7 @@ function KinkLibrary({
     await onReload();
     setArchiving(false);
     if (failed) {
-      setArchiveError(`${failed} couldn't be archived — try again.`);
+      setArchiveError(tr("{p0} couldn't be archived — try again.", { p0: failed }));
       setSelectedIds(new Set());
     } else {
       exitSelect();
@@ -477,12 +482,12 @@ function KinkLibrary({
   if (!kinks.length) {
     return (
       <div className="card p-5">
-        <p className="font-display text-display-sm italic leading-tight text-ink">No kinks yet.</p>
+        <p className="font-display text-display-sm italic leading-tight text-ink">{tr("No kinks yet.")}</p>
         <p className="mt-2 text-sm leading-relaxed text-ink-2">
           {voiced(voice, {
-            gentle: "The first one can be tiny. Something you liked, a memory, a maybe.",
-            standard: "The first one can be tiny. A phrase, a scene, a maybe.",
-            filthy: "Start with the dirtiest thing you've thought about this week. A phrase is enough.",
+            gentle: tr("The first one can be tiny. Something you liked, a memory, a maybe."),
+            standard: tr("The first one can be tiny. A phrase, a scene, a maybe."),
+            filthy: tr("Start with the dirtiest thing you've thought about this week. A phrase is enough."),
           })}
         </p>
       </div>
@@ -498,39 +503,34 @@ function KinkLibrary({
     >
       <summary className="kink-library-summary pressable">
         <span className="kink-library-summary-copy">
-          <span className="kink-library-kicker">Shared library</span>
-          <span className="kink-library-title">Kinks, fantasies &amp; confessions</span>
+          <span className="kink-library-kicker">{tr("Shared library")}</span>
+          <span className="kink-library-title">{tr("Kinks, fantasies & confessions")}</span>
         </span>
         <span className="kink-library-count">
-          {kinks.length} shared
-        </span>
+          {kinks.length} {tr("shared")} </span>
       </summary>
 
       {mineCount > 0 && (
         <div className="kink-library-tools">
           {!selectMode ? (
-            <button type="button" className="btn-ghost kink-select-start" onClick={() => setSelectMode(true)}>
-              Select to archive
-            </button>
+            <button type="button" className="btn-ghost kink-select-start" onClick={() => setSelectMode(true)}>{tr("Select to archive")} </button>
           ) : (
             <>
               <div className="kink-bulk-bar">
-                <span className="kink-bulk-count">{selectedIds.size} selected</span>
+                <span className="kink-bulk-count">{selectedIds.size} {tr("selected")}</span>
                 <div className="kink-bulk-actions">
-                  <button type="button" className="btn-ghost" onClick={exitSelect} disabled={archiving}>
-                    Cancel
-                  </button>
+                  <button type="button" className="btn-ghost" onClick={exitSelect} disabled={archiving}>{tr("Cancel")} </button>
                   <button
                     type="button"
                     className="btn-primary"
                     onClick={archiveSelected}
                     disabled={selectedIds.size === 0 || archiving}
                   >
-                    {archiving ? `Archiving ${progress}/${selectedIds.size}…` : `Archive${selectedIds.size ? ` ${selectedIds.size}` : ""}`}
+                    {archiving ? tr("Archiving {p0}/{p1}…", { p0: progress, p1: selectedIds.size }) : tr("Archive{p0}", { p0: selectedIds.size ? ` ${selectedIds.size}` : "" })}
                   </button>
                 </div>
               </div>
-              <p className="kink-bulk-hint">Tap your own kinks to select, then archive them all at once.</p>
+              <p className="kink-bulk-hint">{tr("Tap your own kinks to select, then archive them all at once.")}</p>
             </>
           )}
           {archiveError && (
@@ -562,9 +562,7 @@ function KinkLibrary({
                 type="button"
                 className="chip pressable"
                 onClick={() => setShownCount((count) => count + KINK_LIBRARY_PAGE)}
-              >
-                Show more ({kinks.length - shownCount} left)
-              </button>
+              >{tr("Show more (")}{kinks.length - shownCount} {tr("left)")} </button>
             </div>
           )}
         </>
@@ -581,44 +579,45 @@ type InspirationSource = {
 };
 
 function InspirationLinks() {
+  useLocale();
   const groups: Array<{ label: string; links: InspirationSource[] }> = [
     {
-      label: "Watch",
+      label: tr("Watch"),
       links: [
-        { name: "Bellesa", href: "https://www.bellesa.co/", caption: "porn for women, story-first" },
-        { name: "RedGIFs", href: "https://www.redgifs.com/niches", caption: "short clips, browse by niche" },
+        { name: tr("Bellesa"), href: "https://www.bellesa.co/", caption: tr("porn for women, story-first") },
+        { name: tr("RedGIFs"), href: "https://www.redgifs.com/niches", caption: tr("short clips, browse by niche") },
       ],
     },
     {
-      label: "Read",
+      label: tr("Read"),
       links: [
-        { name: "Literotica", href: "https://www.literotica.com/", caption: "classic erotica catalog" },
-        { name: "AO3", href: "https://archiveofourown.org/works/search?work_search%5Brating_ids%5D=13", caption: "fan-fiction, explicit filter" },
+        { name: tr("Literotica"), href: "https://www.literotica.com/", caption: tr("classic erotica catalog") },
+        { name: tr("AO3"), href: "https://archiveofourown.org/works/search?work_search%5Brating_ids%5D=13", caption: tr("fan-fiction, explicit filter") },
       ],
     },
     {
-      label: "Yours",
+      label: tr("Yours"),
       links: [
-        { name: "Private Vault", href: "/space/vault", caption: "watch, clip, and share moments from videos you made together", internal: true },
+        { name: tr("Private Vault"), href: "/space/vault", caption: tr("watch, clip, and share moments from videos you made together"), internal: true },
       ],
     },
   ];
 
   return (
-    <section id="sources" className="inspiration-card inspiration-source-dock" aria-label="Inspiration links">
+    <section id="sources" className="inspiration-card inspiration-source-dock" aria-label={tr("Inspiration links")}>
       <div className="inspiration-actions-grid">
         {groups.map((group) => (
           <div className="inspiration-row" key={group.label}>
-            <span className="inspiration-row-label">{group.label}</span>
+            <span className="inspiration-row-label">{tr(group.label)}</span>
             <div className="inspiration-row-links">
               {group.links.map((source) => (
                 source.internal ? (
-                  <Link key={source.name} className="inspiration-source-card pressable" href={source.href}>
+                  <Link key={tr(source.name)} className="inspiration-source-card pressable" href={source.href}>
                     <SourceCardContent source={source} />
                   </Link>
                 ) : (
                   <a
-                    key={source.name}
+                    key={tr(source.name)}
                     className="inspiration-source-card pressable"
                     href={source.href}
                     target="_blank"
@@ -633,7 +632,7 @@ function InspirationLinks() {
         ))}
       </div>
       <Link href="/inspiration/shelf" className="btn-primary shelf-entry-link--block inspiration-shelf-link pressable">
-        <span>Open the Shelf</span>
+        <span>{tr("Open the Shelf")}</span>
         <span aria-hidden="true">→</span>
       </Link>
     </section>
@@ -641,13 +640,14 @@ function InspirationLinks() {
 }
 
 function SourceCardContent({ source }: { source: InspirationSource }) {
+  useLocale();
   return (
     <>
       <span className="inspiration-source-name-row">
-        <span className="inspiration-source-name">{source.name}</span>
+        <span className="inspiration-source-name">{tr(source.name)}</span>
         <span className="inspiration-source-icon" aria-hidden="true">{source.internal ? "→" : "↗"}</span>
       </span>
-      <span className="inspiration-link-caption">{source.caption}</span>
+      <span className="inspiration-link-caption">{tr(source.caption)}</span>
     </>
   );
 }
@@ -677,6 +677,7 @@ function KinkComposer({
   spice: "mild" | "spicy" | "filthy";
   voice: ExplicitVoice;
 }) {
+  const { locale } = useLocale();
   const [text, setText] = useState("");
   const [intent, setIntent] = useState<KinkIntent | "">("");
   const skipNextDraftWrite = useRef(false);
@@ -685,11 +686,12 @@ function KinkComposer({
   // Three short stems (the row is a fixed three-column grid), low risk to
   // high, capped at this person's own ceiling (desire-voice.ts STARTER_LADDER).
   const [seed] = useState(() => Math.random());
-  const templates = useMemo(() => pickStarterLadder(spice, 3, seededRandom(seed)), [spice, seed]);
+
+  const templates = useMemo(() => { void locale; return pickStarterLadder(spice, 3, seededRandom(seed)); }, [spice, seed, locale]);
   const placeholder = voiced(voice, {
-    gentle: `Something you love, or something you've been wanting to tell ${partnerName}`,
-    standard: `Write that dirty thing you’ve always wanted to say to ${partnerName}`,
-    filthy: `Tell ${partnerName} the filthiest thing you want. Don't clean it up.`,
+    gentle: tr("Something you love, or something you've been wanting to tell {p0}", { p0: partnerName }),
+    standard: tr("Write that dirty thing you’ve always wanted to say to {p0}", { p0: partnerName }),
+    filthy: tr("Tell {p0} the filthiest thing you want. Don't clean it up.", { p0: partnerName }),
   });
 
   useEffect(() => {
@@ -741,7 +743,7 @@ function KinkComposer({
       await onSaved();
     } catch {
       // Leave the draft text in place so the user doesn't lose what they wrote.
-      setSaveError("Couldn't share that yet. Try again.");
+      setSaveError(tr("Couldn't share that yet. Try again."));
     } finally {
       setSaving(false);
     }
@@ -750,34 +752,34 @@ function KinkComposer({
   return (
     <form id="kink-compose" className="kink-compose-form kink-compose-obvious" onSubmit={submit}>
       <div className="kink-compose-obvious-head">
-        <span className="kink-compose-kicker">Share with {partnerName}</span>
-        <h2 className="kink-compose-title">Add a kink, fantasy, or confession</h2>
+        <span className="kink-compose-kicker">{tr("Share with")} {partnerName}</span>
+        <h2 className="kink-compose-title">{tr("Add a kink, fantasy, or confession")}</h2>
       </div>
       <textarea
         className="input min-h-[118px] resize-none"
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder={placeholder}
-        aria-label="Add a kink, fantasy, or confession"
+        aria-label={tr("Add a kink, fantasy, or confession")}
         autoCapitalize="none"
         autoCorrect="on"
         spellCheck
         inputMode="text"
       />
-      <div className="kink-template-row" aria-label="Starter lines">
+      <div className="kink-template-row" aria-label={tr("Starter lines")}>
         {templates.map((template) => (
           <button
             key={template}
             type="button"
             className="kink-template-chip pressable"
-            onClick={() => setText((current) => current || template)}
+            onClick={() => setText((current) => current || tr(template))}
           >
-            {template.trim()}
+            {tr(template.trim())}
           </button>
         ))}
       </div>
       {/* What you mean by it, so it isn't mistaken for a request. Optional. */}
-      <span className="kink-intent-lead" id="kink-intent-lead">Label it, if you like. {partnerName} sees the label.</span>
+      <span className="kink-intent-lead" id="kink-intent-lead">{tr("Label it, if you like.")} {partnerName} {tr("sees the label.")}</span>
       <div className="kink-intent-row" role="radiogroup" aria-labelledby="kink-intent-lead">
         {INTENT_OPTIONS.map((option) => (
           <button
@@ -788,13 +790,13 @@ function KinkComposer({
             className={`kink-intent-chip pressable ${intent === option ? "is-active" : ""}`}
             onClick={() => setIntent((current) => (current === option ? "" : option))}
           >
-            {INTENT_LABELS[option]}
+            {tr(INTENT_LABELS[option])}
           </button>
         ))}
       </div>
       <div className="mt-2 flex gap-2">
         <button type="submit" className="btn-primary flex-1" disabled={!text.trim() || saving}>
-          {saving ? "Saving" : `Share with ${partnerName}`}
+          {saving ? tr("Saving") : tr("Share with {p0}", { p0: partnerName })}
         </button>
       </div>
       {saveError && (
@@ -827,6 +829,7 @@ const KinkCard = memo(function KinkCard({
   selected?: boolean;
   onToggleSelect?: () => void;
 }) {
+  useLocale();
   const counts = reactionCounts(kink);
   const signal = auth && workspace ? kinkSignal(kink, auth, workspace) : null;
   const cardClass = `kink-card ${signal ? `kink-card--${signal.state}` : ""} enter-rise`;
@@ -835,7 +838,7 @@ const KinkCard = memo(function KinkCard({
       {signal && <KinkSignal signal={signal} />}
       <div className="kink-meta-row">
         <span className="kink-author">
-          {kink.addedByName || "Someone"} · <em>{archived ? "archived" : relativeAge(kink.createdAt)}</em>
+          {kink.addedByName || tr("Someone")} · <em>{archived ? tr("archived") : relativeAge(kink.createdAt)}</em>
         </span>
       </div>
       <p className="kink-body">{kink.text}</p>
@@ -848,11 +851,11 @@ const KinkCard = memo(function KinkCard({
               <span className="kink-react-count">{reaction.count}</span>
             </span>
           )) : (
-            <span className="kink-comments">No reactions yet</span>
+            <span className="kink-comments">{tr("No reactions yet")}</span>
           )}
         </div>
         <span className="kink-comments">
-          {kink.comments.length ? `${kink.comments.length} ${kink.comments.length === 1 ? "comment" : "comments"}` : "No comments yet"}
+          {kink.comments.length ? tr("Comments: {count}", { count: kink.comments.length }) : tr("No comments yet")}
         </span>
       </div>
     </>
@@ -900,6 +903,7 @@ function ArchivedKinkCard({
   workspaceId: string;
   onReload: () => Promise<void>;
 }) {
+  useLocale();
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState("");
 
@@ -912,7 +916,7 @@ function ArchivedKinkCard({
       if (navigator.vibrate) navigator.vibrate([6, 16, 8]);
       await onReload();
     } catch {
-      setRestoreError("Couldn't restore that. Try again.");
+      setRestoreError(tr("Couldn't restore that. Try again."));
     } finally {
       setRestoring(false);
     }
@@ -923,12 +927,12 @@ function ArchivedKinkCard({
       <article className="kink-card is-archived">
         <div className="kink-meta-row">
           <span className="kink-author">
-            {kink.addedByName || "Someone"} · <em>archived</em>
+            {kink.addedByName || tr("Someone")} · <em>{tr("archived")}</em>
           </span>
         </div>
         <p className="kink-body">{kink.text}</p>
         <button type="button" className="btn-ghost mt-3 w-full" onClick={restore} disabled={restoring}>
-          {restoring ? "Restoring..." : "Restore"}
+          {restoring ? tr("Restoring...") : tr("Restore")}
         </button>
         {restoreError && (
           <p className="text-sm mt-2" role="alert" aria-live="assertive" style={{ color: "rgb(var(--no-rgb))" }}>
@@ -976,23 +980,24 @@ type KinkSignalInfo = {
 };
 
 function KinkSignal({ signal }: { signal: KinkSignalInfo }) {
+  useLocale();
   return (
-    <div className="idea-signal" data-state={signal.state} aria-label="Kink response tag">
-      <span className={`idea-signal-pill ${signalClass(signal)} ${signal.pulse ? "has-wave" : ""}`} title={signal.title}>
+    <div className="idea-signal" data-state={signal.state} aria-label={tr("Kink response tag")}>
+      <span className={`idea-signal-pill ${signalClass(signal)} ${signal.pulse ? "has-wave" : ""}`} title={tr(signal.title)}>
         {signal.pulse && (
           <svg className="idea-signal-wave ss-breathe" viewBox="0 0 44 16" aria-hidden="true" focusable="false">
             <path d="M2 8 C7 2 14 2 22 8 C30 14 37 14 42 8" />
             <path d="M2 11 C7 5 14 5 22 11 C30 17 37 17 42 11" opacity="0.38" />
           </svg>
         )}
-        <span className="idea-signal-text">{signal.label}</span>
+        <span className="idea-signal-text">{tr(signal.label)}</span>
       </span>
     </div>
   );
 }
 
 function signalClass(signal: KinkSignalInfo) {
-  if (signal.label === "LIVE ASK") return "is-action";
+  if (signal.state === "live-ask") return "is-action";
   if (signal.state === "needs-response") return "is-needed";
   if (signal.state === "waiting-on-them") return "is-waiting";
   if (signal.status === "Saving this for later") return "is-later";
@@ -1004,9 +1009,9 @@ function signalClass(signal: KinkSignalInfo) {
 }
 
 function kinkSignal(kink: KinkIdea, auth: AuthInfo, workspace: Workspace): KinkSignalInfo {
-  const me = { email: auth.email, displayName: auth.person || "You" };
+  const me = { email: auth.email, displayName: auth.person || tr("You") };
   const partner = partnerOf(workspace, auth.email);
-  const partnerName = partner?.displayName?.split(" ")[0] || "Partner";
+  const partnerName = partner?.displayName?.split(" ")[0] || tr("Partner");
   const mine = normalizeEmail(kink.addedByEmail) === normalizeEmail(auth.email);
   const myResponse = responseForEmail(kink, auth.email);
   const partnerResponse = partner ? responseForEmail(kink, partner.email) : null;
@@ -1014,7 +1019,7 @@ function kinkSignal(kink: KinkIdea, auth: AuthInfo, workspace: Workspace): KinkS
   const partnerComment = partner ? latestCommentFrom(kink, partner.email) : null;
 
   if (hasLiveAsk(kink)) {
-    return { label: "LIVE ASK", status: "", state: "live-ask", title: "Promoted into an Ask" };
+    return { label: tr("LIVE ASK"), status: "", state: "live-ask", title: tr("Promoted into an Ask") };
   }
 
   if (mine) {
@@ -1024,24 +1029,24 @@ function kinkSignal(kink: KinkIdea, auth: AuthInfo, workspace: Workspace): KinkS
         label: signalLabelForResponse(partnerResponse),
         status: statusForResponse(partnerResponse),
         state: isMutualYesResponse(partnerResponse) ? "both-in" : wantsDetails ? "wants-details" : "answered",
-        title: `${partnerName}: ${partnerResponse.label}`,
+        title: `${partnerName}: ${tr(partnerResponse.label)}`,
         pulse: wantsDetails,
       };
     }
     if (partnerComment) {
       return {
-        label: `${partnerName.toUpperCase()} REPLIED`,
+        label: tr("{p0} REPLIED", { p0: partnerName.toUpperCase() }),
         status: "Commented",
         state: "answered",
-        title: `${partnerName} replied in comments`,
+        title: tr("{p0} replied in comments", { p0: partnerName }),
       };
     }
     // Shared is the whole act. No "waiting on" clock for the partner.
     return {
-      label: "SHARED",
+      label: tr("SHARED"),
       status: "",
       state: "waiting-on-them",
-      title: `Shared with ${partnerName}. No reply needed.`,
+      title: tr("Shared with {p0}. No reply needed.", { p0: partnerName }),
     };
   }
 
@@ -1051,25 +1056,25 @@ function kinkSignal(kink: KinkIdea, auth: AuthInfo, workspace: Workspace): KinkS
       label: signalLabelForResponse(myResponse),
       status: statusForResponse(myResponse),
       state: isMutualYesResponse(myResponse) ? "both-in" : wantsDetails ? "wants-details" : "answered",
-      title: `${me.displayName}: ${myResponse.label}`,
+      title: `${me.displayName}: ${tr(myResponse.label)}`,
       pulse: wantsDetails,
     };
   }
 
   if (myComment) {
     return {
-      label: "YOU REPLIED",
+      label: tr("YOU REPLIED"),
       status: "Commented",
       state: "answered",
-      title: "You replied in comments",
+      title: tr("You replied in comments"),
     };
   }
 
   return {
-    label: `NEW FROM ${partnerName.toUpperCase()}`,
+    label: tr("NEW FROM {p0}", { p0: partnerName.toUpperCase() }),
     status: "",
     state: "needs-response",
-    title: `${partnerName} shared this. React if you like; no reply needed.`,
+    title: tr("{p0} shared this. React if you like; no reply needed.", { p0: partnerName }),
   };
 }
 
@@ -1187,11 +1192,11 @@ function statusForResponse(response: KinkResponse) {
 }
 
 function signalLabelForResponse(response: KinkResponse) {
-  if (isMutualYesResponse(response)) return "BOTH IN";
-  if (wantsDetailsResponse(response)) return "WANTS DETAILS";
-  if (response.label === "Saving this for later") return "SAVED FOR LATER";
-  if (response.tone === "pause") return "MAYBE";
-  return "NOT TONIGHT";
+  if (isMutualYesResponse(response)) return tr("BOTH IN");
+  if (wantsDetailsResponse(response)) return tr("WANTS DETAILS");
+  if (response.label === "Saving this for later") return tr("SAVED FOR LATER");
+  if (response.tone === "pause") return tr("MAYBE");
+  return tr("NOT TONIGHT");
 }
 
 function isMutualYesResponse(response: KinkResponse) {
@@ -1216,14 +1221,15 @@ function hasLiveAsk(kink: KinkIdea) {
 // has measured the theme, an honest "how common is this" line. Inside a card
 // that is already a link, so the "Why we say this" link lives on the detail.
 function KinkContext({ kink }: { kink: KinkIdea }) {
+  useLocale();
   const norm = kink.e2eeLocked ? null : normTagFor(kink.text);
   if (!kink.intent && !norm) return null;
   return (
     <div className="kink-context-row">
       {kink.intent && (
-        <span className={`kink-intent-pill is-${kink.intent}`} data-testid="kink-intent-pill">{INTENT_LABELS[kink.intent]}</span>
+        <span className={`kink-intent-pill is-${kink.intent}`} data-testid="kink-intent-pill">{tr(INTENT_LABELS[kink.intent])}</span>
       )}
-      {norm && <span className="kink-norm-tag" data-testid="kink-norm-tag">{norm.label}</span>}
+      {norm && <span className="kink-norm-tag" data-testid="kink-norm-tag">{tr(norm.label)}</span>}
     </div>
   );
 }

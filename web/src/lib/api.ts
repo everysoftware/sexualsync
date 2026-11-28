@@ -1,3 +1,4 @@
+import { translate, getActiveLocale } from "./locale-string";
 /**
  * Tiny fetch wrapper for the Sexualsync API.
  *
@@ -452,6 +453,7 @@ async function readQueueableBody(init: RequestInit): Promise<unknown> {
 
 async function request<T>(url: string, init: RequestInit = {}, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS, queue: QueueableOptions = {}): Promise<T> {
   const headers = new Headers(init.headers);
+  headers.set("x-app-locale", getActiveLocale());
   const bodyIsFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
   if (init.body && !headers.has("content-type") && !bodyIsFormData) {
     headers.set("content-type", "application/json");
@@ -557,7 +559,7 @@ async function request<T>(url: string, init: RequestInit = {}, timeoutMs = DEFAU
 
     if (!response.ok) {
       const message = (data as ApiError | null)?.error || response.statusText || "Request failed";
-      throw new ApiFailureError(response.status, message, data);
+      throw new ApiFailureError(response.status, translate(message), data);
     }
     return data as T;
   }
@@ -588,7 +590,7 @@ async function requestBlob(url: string, init: RequestInit = {}, timeoutMs = MEDI
     const text = await response.text().catch(() => "");
     const data = text ? safeJson(text) : null;
     const message = (data as ApiError | null)?.error || response.statusText || "Request failed";
-    throw new ApiFailureError(response.status, message);
+    throw new ApiFailureError(response.status, translate(message));
   }
   return response.blob();
 }
@@ -1803,8 +1805,9 @@ export function deleteVaultMoment(payload: {
 }
 
 export function getPile(workspaceId?: string): Promise<PileResponse> {
-  const qs = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : "";
-  return request<PileResponse>(`/api/pile${qs}`)
+  const params = new URLSearchParams({ locale: getActiveLocale() });
+  if (workspaceId) params.set("workspaceId", workspaceId);
+  return request<PileResponse>(`/api/pile?${params.toString()}`)
     .then((response) => decryptPileResponse(response, workspaceId || ""));
 }
 
@@ -2045,7 +2048,7 @@ export function getPrompt(payload: {
   kind: "confidence" | "curiosity";
 }): Promise<PromptResponse> {
   return request<PromptResponse>(
-    `/api/prompts?workspaceId=${encodeURIComponent(payload.workspaceId)}&kind=${encodeURIComponent(payload.kind)}`,
+    `/api/prompts?workspaceId=${encodeURIComponent(payload.workspaceId)}&kind=${encodeURIComponent(payload.kind)}&locale=${getActiveLocale()}`,
   );
 }
 
@@ -2058,12 +2061,13 @@ export function narrateActs(payload: {
 }): Promise<{ text?: string; fallback?: string; source?: string }> {
   return requestNarration("/api/narrate", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, locale: getActiveLocale() }),
   });
 }
 
 async function requestNarration(url: string, init: RequestInit = {}): Promise<{ text?: string; fallback?: string; source?: string }> {
   const headers = new Headers(init.headers);
+  headers.set("x-app-locale", getActiveLocale());
   if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
   const response = await fetch(url, {
     ...init,
@@ -2079,7 +2083,7 @@ async function requestNarration(url: string, init: RequestInit = {}): Promise<{ 
   const data = text ? safeJson(text) : null;
   if (!response.ok && !(data as { fallback?: string } | null)?.fallback) {
     const message = (data as ApiError | null)?.error || response.statusText || "Request failed";
-    throw new ApiFailureError(response.status, message);
+    throw new ApiFailureError(response.status, translate(message));
   }
   return (data || {}) as { text?: string; fallback?: string; source?: string };
 }

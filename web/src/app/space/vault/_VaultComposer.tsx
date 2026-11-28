@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/locale";
+
 /**
  * Add-private-video composer at the top of the Vault page.
  *
@@ -42,6 +44,7 @@ export function VaultComposer({
   workspaceId: string;
   onVaultChange: (vault: VaultResponse) => void;
 }) {
+  const { t } = useLocale();
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [passphrase, setPassphrase] = useState("");
@@ -167,10 +170,10 @@ export function VaultComposer({
 
   return (
     <section className="vault-section vault-upload">
-      <p className="eyebrow">Add private video</p>
+      <p className="eyebrow">{t("Add private video")}</p>
       <form className="vault-upload-form" onSubmit={submit}>
         <label className="vault-file-picker pressable">
-          <span>{file ? file.name : "Choose video"}</span>
+          <span>{file ? file.name : t("Choose video")}</span>
           <input
             ref={fileInputRef}
             type="file"
@@ -186,8 +189,8 @@ export function VaultComposer({
           className="input"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="Private title"
-          aria-label="Private title"
+          placeholder={t("Private title")}
+          aria-label={t("Private title")}
           maxLength={120}
           autoCapitalize="none"
           autoCorrect="off"
@@ -200,8 +203,8 @@ export function VaultComposer({
           name="ss-vault-passphrase-no-save"
           value={passphrase}
           onChange={(event) => setPassphrase(event.target.value)}
-          placeholder="Shared Vault passphrase"
-          aria-label="Shared Vault passphrase"
+          placeholder={t("Shared Vault passphrase")}
+          aria-label={t("Shared Vault passphrase")}
           autoCapitalize="none"
           autoCorrect="off"
           autoComplete="off"
@@ -209,9 +212,9 @@ export function VaultComposer({
           data-1p-ignore="true"
           data-lpignore="true"
         />
-        <p className="vault-passphrase-hint">Don&apos;t save this to iCloud Keychain or a password manager.</p>
+        <p className="vault-passphrase-hint">{t("Don't save this to iCloud Keychain or a password manager.")}</p>
         <button type="submit" className="btn-primary pressable vault-upload-submit" disabled={!file || !passphrase.trim() || busy}>
-          {busy ? "Saving" : "Encrypt and save"}
+          {busy ? t("Saving") : t("Encrypt and save")}
         </button>
         {(busy || progressPct > 0) && (
           <div className="vault-progress-row" role="status" aria-live="polite">
@@ -219,7 +222,7 @@ export function VaultComposer({
               className="vault-progress"
               value={progressPct}
               max={100}
-              aria-label={`Upload progress ${progressPct}%`}
+              aria-label={t("Upload progress {value0}%").replace("{value0}", String(progressPct))}
             />
             <span className="vault-progress-percent">{progressPct}%</span>
           </div>
@@ -230,7 +233,7 @@ export function VaultComposer({
               const isCurrent = index === statusHistory.length - 1;
               return (
                 <li key={`${index}-${message}`} className={isCurrent ? "vault-status vault-status-current" : "vault-status vault-status-past"}>
-                  {message}
+                  {t(message)}
                 </li>
               );
             })}

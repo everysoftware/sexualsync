@@ -1,5 +1,9 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+
+import { useLocale } from "@/lib/locale";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -31,6 +35,7 @@ type LoadState =
   | { kind: "ready"; auth: AuthInfo; workspace: Workspace; acts: Act[] };
 
 export default function ActsLibraryPage() {
+  const { t } = useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [composerOpen, setComposerOpen] = useState(false);
 
@@ -101,7 +106,7 @@ export default function ActsLibraryPage() {
       <ScreenHeader
         showBrand={false}
         back={{ href: "/space", label: "Us" }}
-        title="Your acts library"
+        title={t("Your acts library")}
         subtitle={subtitleFor(state)}
       />
       <Body
@@ -120,8 +125,7 @@ export default function ActsLibraryPage() {
             onClick={() => setComposerOpen(true)}
             className="btn-primary w-full"
           >
-            Add an Act
-          </button>
+             {t("Add an Act")} </button>
         </StickyAction>
       )}
     </AppShell>
@@ -129,9 +133,9 @@ export default function ActsLibraryPage() {
 }
 
 function subtitleFor(state: LoadState) {
-  if (state.kind !== "ready") return "Physical Acts that can become an Ask.";
-  if (state.acts.length === 1) return "1 available Act. Add the real words you use.";
-  return `${state.acts.length} available Acts. Keep them concrete and physical.`;
+  if (state.kind !== "ready") return tr("Physical Acts that can become an Ask.");
+  if (state.acts.length === 1) return tr("1 available Act. Add the real words you use.");
+  return tr("{count} available Acts. Keep them concrete and physical.", { count: state.acts.length });
 }
 
 function Body({
@@ -151,6 +155,7 @@ function Body({
   onUpdate: (id: string, label: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const { t } = useLocale();
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
@@ -159,31 +164,32 @@ function Body({
     if (!clean) return state.acts;
     return state.acts.filter((act) => (
       act.label.toLowerCase().includes(clean)
+      || (act.source === "built_in" && t(act.label).toLowerCase().includes(clean))
       || act.tags.some((tag) => tag.includes(clean))
     ));
-  }, [query, state]);
+  }, [query, state, t]);
 
   if (state.kind === "loading") return <SkeletonList count={4} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to manage your Acts."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={t("Session expired")}
+        body={t("Sign in again to manage your Acts.")}
+        action={<Link href="/" className="btn-ghost">{t("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "no-workspace") {
     return (
       <ErrorState
-        title="No partner space yet"
-        body="Acts are scoped to a shared room."
-        action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+        title={t("No partner space yet")}
+        body={t("Acts are scoped to a shared room.")}
+        action={<Link href="/space" className="btn-ghost">{t("Open Us")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
-    return <ErrorState title="Couldn't load" body={state.message} />;
+    return <ErrorState title={t("Couldn't load")} body={t(state.message)} />;
   }
 
   return (
@@ -198,8 +204,8 @@ function Body({
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search Acts"
-        aria-label="Search Acts"
+        placeholder={t("Search Acts")}
+        aria-label={t("Search Acts")}
         className="input"
         autoCapitalize="none"
         autoCorrect="off"
@@ -209,23 +215,23 @@ function Body({
 
       {state.acts.length === 0 && !composerOpen && (
         <EmptyState
-          title="No Acts yet."
-          body="Add concrete physical things you might want to put in an Ask."
-          action={<button onClick={onComposerOpen} className="btn-ghost">Add your first Act</button>}
+          title={t("No Acts yet.")}
+          body={t("Add concrete physical things you might want to put in an Ask.")}
+          action={<button onClick={onComposerOpen} className="btn-ghost">{t("Add your first Act")}</button>}
         />
       )}
 
       {state.acts.length > 0 && filtered.length === 0 && (
         <EmptyState
-          title="Nothing matches."
-          body="Try a shorter word, or add the Act if it is missing."
+          title={t("Nothing matches.")}
+          body={t("Try a shorter word, or add the Act if it is missing.")}
         />
       )}
 
       {filtered.length > 0 && (
-        <section className="act-library-box" aria-label="Acts library">
+        <section className="act-library-box" aria-label={t("Acts library")}>
           <div className="act-library-box-head">
-            <span className="eyebrow">Acts</span>
+            <span className="eyebrow">{t("Acts")}</span>
           </div>
           <ul className="act-library-grid">
             {filtered.map((act) => (
@@ -252,6 +258,7 @@ function ActRow({
   onUpdate: (id: string, label: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const { t } = useLocale();
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState(act.label);
   const [busy, setBusy] = useState(false);
@@ -286,7 +293,7 @@ function ActRow({
           value={label}
           onChange={(event) => setLabel(event.target.value)}
           className="input"
-          aria-label="Act name"
+          aria-label={t("Act name")}
           maxLength={100}
           autoFocus
           autoCapitalize="none"
@@ -296,11 +303,9 @@ function ActRow({
         />
         <div className="mt-3 flex justify-end gap-2">
           <button type="button" onClick={() => setEditing(false)} className="btn-ghost text-sm" disabled={busy}>
-            Cancel
-          </button>
+             {t("Cancel")} </button>
           <button type="button" onClick={save} className="btn-primary text-sm" disabled={busy || !label.trim()}>
-            Save
-          </button>
+             {t("Save")} </button>
         </div>
       </li>
     );
@@ -310,7 +315,7 @@ function ActRow({
     <li className="card act-library-row">
       <div className="act-library-copy">
         <p className="act-library-label">
-          <ActLabel label={act.label} />
+          <ActLabel label={isBuiltIn ? t(act.label) : act.label} />
         </p>
       </div>
       {!isBuiltIn && (
@@ -320,8 +325,7 @@ function ActRow({
             onClick={() => { setLabel(act.label); setEditing(true); }}
             className="text-xs text-ink-3 underline-offset-4 hover:text-ink hover:underline"
           >
-            Edit
-          </button>
+             {t("Edit")} </button>
           <button
             type="button"
             onClick={destroy}
@@ -329,8 +333,7 @@ function ActRow({
             className="text-xs underline-offset-4 hover:underline"
             style={{ color: "rgb(var(--no-rgb))" }}
           >
-            Delete
-          </button>
+             {t("Delete")} </button>
         </div>
       )}
     </li>
@@ -338,6 +341,7 @@ function ActRow({
 }
 
 function ActLabel({ label }: { label: string }) {
+  const { t } = useLocale();
   const { emoji, text } = splitActLabel(label);
   return (
     <span className="act-label-inline">
@@ -354,6 +358,7 @@ function ActLibraryComposer({
   onCancel: () => void;
   onSubmit: (label: string) => Promise<void>;
 }) {
+  const { t } = useLocale();
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -374,15 +379,14 @@ function ActLibraryComposer({
 
   return (
     <div className="card p-4">
-      <p className="font-display text-title text-ink">New Act</p>
+      <p className="font-display text-title text-ink">{t("New Act")}</p>
       <p className="mt-1 text-sm leading-relaxed text-ink-2">
-        Keep it concrete: a thing someone can do, not a whole fantasy or Kink.
-      </p>
+         {t("Keep it concrete: a thing someone can do, not a whole fantasy or Kink.")} </p>
       <input
         value={label}
         onChange={(event) => setLabel(event.target.value)}
-        placeholder="e.g. Slow undressing"
-        aria-label="New Act"
+        placeholder={t("e.g. Slow undressing")}
+        aria-label={t("New Act")}
         className="input mt-3"
         maxLength={80}
         autoFocus
@@ -391,13 +395,12 @@ function ActLibraryComposer({
         spellCheck
         inputMode="text"
       />
-      {error && <p className="mt-2 text-sm" style={{ color: "rgb(var(--no-rgb))" }}>{error}</p>}
+      {error && <p className="mt-2 text-sm" style={{ color: "rgb(var(--no-rgb))" }}>{t(error)}</p>}
       <div className="mt-3 flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="btn-ghost text-sm" disabled={busy}>
-          Cancel
-        </button>
+           {t("Cancel")} </button>
         <button type="button" onClick={submit} className="btn-primary text-sm" disabled={busy || !clean}>
-          {busy ? "Saving..." : "Add Act"}
+          {busy ? t("Saving...") : t("Add Act")}
         </button>
       </div>
     </div>

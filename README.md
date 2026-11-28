@@ -31,7 +31,10 @@ Five tabs: **Home**, **Play**, **Ask**, **Sext** and **Us**.
 The web interface is available in English and Russian. Choose a language on the
 sign-in screen or in **Us → Settings → Language**. On a new device, the app
 uses the browser's language when it is Russian and otherwise starts in English;
-your choice is saved on that device.
+your choice is saved on that device. The translation covers app screens, games
+and question decks, errors, and linked static information pages. User-written
+messages and notes retain their original language. Optional AI helpers receive
+the selected language and use separate caches.
 
 - **Home** — what needs you, what you're waiting on, what you've planned, and
   what your partner has been up to. The **I'm horny** switch sits on top (or "open to being
@@ -146,6 +149,7 @@ npm run selfhost:smoke  # boots the server, exercises the real handlers over HTT
 npm run selfhost:smoke2 # two users: quiz + green-lights double-blind over HTTP
 npm run selfhost:check  # config and Docker sanity
 npm run selfhost:build  # production web build
+node scripts/check-locales.cjs # translation keys and visible JSX text audit
 ```
 
 Before you open an instance beyond one private couple, read

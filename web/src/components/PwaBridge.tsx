@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -98,6 +101,7 @@ function InstallInstructionsSheet({
   onClose: () => void;
   onDismiss: () => void;
 }) {
+  const { t } = useLocale();
   const sheetRef = useRef<HTMLElement | null>(null);
   useVaultLightbox(onClose, sheetRef);
 
@@ -112,8 +116,8 @@ function InstallInstructionsSheet({
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
       >
-        <p className="pwa-install-eyebrow">Home Screen</p>
-        <h2 id="pwa-install-title">{title}</h2>
+        <p className="pwa-install-eyebrow">{t("Home Screen")}</p>
+        <h2 id="pwa-install-title">{t(title)}</h2>
         <ol>
           {steps.map((step) => (
             <li key={step}>{step}</li>
@@ -121,11 +125,9 @@ function InstallInstructionsSheet({
         </ol>
         <div className="pwa-install-sheet-actions">
           <button type="button" className="btn-primary pressable" onClick={onClose}>
-            Got it
-          </button>
+             {t("Got it")} </button>
           <button type="button" className="btn-ghost pressable" onClick={onDismiss}>
-            Not now
-          </button>
+             {t("Not now")} </button>
         </div>
       </section>
     </div>
@@ -133,6 +135,7 @@ function InstallInstructionsSheet({
 }
 
 export default function PwaBridge() {
+  const { t } = useLocale();
   const pathname = usePathname();
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -321,11 +324,11 @@ export default function PwaBridge() {
     && !environment.embedded
     && !installDismissed;
   // Short labels: the pill has to fit a 360px screen without truncating.
-  const installLabel = installPrompt ? "Install" : "Show me";
-  const installHelpTitle = environment?.iosSafari ? "Add Sexualsync to Home Screen" : "Install Sexualsync";
+  const installLabel = installPrompt ? "Install" : tr("Show me");
+  const installHelpTitle = environment?.iosSafari ? tr("Add Sexualsync to Home Screen") : tr("Install Sexualsync");
   const installHelpSteps = environment?.iosSafari
-    ? ["Tap Share in Safari.", "Choose Add to Home Screen.", "Open Sexualsync from the new Home Screen icon."]
-    : ["Open the browser menu.", "Choose Install app or Add to Home screen.", "Open Sexualsync from the new Home Screen icon."];
+    ? [tr("Tap Share in Safari."), tr("Choose Add to Home Screen."), tr("Open Sexualsync from the new Home Screen icon.")]
+    : [tr("Open the browser menu."), tr("Choose Install app or Add to Home screen."), tr("Open Sexualsync from the new Home Screen icon.")];
 
   async function installApp() {
     if (!installPrompt) {
@@ -354,15 +357,15 @@ export default function PwaBridge() {
     <>
       {showInstallPrompt && (
         <div className="pwa-install-pill" role="status" aria-live="polite">
-          <span>Best on your Home Screen</span>
+          <span>{t("Best on your Home Screen")}</span>
           <button type="button" className="pressable" onClick={installApp} disabled={installing}>
-            {installing ? "Opening…" : installLabel}
+            {installing ? t("Opening…") : installLabel}
           </button>
           <button
             type="button"
             className="pwa-pill-dismiss pressable"
             onClick={dismissInstall}
-            aria-label="Dismiss install prompt"
+            aria-label={t("Dismiss install prompt")}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -373,7 +376,7 @@ export default function PwaBridge() {
 
       {waitingWorker && (
         <div className="pwa-update-pill" role="status" aria-live="polite">
-          <span>Update ready</span>
+          <span>{t("Update ready")}</span>
           <button
             type="button"
             className="pressable"
@@ -381,8 +384,7 @@ export default function PwaBridge() {
               waitingWorker.postMessage({ type: "SKIP_WAITING" });
             }}
           >
-            Refresh
-          </button>
+             {t("Refresh")} </button>
         </div>
       )}
 

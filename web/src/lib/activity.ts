@@ -1,3 +1,5 @@
+import { translate as tr } from "./locale-string";
+
 import { isPassActivityAction, passActivityText } from "./pass-reassurance";
 import type { ActivityItem, ActivityResource } from "@/lib/types";
 
@@ -128,7 +130,7 @@ const MOOD_MATCH_COPY_BY_KIND: Record<string, string> = {
 /** Row/toast title for a mood match, from its kind or its feed action. */
 export function moodMatchCopy(kindOrAction: string | null | undefined): string {
   const kind = String(kindOrAction || "").replace(/^match_?/, "") || "horny";
-  return MOOD_MATCH_COPY_BY_KIND[kind] || MOOD_MATCH_COPY;
+  return tr(MOOD_MATCH_COPY_BY_KIND[kind] || MOOD_MATCH_COPY);
 }
 
 export function isMoodActivity(item: Pick<ActivityItem, "resource"> | null | undefined) {
@@ -262,23 +264,23 @@ export function publishActivitySummary(summary: ActivitySummary) {
 export function textForActivityEvent(resource = "", action = "", actorName = "") {
   // A pass or a maybe names who said it, like the activity feed row does.
   const first = String(actorName || "").trim().split(/\s+/)[0];
-  if (resource === "request-board" && first && action === "maybe") return `${first} said maybe.`;
-  if (resource === "request-board" && first && action === "said_yes") return `${first} said yes.`;
+  if (resource === "request-board" && first && action === "maybe") return tr("{partner} said maybe.", { partner: first });
+  if (resource === "request-board" && first && action === "said_yes") return tr("{partner} said yes.", { partner: first });
   // A pass always reads warm, with the reviewer's optional reassurance.
   if (resource === "request-board" && isPassActivityAction(action)) return passActivityText(action, first);
-  return ACTION_COPY[resource]?.[action] || "";
+  return tr(ACTION_COPY[resource]?.[action] || "");
 }
 
 function dayLabel(value: string) {
   const time = new Date(value).getTime();
-  if (!Number.isFinite(time)) return "Earlier";
+  if (!Number.isFinite(time)) return tr("Earlier");
   const date = new Date(time);
   const today = new Date();
   const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const startItem = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  if (startItem === startToday) return "Today";
-  if (startItem === startToday - 86_400_000) return "Yesterday";
-  return "Earlier";
+  if (startItem === startToday) return tr("Today");
+  if (startItem === startToday - 86_400_000) return tr("Yesterday");
+  return tr("Earlier");
 }
 
 function compactGroupKey(item: ActivityItem) {
@@ -318,22 +320,22 @@ function compactGroup(group: ActivityItem[]): ActivityItem {
 
 function compactLabel(item: ActivityItem, count: number) {
   if (item.resource === "pile" && ["dropped", "undropped"].includes(item.action)) {
-    return `Pile changed ${count} times`;
+    return tr("Pile changed {count} times", { count });
   }
   if (item.resource === "shelf" && item.action === "revealed") {
-    return `Opened ${count} Shelf saves`;
+    return tr("Opened {count} Shelf saves", { count });
   }
   if (item.resource === "shelf" && item.action === "reacted") {
-    return `${count} Shelf reactions landed`;
+    return tr("{count} Shelf reactions landed", { count });
   }
   if (item.resource === "vault" && item.action === "reacted") {
-    return `${count} Vault reactions landed`;
+    return tr("{count} Vault reactions landed", { count });
   }
   if (item.resource === "vault" && item.action === "commented") {
-    return `${count} Vault comments added`;
+    return tr("{count} Vault comments added", { count });
   }
   if (item.resource === "vault" && item.action === "moment") {
-    return `${count} Vault moments saved`;
+    return tr("{count} Vault moments saved", { count });
   }
   return item.label;
 }

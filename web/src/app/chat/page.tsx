@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * Sext — the in-app direct-message surface between the two partners (the route
  * and API stay /chat internally). Loads the thread for the active workspace,
@@ -93,31 +95,31 @@ const CHAT_LONG_PRESS_MOVE_TOLERANCE_PX = 12;
 
 // One-line preview of a message for the reply banner + the quoted-reply chip.
 function messagePreview(m: ChatMessage): string {
-  if (m.deletedAt) return "Unsent message";
-  if (m.e2eeLocked) return "Locked message";
-  if (m.media) return "📷 Photo";
+  if (m.deletedAt) return tr("Unsent message");
+  if (m.e2eeLocked) return tr("Locked message");
+  if (m.media) return tr("📷 Photo");
   const text = (m.text || "").trim();
-  if (!text) return "Message";
-  if (redgifsIdFromUrl(text)) return "🎞️ GIF";
+  if (!text) return tr("Message");
+  if (redgifsIdFromUrl(text)) return tr("🎞️ GIF");
   return text.length > 90 ? `${text.slice(0, 90)}…` : text;
 }
 
 function relativeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
-  if (!Number.isFinite(diff) || diff < 60_000) return "just now";
+  if (!Number.isFinite(diff) || diff < 60_000) return tr("just now");
   const m = Math.floor(diff / 60_000);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return tr("{p0}m ago", { p0: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
+  if (h < 24) return tr("{p0}h ago", { p0: h });
+  return tr("{p0}d ago", { p0: Math.floor(h / 24) });
 }
 // A failed send in plain words: transport failures ("Failed to fetch") read
 // as a connection problem; a written server reason is shown as-is.
 function sendErrorCopy(error: unknown, fallback: string): string {
   const copy = describeLoadError(error, "");
-  if (copy.tone === "offline" || copy.tone === "network") return "Couldn't send. Check your connection and try again.";
-  if (copy.tone === "busy") return "Too many tries. Give it a few seconds.";
-  if (copy.tone === "server") return `${fallback} Try again in a moment.`;
+  if (copy.tone === "offline" || copy.tone === "network") return tr("Couldn't send. Check your connection and try again.");
+  if (copy.tone === "busy") return tr("Too many tries. Give it a few seconds.");
+  if (copy.tone === "server") return tr("{p0} Try again in a moment.", { p0: fallback });
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
@@ -136,6 +138,7 @@ type LoadState =
     };
 
 export default function ChatPage() {
+  useLocale();
   const [state, setState] = useState<LoadState>(() => getCachedResource<LoadState>("chat") ?? { kind: "loading" });
   useColdStart("chat", setState);
   useEffect(() => { if (state.kind === "ready") setCachedResource("chat", state); }, [state]);
@@ -190,7 +193,7 @@ export default function ChatPage() {
 
   // Same slim header in every state, so the screen doesn't swap headers when
   // the thread arrives (or fails to).
-  const header = <ScreenHeader showBrand={false} title="Sext" compact />;
+  const header = <ScreenHeader showBrand={false} title={tr("Sext")} compact />;
 
   if (state.kind === "loading") {
     return (
@@ -203,16 +206,16 @@ export default function ChatPage() {
   if (state.kind === "unauthorized") {
     return (
       <AppShell>
-        <ScreenHeader showBrand={false} title="Just between you two." subtitle="Sign in again to open your thread." />
-        <ErrorState title="Session expired" body="Sign in again to open your sexts." action={<Link href="/" className="btn-ghost">Back to sign-in</Link>} />
+        <ScreenHeader showBrand={false} title={tr("Just between you two.")} subtitle={tr("Sign in again to open your thread.")} />
+        <ErrorState title={tr("Session expired")} body={tr("Sign in again to open your sexts.")} action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>} />
       </AppShell>
     );
   }
   if (state.kind === "no-workspace") {
     return (
       <AppShell>
-        <ScreenHeader showBrand={false} title="Just between you two." subtitle="You need a paired room before you can sext." />
-        <ErrorState title="No partner space yet" body="You need a paired room before you can sext." action={<Link href="/space" className="btn-ghost">Open Us</Link>} />
+        <ScreenHeader showBrand={false} title={tr("Just between you two.")} subtitle={tr("You need a paired room before you can sext.")} />
+        <ErrorState title={tr("No partner space yet")} body={tr("You need a paired room before you can sext.")} action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>} />
       </AppShell>
     );
   }
@@ -227,7 +230,7 @@ export default function ChatPage() {
   if (!hasJoinedPartner(state.workspace, state.auth.email)) {
     return (
       <AppShell>
-        <ScreenHeader showBrand={false} title="Just between you two." subtitle="Once your partner joins, this is where you talk." />
+        <ScreenHeader showBrand={false} title={tr("Just between you two.")} subtitle={tr("Once your partner joins, this is where you talk.")} />
         <WaitingForPartner workspace={state.workspace} intent="Sexting" />
       </AppShell>
     );
@@ -251,12 +254,13 @@ function ChatRoom({
   loadFailed: boolean;
   onLoadRecovered: () => void;
 }) {
+  const { locale } = useLocale();
   const { workspace, auth } = state;
   const myEmail = auth.email.toLowerCase();
   const e2ee = Boolean(workspace.settings?.roomE2eeEnabled);
   const partner = partnerOf(workspace, auth.email);
   const partnerEmail = (partner?.email || "").toLowerCase();
-  const partnerName = partner?.displayName?.split(" ")[0] || "your partner";
+  const partnerName = partner?.displayName?.split(" ")[0] || tr("your partner");
 
   // The draft lives in <Composer> so typing re-renders only the field.
   const composerRef = useRef<ComposerHandle | null>(null);
@@ -295,7 +299,8 @@ function ChatRoom({
   // so nobody is on the clock to answer.
   const latestSeq = messages.reduce((max, m) => Math.max(max, m.seq), 0);
   const { spice, voice } = useDesireSettings();
-  const sextPrompts = useMemo(() => sextPromptsFor(spice), [spice]);
+
+  const sextPrompts = useMemo(() => { void locale; return sextPromptsFor(spice); }, [spice, locale]);
   // A draft that is only app copy (a plan teaser stem or a prompt chip) is
   // replaced by the next handoff instead of stacking up.
   const isKnownPrefill = useCallback((text: string) => (
@@ -426,8 +431,8 @@ function ChatRoom({
         : current));
       if (dropped.text) composerRef.current?.restore(dropped.text);
       setSendError(detail.serverError
-        ? `Couldn't send a waiting message: ${detail.serverError} It's back in the box below.`
-        : "Couldn't send a waiting message. It's back in the box below.");
+        ? tr("Couldn't send a waiting message: {p0} It's back in the box below.", { p0: detail.serverError })
+        : tr("Couldn't send a waiting message. It's back in the box below."));
     }
     window.addEventListener(OFFLINE_WRITE_DROPPED_EVENT, onDroppedWrite);
     return () => window.removeEventListener(OFFLINE_WRITE_DROPPED_EVENT, onDroppedWrite);
@@ -596,7 +601,7 @@ function ChatRoom({
         setEditingId("");
         composerRef.current?.clear();
       } catch (error) {
-        setSendError(sendErrorCopy(error, "Couldn't save that edit."));
+        setSendError(sendErrorCopy(error, tr("Couldn't save that edit.")));
       } finally {
         setSending(false);
       }
@@ -660,7 +665,7 @@ function ChatRoom({
         : current));
       composerRef.current?.set(text);
       if (replyToMsg) setReplyingTo(replyToMsg);
-      setSendError(sendErrorCopy(error, "Couldn't send."));
+      setSendError(sendErrorCopy(error, tr("Couldn't send.")));
     }
   }
 
@@ -695,7 +700,7 @@ function ChatRoom({
 
   async function handleSendImage(file: File) {
     if (sending) return;
-    if (!file.type.startsWith("image/")) { setSendError("Only images can be sent right now."); return; }
+    if (!file.type.startsWith("image/")) { setSendError(tr("Only images can be sent right now.")); return; }
     setSending(true);
     setSendError("");
     try {
@@ -703,7 +708,7 @@ function ChatRoom({
       // bytes we actually upload, so a 40 MP original that normalizes to
       // ~300 KB is no longer rejected for its pre-shrink size.
       const normalized = await normalizeImageForUpload(file);
-      if (normalized.size > 12 * 1024 * 1024) { setSendError("Image is too large (max 12 MB)."); setSending(false); return; }
+      if (normalized.size > 12 * 1024 * 1024) { setSendError(tr("Image is too large (max 12 MB).")); setSending(false); return; }
       const uploaded = await uploadChatImage({ workspaceId: workspace.id, file: normalized });
       const { message } = await sendChatMessage({ workspaceId: workspace.id, text: "", e2ee, media: uploaded });
       setState((current) => (current.kind === "ready"
@@ -711,7 +716,7 @@ function ChatRoom({
         : current));
       if (navigator.vibrate) navigator.vibrate([6, 16, 8]);
     } catch (error) {
-      setSendError(sendErrorCopy(error, "Couldn't send that image."));
+      setSendError(sendErrorCopy(error, tr("Couldn't send that image.")));
     } finally {
       setSending(false);
     }
@@ -780,8 +785,9 @@ function ChatRoom({
   const [visibleCount, setVisibleCount] = useState(CHAT_WINDOW_INITIAL);
   const hiddenCount = Math.max(0, sortedMessages.length - visibleCount);
   const grouped = useMemo(
-    () => groupByDay(hiddenCount > 0 ? sortedMessages.slice(-visibleCount) : sortedMessages),
-    [sortedMessages, visibleCount, hiddenCount],
+    () => { void locale; return groupByDay(hiddenCount > 0 ? sortedMessages.slice(-visibleCount) : sortedMessages); },
+
+    [sortedMessages, visibleCount, hiddenCount, locale],
   );
   const messagesById = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
   // The newest message from your partner gets the quick warm replies, until
@@ -801,20 +807,20 @@ function ChatRoom({
       <ScreenHeader
         showBrand={false}
         compact
-        title={<>Sext<span className="sr-only"> with {partnerName}</span></>}
+        title={<>{tr("Sext")}<span className="sr-only"> {tr("with")} {partnerName}</span></>}
         subtitle={partnerPresence
-          ? (partnerPresence.online ? "Active now" : `Active ${relativeAgo(partnerPresence.at)}`)
+          ? (partnerPresence.online ? tr("Active now") : tr("Active {p0}", { p0: relativeAgo(partnerPresence.at) }))
           : undefined}
       />
       <PartnerTurnOns workspaceId={workspace.id} variant="strip" />
       <div className="chat-stage">
-        <div className="chat-thread" role="log" aria-label="Messages" ref={threadRef}>
+        <div className="chat-thread" role="log" aria-label={tr("Messages")} ref={threadRef}>
           {/* column-reverse: the DOM-first child renders at the visual BOTTOM, so
               the typing row sits just under the newest message, and the groups are
               emitted newest-first below so they land chronological top-to-bottom. */}
           {partnerTyping && (
             <div className="chat-row is-theirs chat-typing-row">
-              <div className="chat-typing-bubble" role="img" aria-label={`${partnerName} is typing`}>
+              <div className="chat-typing-bubble" role="img" aria-label={tr("{p0} is typing", { p0: partnerName })}>
                 <span className="chat-typing-dot" /><span className="chat-typing-dot" /><span className="chat-typing-dot" />
               </div>
             </div>
@@ -827,9 +833,9 @@ function ChatRoom({
                 </svg>
               </span>
               <p className="chat-empty">{voiced(voice, {
-                gentle: `Just the two of you here. Tell ${partnerName} something you love about them.`,
-                standard: `Just the two of you here. Say something only ${partnerName} gets to read.`,
-                filthy: `Just the two of you here. Tell ${partnerName} exactly what you want done to you.`,
+                gentle: tr("Just the two of you here. Tell {p0} something you love about them.", { p0: partnerName }),
+                standard: tr("Just the two of you here. Say something only {p0} gets to read.", { p0: partnerName }),
+                filthy: tr("Just the two of you here. Tell {p0} exactly what you want done to you.", { p0: partnerName }),
               })}</p>
             </div>
           ) : (
@@ -850,8 +856,8 @@ function ChatRoom({
                   const quote = message.replyToId
                     ? {
                         targetId: message.replyToId,
-                        author: original ? (original.email.toLowerCase() === myEmail ? "You" : partnerName) : "",
-                        preview: original ? messagePreview(original) : "Original message",
+                        author: original ? (original.email.toLowerCase() === myEmail ? tr("You") : partnerName) : "",
+                        preview: original ? messagePreview(original) : tr("Original message"),
                       }
                     : null;
                   return (
@@ -902,8 +908,7 @@ function ChatRoom({
                 type="button"
                 className="chat-load-earlier pressable"
                 onClick={() => setVisibleCount((count) => count + CHAT_WINDOW_STEP)}
-              >
-                Show earlier messages ({hiddenCount})
+              >{tr("Show earlier messages (")}{hiddenCount})
               </button>
             </div>
           )}
@@ -912,14 +917,14 @@ function ChatRoom({
         {(!online || loadFailed) && (
           <p className="chat-offline-banner" role="status">
             {!online
-              ? "You're offline. Texts you send now wait here and go out when you reconnect. Photos and GIFs need a connection."
-              : "Couldn't refresh. You're seeing your last messages."}
+              ? tr("You're offline. Texts you send now wait here and go out when you reconnect. Photos and GIFs need a connection.")
+              : tr("Couldn't refresh. You're seeing your last messages.")}
           </p>
         )}
         {sendError && <p className="chat-error" role="alert">{sendError}</p>}
 
         {showEmoji && (
-          <div className="chat-emoji-palette" role="group" aria-label="Quick emojis">
+          <div className="chat-emoji-palette" role="group" aria-label={tr("Quick emojis")}>
             {XXX_EMOJIS.map((emoji) => (
               <button key={emoji} type="button" className="chat-emoji pressable" onClick={() => composerRef.current?.append(emoji)}>
                 {emoji}
@@ -928,17 +933,17 @@ function ChatRoom({
           </div>
         )}
         {showGifSearch && (
-          <div className="chat-gif-panel" role="group" aria-label="Search GIFs">
+          <div className="chat-gif-panel" role="group" aria-label={tr("Search GIFs")}>
             <input
               className="chat-gif-input"
               type="text"
               value={gifQuery}
               onChange={(e) => setGifQuery(e.target.value)}
-              placeholder="Search GIFs…"
-              aria-label="Search GIFs"
+              placeholder={tr("Search GIFs…")}
+              aria-label={tr("Search GIFs")}
               autoFocus
             />
-            <div className="chat-gif-chips" role="radiogroup" aria-label="Sort GIFs">
+            <div className="chat-gif-chips" role="radiogroup" aria-label={tr("Sort GIFs")}>
               {GIF_ORDERS.map((opt) => (
                 <button
                   key={opt.key}
@@ -948,7 +953,7 @@ function ChatRoom({
                   className={`chat-gif-chip pressable ${gifOrder === opt.key ? "is-on" : ""}`}
                   onClick={() => setGifOrder(opt.key)}
                 >
-                  {opt.label}
+                  {tr(opt.label)}
                 </button>
               ))}
             </div>
@@ -961,11 +966,11 @@ function ChatRoom({
               }}
             >
               {!gifQuery.trim() ? (
-                <p className="chat-gif-hint">Search for a GIF.</p>
+                <p className="chat-gif-hint">{tr("Search for a GIF.")}</p>
               ) : gifQuery.trim() && gifLoading && gifResults.length === 0 ? (
-                <p className="chat-gif-hint">Searching…</p>
+                <p className="chat-gif-hint">{tr("Searching…")}</p>
               ) : !gifQuery.trim() || gifResults.length === 0 ? (
-                <p className="chat-gif-hint">No GIFs — try another word.</p>
+                <p className="chat-gif-hint">{tr("No GIFs — try another word.")}</p>
               ) : (
                 [0, 1].map((col) => (
                   <div key={col} className="chat-gif-col">
@@ -984,7 +989,7 @@ function ChatRoom({
           </div>
         )}
         {showPrompts && !editingId && sextPrompts.length > 0 && (
-          <div className="chat-prompt-row" role="group" aria-label="Sext prompts">
+          <div className="chat-prompt-row" role="group" aria-label={tr("Sext prompts")}>
             {sextPrompts.map((prompt) => (
               <button
                 key={prompt}
@@ -992,7 +997,7 @@ function ChatRoom({
                 className="chat-prompt-chip pressable"
                 onClick={() => { composerRef.current?.handoff(prompt, isKnownPrefill); setShowPrompts(false); }}
               >
-                {prompt.trim()}
+                {tr(prompt.trim())}
               </button>
             ))}
           </div>
@@ -1002,19 +1007,17 @@ function ChatRoom({
           onSubmit={(e) => { e.preventDefault(); composerRef.current?.submit(); }}
         >
           {editingId && (
-            <div className="chat-editing-banner">
-              Editing message
-              <button type="button" className="chat-editing-cancel" onClick={() => { setEditingId(""); composerRef.current?.clear(); }}>Cancel</button>
+            <div className="chat-editing-banner">{tr("Editing message")} <button type="button" className="chat-editing-cancel" onClick={() => { setEditingId(""); composerRef.current?.clear(); }}>{tr("Cancel")}</button>
             </div>
           )}
           {replyingTo && !editingId && (
             <div className="chat-reply-banner">
               <span className="chat-reply-banner-bar" aria-hidden="true" />
               <div className="chat-reply-banner-body">
-                <span className="chat-reply-banner-label">Replying to {replyingTo.email.toLowerCase() === myEmail ? "yourself" : partnerName}</span>
+                <span className="chat-reply-banner-label">{tr("Replying to")} {replyingTo.email.toLowerCase() === myEmail ? tr("yourself") : partnerName}</span>
                 <span className="chat-reply-banner-snippet">{messagePreview(replyingTo)}</span>
               </div>
-              <button type="button" className="chat-editing-cancel" onClick={() => setReplyingTo(null)} aria-label="Cancel reply">×</button>
+              <button type="button" className="chat-editing-cancel" onClick={() => setReplyingTo(null)} aria-label={tr("Cancel reply")}>×</button>
             </div>
           )}
           <input
@@ -1029,7 +1032,7 @@ function ChatRoom({
               <button
                 type="button"
                 className="chat-attach pressable"
-                aria-label={online ? "Send a photo" : "Send a photo (needs a connection)"}
+                aria-label={online ? tr("Send a photo") : tr("Send a photo (needs a connection)")}
                 disabled={sending || !online}
                 onClick={() => { setShowEmoji(false); setShowGifSearch(false); fileInputRef.current?.click(); }}
               >
@@ -1042,7 +1045,7 @@ function ChatRoom({
               <button
                 type="button"
                 className={`chat-attach pressable ${showPrompts ? "is-on" : ""}`}
-                aria-label="Prompts"
+                aria-label={tr("Prompts")}
                 aria-pressed={showPrompts}
                 onClick={() => { setShowPrompts((v) => !v); setShowEmoji(false); setShowGifSearch(false); }}
               >
@@ -1054,7 +1057,7 @@ function ChatRoom({
               <button
                 type="button"
                 className={`chat-attach pressable ${showEmoji ? "is-on" : ""}`}
-                aria-label="Emojis"
+                aria-label={tr("Emojis")}
                 aria-pressed={showEmoji}
                 onClick={() => { setShowEmoji((v) => !v); setShowGifSearch(false); setShowPrompts(false); }}
               >
@@ -1064,13 +1067,11 @@ function ChatRoom({
                 <button
                   type="button"
                   className={`chat-attach chat-gif-toggle pressable ${showGifSearch ? "is-on" : ""}`}
-                  aria-label={online ? "Search GIFs" : "Search GIFs (needs a connection)"}
+                  aria-label={online ? tr("Search GIFs") : tr("Search GIFs (needs a connection)")}
                   aria-pressed={showGifSearch}
                   disabled={!online}
                   onClick={() => { setShowGifSearch((v) => !v); setShowEmoji(false); }}
-                >
-                  GIF
-                </button>
+                >{tr("GIF")} </button>
               )}
             </>
           )}
@@ -1136,6 +1137,7 @@ function ChatBubble({
   onUnsend: () => void;
   onOpenImage: (media: ChatMedia) => void;
 }) {
+  useLocale();
   const reactionCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const reaction of message.reactions || []) counts.set(reaction.emoji, (counts.get(reaction.emoji) || 0) + 1);
@@ -1143,9 +1145,9 @@ function ChatBubble({
   }, [message.reactions]);
 
   const body = message.deletedAt
-    ? "Unsent."
+    ? tr("Unsent.")
     : message.e2eeLocked
-    ? "Locked — unlock Room Encryption to read."
+    ? tr("Locked — unlock Room Encryption to read.")
     : message.text;
 
   // A message whose text is a RedGifs link renders as an embedded GIF. CSP
@@ -1302,7 +1304,7 @@ function ChatBubble({
           <button
             type="button"
             className="chat-more-btn pressable"
-            aria-label="Message actions"
+            aria-label={tr("Message actions")}
             aria-haspopup="true"
             aria-expanded={reacting}
             onClick={(e) => { returnFocusRef.current = e.currentTarget; onLongPress(); }}
@@ -1319,47 +1321,39 @@ function ChatBubble({
             <button
               type="button"
               className="chat-react-backdrop"
-              aria-label="Dismiss reactions"
+              aria-label={tr("Dismiss reactions")}
               tabIndex={-1}
               onClick={closeActions}
             />
             <div ref={actionsRef} className="chat-message-actions">
-            <div className={`chat-react-picker ${mine ? "is-mine" : "is-theirs"}`} role="group" aria-label="React to message">
+            <div className={`chat-react-picker ${mine ? "is-mine" : "is-theirs"}`} role="group" aria-label={tr("React to message")}>
               {REACTION_CHOICES.map(({ glyph, label }) => (
                 <button
                   key={glyph}
                   type="button"
                   className="chat-react-btn pressable"
-                  aria-label={label}
-                  title={label}
+                  aria-label={tr(label)}
+                  title={tr(label)}
                   onClick={() => onReact(glyph)}
                 >
                   {glyph}
                 </button>
               ))}
             </div>
-            <div className={`chat-context-menu ${mine ? "is-mine" : "is-theirs"}`} role="group" aria-label="Message actions">
+            <div className={`chat-context-menu ${mine ? "is-mine" : "is-theirs"}`} role="group" aria-label={tr("Message actions")}>
               <button type="button" className="chat-context-item" onClick={() => { onCloseReact(); onReply(); }}>
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 8V5l-7 7 7 7v-3.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
-                Reply
-              </button>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 8V5l-7 7 7 7v-3.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>{tr("Reply")} </button>
               {!message.media && !message.e2eeLocked && (message.text || "").trim() ? (
                 <button type="button" className="chat-context-item" onClick={() => { onCloseReact(); onCopy(); }}>
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.7" /><path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" strokeWidth="1.7" /></svg>
-                  Copy
-                </button>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.7" /><path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" strokeWidth="1.7" /></svg>{tr("Copy")} </button>
               ) : null}
               {mine && (
                 <button type="button" className="chat-context-item" onClick={() => { onCloseReact(); onEdit(); }}>
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4L18 10l-4-4L4 16v4z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
-                  Edit
-                </button>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4L18 10l-4-4L4 16v4z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>{tr("Edit")} </button>
               )}
               {mine && (
                 <button type="button" className="chat-context-item is-danger" onClick={() => { onCloseReact(); onUnsend(); }}>
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2m-7 0 1 13h8l1-13" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
-                  Unsend
-                </button>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2m-7 0 1 13h8l1-13" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>{tr("Unsend")} </button>
               )}
             </div>
             </div>
@@ -1373,19 +1367,19 @@ function ChatBubble({
           </div>
         )}
         {message.pending ? (
-          <span className={`chat-bubble-meta${message.queued ? " is-queued" : ""}`}>{message.queued ? "Waiting to send" : "Sending…"}</span>
+          <span className={`chat-bubble-meta${message.queued ? " is-queued" : ""}`}>{message.queued ? tr("Waiting to send") : tr("Sending…")}</span>
         ) : !message.deletedAt && (lastInRun || active) ? (
           <span className="chat-bubble-meta">
-            {timeLabel(message.at)}{message.editedAt ? " · edited" : ""}
+            {timeLabel(message.at)}{message.editedAt ? tr(" · edited") : ""}
           </span>
         ) : null}
         {/* No "Seen" read receipt: it turns a sext into a reply owed (research
             recs #4 and #8; Currin, Hubach et al. on non-reciprocated sexts). */}
         {quickReact && !mine && !message.deletedAt && (
-          <div className="chat-quick-reacts" role="group" aria-label="Quick replies">
+          <div className="chat-quick-reacts" role="group" aria-label={tr("Quick replies")}>
             {QUICK_REACTIONS.map(({ glyph, label }) => (
               <button key={glyph} type="button" className="chat-quick-react pressable" onClick={() => onReact(glyph)}>
-                <span aria-hidden="true">{glyph}</span> {label}
+                <span aria-hidden="true">{glyph}</span> {tr(label)}
               </button>
             ))}
           </div>
@@ -1429,6 +1423,7 @@ type GifState =
   | { kind: "failed" };
 
 function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
+  useLocale();
   // Reveal-gated like Off the Shelf: a thread GIF opens HIDDEN behind a gradient
   // placeholder and only plays after a Reveal tap — nothing is fetched or
   // decoded until then, and it can be hidden again. Reveal state is local (each
@@ -1502,7 +1497,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
           type="button"
           className="chat-gif-hidden pressable"
           onClick={(e) => { e.stopPropagation(); setRevealed(true); }}
-          aria-label="Reveal GIF"
+          aria-label={tr("Reveal GIF")}
         >
           <span className="chat-gif-art" aria-hidden="true">
             <span className="art-base" />
@@ -1510,7 +1505,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
             <span className="art-bloom-b" />
             <span className="art-vignette" />
           </span>
-          <span className="chat-gif-reveal-label">🎞️ Reveal</span>
+          <span className="chat-gif-reveal-label">{tr("🎞️ Reveal")}</span>
         </button>
       ) : (
         <>
@@ -1522,13 +1517,13 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
             // user out to Safari.
             <iframe
               src={`https://www.redgifs.com/ifr/${gifId}?hd=1&autoplay=1&muted=1`}
-              title="GIF"
+              title={tr("GIF")}
               className="chat-gif-frame"
               allow="autoplay; encrypted-media"
               loading="lazy"
             />
           ) : state.kind === "loading" ? (
-            <span className="chat-gif-frame chat-gif-loading" aria-label="Loading GIF" />
+            <span className="chat-gif-frame chat-gif-loading" aria-label={tr("Loading GIF")} />
           ) : (
             // No src attribute — playback is attach/detach-managed by the
             // in-view effect above; the video keeps its class and sizing.
@@ -1548,10 +1543,8 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
             type="button"
             className="chat-gif-hide pressable"
             onClick={(e) => { e.stopPropagation(); setRevealed(false); setState({ kind: "loading" }); }}
-            aria-label="Hide GIF"
-          >
-            Hide
-          </button>
+            aria-label={tr("Hide GIF")}
+          >{tr("Hide")} </button>
         </>
       )}
     </div>
@@ -1568,6 +1561,7 @@ function PickerGifTile({ gif, gridRef, onSend }: {
   gridRef: RefObject<HTMLDivElement | null>;
   onSend: () => void;
 }) {
+  useLocale();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [tileRef, inView] = useInView<HTMLButtonElement>({
     once: false,
@@ -1600,7 +1594,7 @@ function PickerGifTile({ gif, gridRef, onSend }: {
       type="button"
       className="chat-gif-tile pressable"
       onClick={onSend}
-      aria-label="Send this GIF"
+      aria-label={tr("Send this GIF")}
     >
       <video
         ref={videoRef}
@@ -1616,6 +1610,7 @@ function PickerGifTile({ gif, gridRef, onSend }: {
 }
 
 function ChatImage({ workspaceId, media, onOpen }: { workspaceId: string; media: ChatMedia; onOpen?: () => void }) {
+  useLocale();
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
   // Fetch + decrypt only when the bubble approaches the viewport. Every image
@@ -1644,10 +1639,10 @@ function ChatImage({ workspaceId, media, onOpen }: { workspaceId: string; media:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inView, workspaceId, media.mediaId, media.key, media.iv]);
 
-  if (failed) return <span className="chat-image-status">Image unavailable</span>;
+  if (failed) return <span className="chat-image-status">{tr("Image unavailable")}</span>;
   // The ref span doubles as the not-yet-visible placeholder (same reserved
   // min-height as the loading state, so no scroll jump when it fills in).
-  if (!url) return <span ref={viewRef} className="chat-image-status" aria-label="Loading image">Loading…</span>;
+  if (!url) return <span ref={viewRef} className="chat-image-status" aria-label={tr("Loading image")}>{tr("Loading…")}</span>;
   // Decrypted blob object URL — next/image can't take these, so a plain img.
   // Tap opens the fullscreen, pinch-zoomable lightbox; stopPropagation keeps the
   // tap from also toggling the bubble's action row. The lightbox reads the same
@@ -1656,11 +1651,11 @@ function ChatImage({ workspaceId, media, onOpen }: { workspaceId: string; media:
     <button
       type="button"
       className="chat-image-open"
-      aria-label="Open image"
+      aria-label={tr("Open image")}
       onClick={(e) => { if (onOpen) { e.stopPropagation(); onOpen(); } }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt="Shared image" className="chat-image" decoding="async" />
+      <img src={url} alt={tr("Shared image")} className="chat-image" decoding="async" />
     </button>
   );
 }
@@ -1740,7 +1735,7 @@ function toggleReaction(reactions: ChatReaction[], myEmail: string, emoji: strin
 function timeLabel(at: string): string {
   const date = new Date(at);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return date.toLocaleTimeString(getActiveLocale() === "ru" ? "ru-RU" : undefined, { hour: "numeric", minute: "2-digit" });
 }
 
 function dayLabel(at: string): string {
@@ -1750,9 +1745,9 @@ function dayLabel(at: string): string {
   const yesterday = new Date();
   yesterday.setDate(today.getDate() - 1);
   const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  if (sameDay(date, today)) return "Today";
-  if (sameDay(date, yesterday)) return "Yesterday";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (sameDay(date, today)) return tr("Today");
+  if (sameDay(date, yesterday)) return tr("Yesterday");
+  return date.toLocaleDateString(getActiveLocale() === "ru" ? "ru-RU" : undefined, { month: "short", day: "numeric" });
 }
 
 function groupByDay(messages: ChatMessage[]): { day: string; items: ChatMessage[] }[] {

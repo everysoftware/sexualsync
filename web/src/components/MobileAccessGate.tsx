@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -29,6 +32,7 @@ const ProductSite = dynamic(() => import("@/components/ProductSite"), {
 });
 
 function GithubMark() {
+  const { t } = useLocale();
   return (
     <svg className="mobile-access-gh-mark" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
       <path
@@ -54,21 +58,22 @@ function evaluateAccess(): GateState {
 function copyTextFor(reason: AccessBlockReason) {
   if (reason === "ios-browser") {
     return {
-      eyebrow: "Safari required",
-      title: "Use Safari to install on iPhone.",
-      body: "iPhone can add Sexualsync to the Home Screen from Safari. Open this link in Safari, then use the Share menu.",
+      eyebrow: tr("Safari required"),
+      title: tr("Use Safari to install on iPhone."),
+      body: tr("iPhone can add Sexualsync to the Home Screen from Safari. Open this link in Safari, then use the Share menu."),
     };
   }
   // "embedded" — plus an unreachable fallback for the desktop reason, which
   // renders the full ProductSite instead of this panel.
   return {
-    eyebrow: "Open in browser",
-    title: "Open Sexualsync in Safari or Chrome.",
-    body: "You are inside an in-app browser. Open this same link in your phone browser, then add it to your Home Screen.",
+    eyebrow: tr("Open in browser"),
+    title: tr("Open Sexualsync in Safari or Chrome."),
+    body: tr("You are inside an in-app browser. Open this same link in your phone browser, then add it to your Home Screen."),
   };
 }
 
 function MobileAccessPage({ reason }: { reason: AccessBlockReason }) {
+  const { t } = useLocale();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const wavesRef = useRef<SVGSVGElement | null>(null);
   const copy = copyTextFor(reason);
@@ -181,16 +186,15 @@ function MobileAccessPage({ reason }: { reason: AccessBlockReason }) {
         </div>
         <div className="mobile-access-lead">
           <p className="mobile-access-eyebrow">{copy.eyebrow}</p>
-          <h1 id="mobile-access-title">{copy.title}</h1>
+          <h1 id="mobile-access-title">{t(copy.title)}</h1>
           <p className="mobile-access-body">{copy.body}</p>
 
           <div className="mobile-access-actions">
             <a className="mobile-access-primary pressable" href="/presentation.html">
-              View presentation
-            </a>
+               {t("View presentation")} </a>
             <a className="mobile-access-github pressable" href={GITHUB_URL} target="_blank" rel="noreferrer">
               <GithubMark />
-              <span>Self-host it on GitHub</span>
+              <span>{t("Self-host it on GitHub")}</span>
             </a>
           </div>
         </div>
@@ -200,6 +204,7 @@ function MobileAccessPage({ reason }: { reason: AccessBlockReason }) {
 }
 
 export default function MobileAccessGate({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
   // Start in "checking" so SSR and first client paint agree, then evaluate
   // synchronously in the mount effect. The holding state is just a dark div
   // — the branded SplashScreen is reserved for the sign-in page's loading

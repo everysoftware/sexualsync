@@ -1,4 +1,6 @@
 "use client";
+import { useLocale } from "@/lib/locale";
+
 
 import Link from "next/link";
 import { useEffect } from "react";
@@ -20,6 +22,7 @@ export default function RouteError({
   retry?: () => void;
   reset?: () => void;
 }) {
+  const { t } = useLocale();
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -34,17 +37,15 @@ export default function RouteError({
         <div className="grain" />
       </div>
       <section className="route-error-panel" role="alert" aria-labelledby="route-error-title">
-        <h1 id="route-error-title">This screen hit a snag.</h1>
-        <p>Nothing you saved is lost. Try the screen again, or head back to Home.</p>
+        <h1 id="route-error-title">{t("This screen hit a snag.")}</h1>
+        <p>{t("Nothing you saved is lost. Try the screen again, or head back to Home.")}</p>
         <div className="route-error-actions">
           {tryAgain && (
             <button type="button" className="btn-primary pressable" onClick={() => tryAgain()}>
-              Try again
-            </button>
+               {t("Try again")} </button>
           )}
           <Link className="btn-ghost pressable" href="/sexboard">
-            Back to Home
-          </Link>
+             {t("Back to Home")} </Link>
         </div>
       </section>
     </main>

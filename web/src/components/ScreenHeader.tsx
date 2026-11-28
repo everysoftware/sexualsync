@@ -1,3 +1,7 @@
+"use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 /**
  * The one screen header. Three screen types, one component (DESIGN.md
  * "Header pattern"):
@@ -26,22 +30,24 @@ export type HeaderBack = { href: string; label: string };
 export type HeaderDone = { href: string; label?: string; ariaLabel?: string };
 
 export function BackControl({ href, label }: HeaderBack) {
+  const { t } = useLocale();
   return (
-    <Link href={href} className="screen-back-link pressable" aria-label={`Back to ${label}`} data-testid="screen-back">
+    <Link href={href} className="screen-back-link pressable" aria-label={t("Back to {value0}").replace("{value0}", String(label))} data-testid="screen-back">
       <span className="screen-back-circle" aria-hidden="true">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
           <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <span className="screen-back-label" aria-hidden="true">{label}</span>
+      <span className="screen-back-label" aria-hidden="true">{t(label)}</span>
     </Link>
   );
 }
 
 export function DonePill({ href, label = "Done", ariaLabel }: HeaderDone) {
+  const { t } = useLocale();
   return (
     <Link href={href} className="done-pill pressable" aria-label={ariaLabel} data-testid="screen-done">
-      {label}
+      {t(label)}
     </Link>
   );
 }
@@ -78,6 +84,7 @@ export default function ScreenHeader({
   // Page variant only: the smaller serif headline and tighter padding.
   compact?: boolean;
 }) {
+  const { t } = useLocale();
   const trailingNode = done ? <DonePill {...done} /> : trailing;
 
   if (variant === "bar") {
@@ -88,7 +95,7 @@ export default function ScreenHeader({
         </div>
         {title && (
           <h1 className={`sheet-title screen-header-bar-title${titleHidden ? " sr-only" : ""}`}>
-            {title}
+            {typeof title === "string" ? t(title) : title}
           </h1>
         )}
         <div className="screen-header-bar-end">
@@ -111,14 +118,14 @@ export default function ScreenHeader({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {showBrand && <BrandWordmark className="mb-4" />}
-          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+          {eyebrow && <p className="eyebrow">{typeof eyebrow === "string" ? t(eyebrow) : eyebrow}</p>}
           {title && (
             <h1 className={titleHidden ? "sr-only" : `font-display italic ${compact ? "text-display-md" : "text-display-lg"} leading-tight text-ink`}>
-              {title}
+              {typeof title === "string" ? t(title) : title}
             </h1>
           )}
           {subtitle && (
-            <p className="mt-1 text-sm text-ink-2">{subtitle}</p>
+            <p className="mt-1 text-sm text-ink-2">{typeof subtitle === "string" ? t(subtitle) : subtitle}</p>
           )}
         </div>
         {trailingNode && <div className="screen-header-trailing">{trailingNode}</div>}

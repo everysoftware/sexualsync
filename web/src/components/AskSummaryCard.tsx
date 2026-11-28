@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import { useEffect, useId, useRef } from "react";
 import { AskHero } from "@/components/AskReplyCard";
 import { splitActLabel } from "@/lib/act-label";
@@ -36,6 +38,7 @@ export default function AskSummaryCard({
   when: string;
   autoFocus?: boolean;
 }) {
+  useLocale();
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const now = useNow(60 * 1000);
@@ -52,7 +55,7 @@ export default function AskSummaryCard({
   const feedback = String(request.feedback || "").trim();
   const isMaybe = request.status === "maybe";
   const hasReply = actDecisions.length > 0 || counters.length > 0 || Boolean(feedback) || isMaybe;
-  const replyHeading = mine ? `${partnerName}'s reply` : "Your reply";
+  const replyHeading = mine ? tr("{p0}'s reply", { p0: partnerName }) : tr("Your reply");
   // One answer for every requested Act reads as one line, not the Acts again.
   const firstDecision = actDecisions[0]?.decision;
   const uniform = actDecisions.length > 0
@@ -66,7 +69,7 @@ export default function AskSummaryCard({
   const uniformVerdict = !uniform
     ? ""
     : firstDecision === "Yes"
-      ? (many ? "Yes to all of it." : "Yes.")
+      ? (many ? tr("Yes to all of it.") : tr("Yes."))
       : passOutcomeLine(request, { mine, partnerName });
   const reassurance = plainPass ? passReassuranceFor(request.passNote) : null;
   const rainCheckDate = reassurance?.rainCheck && request.rainCheckAt ? new Date(request.rainCheckAt) : null;
@@ -85,18 +88,18 @@ export default function AskSummaryCard({
       <AskHero
         headingId={headingId}
         headingRef={headingRef}
-        kicker={mine ? `You asked ${partnerName}${when ? ` · ${when}` : ""}` : `From ${partnerName}${when ? ` · ${when}` : ""}`}
-        heading={mine ? "You asked for" : `${partnerName} wanted`}
+        kicker={mine ? tr("You asked {p0}{p1}", { p0: partnerName, p1: when ? ` · ${when}` : "" }) : tr("From {p0}{p1}", { p0: partnerName, p1: when ? ` · ${when}` : "" })}
+        heading={mine ? tr("You asked for") : tr("{p0} wanted", { p0: partnerName })}
         categories={request.categories}
         chips={(
           <>
-            <span className={chipClass} data-testid="ask-status">{status.label}</span>
+            <span className={chipClass} data-testid="ask-status">{tr(status.label)}</span>
             <span className="chip" data-testid="ask-timing-chip">{planDate ? planLabel(planDate, new Date(now)) : currentTimingLabel(request)}</span>
-            <span className="chip">{request.filming === "Yes" ? "Filming ok" : "No filming"}</span>
+            <span className="chip">{request.filming === "Yes" ? tr("Filming ok") : tr("No filming")}</span>
           </>
         )}
         note={request.note}
-        noteAuthor={mine ? "Your note" : `${partnerName}'s note`}
+        noteAuthor={mine ? tr("Your note") : tr("{p0}'s note", { p0: partnerName })}
         limits={request.boundaryConflicts}
       />
 
@@ -105,8 +108,7 @@ export default function AskSummaryCard({
           <h2 id={`${headingId}-reply`} className="reply-summary-title">{replyHeading}</h2>
 
           {isMaybe && (
-            <p className="reply-summary-line">
-              Maybe. {mine ? `${partnerName} is` : "You're"} deciding closer to {timingCopyForRequest(request)}.
+            <p className="reply-summary-line">{tr("Maybe.")} {mine ? tr("{p0} is", { p0: partnerName }) : tr("You're")} {tr("deciding closer to")} {timingCopyForRequest(request)}.
             </p>
           )}
 
@@ -116,8 +118,8 @@ export default function AskSummaryCard({
 
           {reassurance && (!mine || reassurance.id === "love_asked") && (
             <figure className="reply-pass-figure" data-testid="ask-pass-quote">
-              <blockquote className="reply-pass-quote">&ldquo;{reassurance.quote}&rdquo;</blockquote>
-              <figcaption className="reply-note-label">{mine ? partnerName : "You added"}</figcaption>
+              <blockquote className="reply-pass-quote">&ldquo;{tr(reassurance.quote)}&rdquo;</blockquote>
+              <figcaption className="reply-note-label">{mine ? partnerName : tr("You added")}</figcaption>
             </figure>
           )}
 
@@ -125,18 +127,16 @@ export default function AskSummaryCard({
             <p className="reply-pass-rain" data-testid="ask-rain-check">
               {rainCheckDate.getTime() <= now
                 ? (mine
-                  ? `Rain check for ${rainCheckWhen(request)}. It's on Home now, and you decide.`
-                  : `${partnerName} can bring it back now if they want to. Nothing is sent for you.`)
+                  ? tr("Rain check for {p0}. It's on Home now, and you decide.", { p0: rainCheckWhen(request) })
+                  : tr("{p0} can bring it back now if they want to. Nothing is sent for you.", { p0: partnerName }))
                 : (mine
-                  ? `Rain check for ${rainCheckWhen(request)}. It comes back to you on Home (${planLabel(rainCheckDate, new Date(now))}), and you decide.`
-                  : `It comes back to ${partnerName} as a suggestion (${planLabel(rainCheckDate, new Date(now))}). Nothing is sent for you.`)}
+                  ? tr("Rain check for {p0}. It comes back to you on Home ({p1}), and you decide.", { p0: rainCheckWhen(request), p1: planLabel(rainCheckDate, new Date(now)) })
+                  : tr("It comes back to {p0} as a suggestion ({p1}). Nothing is sent for you.", { p0: partnerName, p1: planLabel(rainCheckDate, new Date(now)) }))}
             </p>
           )}
 
           {withdrawn && (
-            <p className="reply-summary-line" data-testid="ask-withdrawn">
-              Change of plans. It came off the Sexboard for both of you, and nothing is counted.
-            </p>
+            <p className="reply-summary-line" data-testid="ask-withdrawn">{tr("Change of plans. It came off the Sexboard for both of you, and nothing is counted.")} </p>
           )}
 
           {actDecisions.length > 0 && !uniformVerdict && (
@@ -151,7 +151,7 @@ export default function AskSummaryCard({
                       <span>{text}</span>
                     </span>
                     <span className={item.decision === "Yes" ? "chip chip-primary" : item.decision === "No" ? "chip chip-no" : "chip"}>
-                      {word}
+                      {tr(word)}
                     </span>
                   </li>
                 );
@@ -162,11 +162,11 @@ export default function AskSummaryCard({
           {counters.length > 0 && (
             <div className="reply-summary-counter" data-testid="ask-counter">
               <h3 className="reply-summary-subtitle">
-                {request.counterAcceptedAt ? "Counter, accepted" : "Countered with"}
+                {request.counterAcceptedAt ? tr("Counter, accepted") : tr("Countered with")}
               </h3>
               {actCounters.length > 0 && (
                 <>
-                  <ul className="reply-summary-rows" aria-label="Offered instead">
+                  <ul className="reply-summary-rows" aria-label={tr("Offered instead")}>
                     {actCounters.map((item, index) => {
                       const { emoji, text } = splitActLabel(item.label);
                       return (
@@ -183,18 +183,18 @@ export default function AskSummaryCard({
               )}
               {timingCounter && (
                 <p className="reply-summary-line">
-                  {timingCounter.label}{originalTiming && originalTiming !== timingCounter.label.toLowerCase() ? ` instead of ${originalTiming}` : ""}
+                  {tr(timingCounter.label)}{originalTiming && originalTiming !== timingCounter.label.toLowerCase() ? tr(" instead of {p0}", { p0: tr(originalTiming) }) : ""}
                 </p>
               )}
               {filmingCounter && (
-                <p className="reply-summary-line">Filming: {filmingCounter.label}</p>
+                <p className="reply-summary-line">{tr("Filming:")} {tr(filmingCounter.label)}</p>
               )}
             </div>
           )}
 
           {feedback && (
             <figure className="reply-note">
-              <figcaption className="reply-note-label">{mine ? `${partnerName}'s note` : "Your note"}</figcaption>
+              <figcaption className="reply-note-label">{mine ? tr("{p0}'s note", { p0: partnerName }) : tr("Your note")}</figcaption>
               <blockquote className="reply-note-text">{feedback}</blockquote>
             </figure>
           )}

@@ -1,3 +1,5 @@
+import { translate as tr } from "./locale-string";
+
 /**
  * Warm passes, rain checks and the re-ask cooldown for Asks.
  *
@@ -28,10 +30,10 @@ export type PassReassurance = {
 };
 
 export const PASS_REASSURANCES: PassReassurance[] = [
-  { id: "still_want", chip: "Not tonight, I still want you", quote: "Not tonight. I still want you.", rainCheck: false },
-  { id: "love_asked", chip: "Love that you asked", quote: "Love that you asked.", rainCheck: false },
-  { id: "this_weekend", chip: "Ask me this weekend", quote: "Ask me again this weekend.", rainCheck: true },
-  { id: "next_week", chip: "Rain check: next week", quote: "Rain check. Ask me again next week.", rainCheck: true },
+  { id: "still_want", get chip() { return tr("Not tonight, I still want you"); }, get quote() { return tr("Not tonight. I still want you."); }, rainCheck: false },
+  { id: "love_asked", get chip() { return tr("Love that you asked"); }, get quote() { return tr("Love that you asked."); }, rainCheck: false },
+  { id: "this_weekend", get chip() { return tr("Ask me this weekend"); }, get quote() { return tr("Ask me again this weekend."); }, rainCheck: true },
+  { id: "next_week", get chip() { return tr("Rain check: next week"); }, get quote() { return tr("Rain check. Ask me again next week."); }, rainCheck: true },
 ];
 
 // Same window as the server's REASK_COOLDOWN_MS.
@@ -70,9 +72,9 @@ export function isPlainPass(request: RequestRecord): boolean {
 /** "this weekend" / "next week" / "Saturday" for a rain check time. */
 export function rainCheckWhen(request: RequestRecord): string {
   const reassurance = passReassuranceFor(request.passNote);
-  if (reassurance?.id === "this_weekend") return "this weekend";
-  if (reassurance?.id === "next_week") return "next week";
-  return "later";
+  if (reassurance?.id === "this_weekend") return tr("this weekend");
+  if (reassurance?.id === "next_week") return tr("next week");
+  return tr("later");
 }
 
 /**
@@ -82,23 +84,23 @@ export function rainCheckWhen(request: RequestRecord): string {
 export function passOutcomeLine(request: RequestRecord, { mine, partnerName }: { mine: boolean; partnerName: string }): string {
   const reassurance = passReassuranceFor(request.passNote);
   if (!mine) {
-    if (reassurance?.rainCheck) return `You passed for now and offered a rain check for ${rainCheckWhen(request)}.`;
-    return "You passed for now. No reason needed.";
+    if (reassurance?.rainCheck) return tr("You passed for now and offered a rain check for {when}.", { when: rainCheckWhen(request) });
+    return tr("You passed for now. No reason needed.");
   }
-  if (reassurance?.id === "still_want") return `Not tonight, but ${partnerName} still wants you.`;
-  if (reassurance?.rainCheck) return `${partnerName} passed for now and wants you to ask again ${rainCheckWhen(request)}.`;
-  return `${partnerName} passed for now. No reason needed.`;
+  if (reassurance?.id === "still_want") return tr("Not tonight, but {partner} still wants you.", { partner: partnerName });
+  if (reassurance?.rainCheck) return tr("{partner} passed for now and wants you to ask again {when}.", { partner: partnerName, when: rainCheckWhen(request) });
+  return tr("{partner} passed for now. No reason needed.", { partner: partnerName });
 }
 
 /** Activity + toast copy for a pass room event (`passed` or `passed_<id>`). */
 export function passActivityText(action: string, actorFirstName: string): string {
-  const who = actorFirstName || "Your partner";
+  const who = actorFirstName || tr("Your partner");
   switch (action) {
-    case "passed_still_want": return `Not tonight, but ${who} still wants you.`;
-    case "passed_love_asked": return `${who} passed for now, and loved that you asked.`;
-    case "passed_this_weekend": return `${who} said ask again this weekend.`;
-    case "passed_next_week": return `${who} took a rain check for next week.`;
-    default: return `${who} passed for now. No reason needed.`;
+    case "passed_still_want": return tr("Not tonight, but {partner} still wants you.", { partner: who });
+    case "passed_love_asked": return tr("{partner} passed for now, and loved that you asked.", { partner: who });
+    case "passed_this_weekend": return tr("{partner} said ask again this weekend.", { partner: who });
+    case "passed_next_week": return tr("{partner} took a rain check for next week.", { partner: who });
+    default: return tr("{partner} passed for now. No reason needed.", { partner: who });
   }
 }
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import { FormEvent, KeyboardEvent, Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -66,6 +68,7 @@ type LoadState =
     };
 
 export default function KinkQueryPage() {
+  useLocale();
   return (
     <Suspense fallback={<KinkShell><SkeletonList count={3} /></KinkShell>}>
       <KinkByQuery />
@@ -74,6 +77,7 @@ export default function KinkQueryPage() {
 }
 
 function KinkByQuery() {
+  useLocale();
   const params = useSearchParams();
   const router = useRouter();
   const id = params.get("id") || "";
@@ -145,7 +149,7 @@ function KinkByQuery() {
           setState({ kind: "unauthorized" });
           return;
         }
-        setState({ kind: "error", message: error instanceof Error ? error.message : "Something went sideways." });
+        setState({ kind: "error", message: error instanceof Error ? error.message : tr("Something went sideways.") });
       }
     })();
     return () => {
@@ -168,9 +172,10 @@ function KinkByQuery() {
 }
 
 function KinkShell({ children }: { children: React.ReactNode }) {
+  useLocale();
   return (
     <AppShell>
-      <ScreenHeader variant="bar" back={{ href: "/inspiration", label: "Inspiration" }} title="Kink" />
+      <ScreenHeader variant="bar" back={{ href: "/inspiration", label: tr("Inspiration") }} title={tr("Kink")} />
       {children}
     </AppShell>
   );
@@ -259,40 +264,41 @@ function Body({
   onReload: () => void;
   highlightedFromActivity: boolean;
 }) {
+  useLocale();
   if (state.kind === "loading") return <SkeletonList count={3} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to see this Kink."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={tr("Session expired")}
+        body={tr("Sign in again to see this Kink.")}
+        action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "missing") {
     return (
       <EmptyState
-        title="Kink not found"
-        body="It may have been deleted or moved out of Inspiration."
-        action={<Link href="/inspiration" className="btn-ghost">Back to Inspiration</Link>}
+        title={tr("Kink not found")}
+        body={tr("It may have been deleted or moved out of Inspiration.")}
+        action={<Link href="/inspiration" className="btn-ghost">{tr("Back to Inspiration")}</Link>}
       />
     );
   }
   if (state.kind === "no-workspace") {
     return (
       <EmptyState
-        title="Set up your room"
-        body="You're signed in, but you don't have a partner-paired room yet."
-        action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+        title={tr("Set up your room")}
+        body={tr("You're signed in, but you don't have a partner-paired room yet.")}
+        action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
     return (
       <ErrorState
-        title="Couldn't load Kink"
+        title={tr("Couldn't load Kink")}
         body={state.message}
-        action={<button className="btn-ghost" onClick={onReload}>Try again</button>}
+        action={<button className="btn-ghost" onClick={onReload}>{tr("Try again")}</button>}
       />
     );
   }
@@ -317,6 +323,7 @@ function KinkDetail({
   onArchive: () => void;
   highlightedFromActivity: boolean;
 }) {
+  useLocale();
   const [comment, setComment] = useState("");
   const [savingReaction, setSavingReaction] = useState("");
   const [savingComment, setSavingComment] = useState(false);
@@ -331,7 +338,7 @@ function KinkDetail({
   const [archiveError, setArchiveError] = useState("");
   const me = normalizeEmail(state.auth.email);
   const partner = partnerOf(state.workspace, state.auth.email);
-  const partnerName = partner?.displayName?.split(" ")[0] || "your partner";
+  const partnerName = partner?.displayName?.split(" ")[0] || tr("your partner");
   const activeReaction = state.kink.reactions.find((reaction) => normalizeEmail(reaction.by) === me) || null;
   const active = responseForEmail(state.kink, me);
   // Optimistic reaction state, ported from _VaultCard. We render this over the
@@ -352,15 +359,15 @@ function KinkDetail({
   const mine = normalizeEmail(state.kink.addedByEmail) === me;
   // "From → to" identity line: kink author, then who it's aimed at (their
   // partner). When the partner authored it, it's aimed at the viewer ("you").
-  const authorFirst = (state.kink.addedByName || "Someone").trim().split(/\s+/)[0] || "Someone";
+  const authorFirst = (state.kink.addedByName || tr("Someone")).trim().split(/\s+/)[0] || tr("Someone");
   const recipientFirst = mine ? partnerName : "you";
   const liveCaption = mine
     ? primaryPartnerResponse?.caption
       || (partnerRepliedInComments
-        ? `${partnerName} replied in comments.`
-        : `Shared. If ${partnerName} reacts, you'll see it here. No reply needed.`)
+        ? tr("{p0} replied in comments.", { p0: partnerName })
+        : tr("Shared. If {p0} reacts, you'll see it here. No reply needed.", { p0: partnerName }))
     : (myReactionId ? active?.caption || optimisticOption?.label : null)
-      || "React if you like. No reply needed, and your partner sees the words, not just the emoji.";
+      || tr("React if you like. No reply needed, and your partner sees the words, not just the emoji.");
   const normTag = state.kink.e2eeLocked ? null : normTagFor(state.kink.text);
   // A positive response from either side is the moment to plan it.
   const positiveIds = new Set(["hell_yeah", "me_too", "tell_me_more", "curious"]);
@@ -371,7 +378,7 @@ function KinkDetail({
   // The Kink's own words go to Sext through a one-shot handoff, never the URL
   // (lib/chat-draft): a query string leaves the device on navigation.
   const talkHref = CHAT_DRAFT_HANDOFF_HREF;
-  const stashTalkDraft = () => { stashChatDraft(`About "${state.kink.text.slice(0, 140)}": `); };
+  const stashTalkDraft = () => { stashChatDraft(tr("About \"{p0}\": ", { p0: state.kink.text.slice(0, 140) })); };
   const askHref = `/ask?kink=${encodeURIComponent(state.kink.id)}`;
 
   useEffect(() => {
@@ -448,7 +455,7 @@ function KinkDetail({
       // Server rejected the write — roll back to whatever the prop said before
       // the optimistic flip and surface a visible error.
       setPendingReaction(prior);
-      setReactionError("Couldn't save that reaction. Try again.");
+      setReactionError(tr("Couldn't save that reaction. Try again."));
     } finally {
       setSavingReaction("");
     }
@@ -462,7 +469,7 @@ function KinkDetail({
     const optimisticComment: KinkComment = {
       id: `optimistic-${Date.now()}`,
       email: state.auth.email,
-      name: state.auth.person || "You",
+      name: state.auth.person || tr("You"),
       text: clean,
       at: new Date().toISOString(),
     };
@@ -483,7 +490,7 @@ function KinkDetail({
       // Keep the draft so the typed comment isn't lost on a flaky connection.
       onBacklogChange(previousBacklog);
       setComment(clean);
-      setCommentError("Couldn't add that comment. Try again.");
+      setCommentError(tr("Couldn't add that comment. Try again."));
     } finally {
       setSavingComment(false);
     }
@@ -491,7 +498,7 @@ function KinkDetail({
 
   async function saveCommentEdit(commentId: string, nextText: string) {
     const clean = nextText.trim();
-    if (!clean) throw new Error("Comment text is required");
+    if (!clean) throw new Error(tr("Comment text is required"));
     const backlog = await updateKinkComment({
       workspaceId: state.workspace.id,
       id: state.kink.id,
@@ -514,7 +521,7 @@ function KinkDetail({
       onBacklogChange(backlog);
     } catch {
       // Stay in edit mode with the draft intact so the rewrite isn't lost.
-      setEditError("Couldn't save that edit. Try again.");
+      setEditError(tr("Couldn't save that edit. Try again."));
     } finally {
       setBusyIdea("");
     }
@@ -530,7 +537,7 @@ function KinkDetail({
       if (navigator.vibrate) navigator.vibrate(4);
       onArchive();
     } catch {
-      setArchiveError("Couldn't archive this. Try again.");
+      setArchiveError(tr("Couldn't archive this. Try again."));
     } finally {
       setBusyIdea("");
     }
@@ -564,13 +571,13 @@ function KinkDetail({
             className="input min-h-[132px] resize-none"
             value={editText}
             onChange={(event) => setEditText(event.target.value)}
-            aria-label="Edit kink"
+            aria-label={tr("Edit kink")}
             autoCapitalize="none"
             autoCorrect="on"
             spellCheck
             inputMode="text"
           />
-          <div className="kink-intent-row mt-3" role="radiogroup" aria-label="What this is">
+          <div className="kink-intent-row mt-3" role="radiogroup" aria-label={tr("What this is")}>
             {INTENT_OPTIONS.map((option) => (
               <button
                 key={option}
@@ -580,16 +587,14 @@ function KinkDetail({
                 className={`kink-intent-chip pressable ${editIntent === option ? "is-active" : ""}`}
                 onClick={() => setEditIntent((current) => (current === option ? "" : option))}
               >
-                {INTENT_LABELS[option]}
+                {tr(INTENT_LABELS[option])}
               </button>
             ))}
           </div>
           <div className="mt-3 flex gap-2">
-            <button type="button" className="btn-ghost flex-1" onClick={() => { setEditing(false); setEditText(state.kink.text); setEditIntent(state.kink.intent || ""); }} disabled={Boolean(busyIdea)}>
-              Cancel
-            </button>
+            <button type="button" className="btn-ghost flex-1" onClick={() => { setEditing(false); setEditText(state.kink.text); setEditIntent(state.kink.intent || ""); }} disabled={Boolean(busyIdea)}>{tr("Cancel")} </button>
             <button type="submit" className="btn-primary flex-1" disabled={!editText.trim() || Boolean(busyIdea)}>
-              {busyIdea === "edit" ? "Saving..." : "Save"}
+              {busyIdea === "edit" ? tr("Saving...") : tr("Save")}
             </button>
           </div>
           {editError && (
@@ -606,49 +611,49 @@ function KinkDetail({
         <div className="kink-context-row">
           {state.kink.intent && (
             <span className={`kink-intent-pill is-${state.kink.intent}`} data-testid="kink-intent-pill">
-              {INTENT_LABELS[state.kink.intent]}
+              {tr(INTENT_LABELS[state.kink.intent])}
             </span>
           )}
           {normTag && (
             <>
-              <span className="kink-norm-tag" data-testid="kink-norm-tag">{normTag.label}</span>
-              <Link href={`/inspiration/why#${normTag.anchor}`} className="kink-norm-link">Why we say this</Link>
+              <span className="kink-norm-tag" data-testid="kink-norm-tag">{tr(normTag.label)}</span>
+              <Link href={`/inspiration/why#${normTag.anchor}`} className="kink-norm-link">{tr("Why we say this")}</Link>
             </>
           )}
         </div>
       )}
 
-      <p className="eyebrow kd-eyebrow">How this lands</p>
+      <p className="eyebrow kd-eyebrow">{tr("How this lands")}</p>
       <p className="kd-live-caption" aria-live="polite">
-        {liveCaption}
+        {tr(liveCaption || "")}
       </p>
 
       <div className="kd-tray-wrap">
         {mine ? (
-          <div className={`kd-tray kd-tray-readonly ${primaryPartnerResponse ? responseTrayClass(primaryPartnerResponse) : partnerRepliedInComments ? "is-commented" : "is-waiting"}`} role="status" aria-label="Partner response to this Kink">
+          <div className={`kd-tray kd-tray-readonly ${primaryPartnerResponse ? responseTrayClass(primaryPartnerResponse) : partnerRepliedInComments ? "is-commented" : "is-waiting"}`} role="status" aria-label={tr("Partner response to this Kink")}>
             {partnerResponses.length ? partnerResponses.map((reaction) => (
               <span
                 key={`${reaction.email}-${reaction.id}`}
                 className={`reaction is-active is-readonly ${reaction.tone === "no" ? "is-pass" : ""}`}
-                aria-label={reaction.label}
+                aria-label={tr(reaction.label)}
               >
                 <span className="reaction-emoji">{reaction.glyph}</span>
               </span>
             )) : partnerRepliedInComments ? (
               <span className="kd-tray-empty is-commented">
                 <span className="kd-comment-dot" aria-hidden="true" />
-                <span>Replied in comments</span>
+                <span>{tr("Replied in comments")}</span>
               </span>
             ) : (
               <span className="kd-tray-empty is-waiting">
                 <span className="kd-waiting-dot" aria-hidden="true" />
-                <span>Shared with {partnerName}</span>
+                <span>{tr("Shared with")} {partnerName}</span>
               </span>
             )}
           </div>
         ) : (
           <>
-          <div className="kd-quick-row" role="group" aria-label="Quick replies">
+          <div className="kd-quick-row" role="group" aria-label={tr("Quick replies")}>
             {QUICK_REPLIES.map((reply) => {
               const option = state.backlog.reactionCatalog.find((candidate) => candidate.id === reply.id) || reply.fallback;
               return (
@@ -661,12 +666,12 @@ function KinkDetail({
                   disabled={Boolean(savingReaction)}
                 >
                   <span aria-hidden="true">{option.glyph}</span>
-                  {reply.text}
+                  {tr(reply.text)}
                 </button>
               );
             })}
           </div>
-          <div className="kd-tray" role="group" aria-label="React to this Kink">
+          <div className="kd-tray" role="group" aria-label={tr("React to this Kink")}>
             {state.backlog.reactionCatalog.filter((option) => !QUICK_REPLY_IDS.has(option.id)).map((option) => (
               <button
                 key={option.id}
@@ -674,7 +679,7 @@ function KinkDetail({
                 className={`reaction pressable ${myReactionId === option.id ? "is-active" : ""} ${option.tone === "no" ? "is-pass" : ""}`}
                 onClick={() => react(option)}
                 aria-pressed={myReactionId === option.id}
-                aria-label={option.label}
+                aria-label={tr(option.label)}
                 disabled={Boolean(savingReaction)}
               >
                 <span className="reaction-emoji">{option.glyph}</span>
@@ -684,9 +689,9 @@ function KinkDetail({
           </>
         )}
         {mine
-          ? primaryPartnerResponse && <p className="kd-tray-label">{primaryPartnerResponse.label}</p>
+          ? primaryPartnerResponse && <p className="kd-tray-label">{tr(primaryPartnerResponse.label)}</p>
           : (active?.label || optimisticOption?.label) && (
-              <p className="kd-tray-label">{active?.label || optimisticOption?.label}</p>
+              <p className="kd-tray-label">{tr(active?.label || optimisticOption?.label || "")}</p>
             )}
         {reactionError && (
           <p className="text-sm mt-2" role="alert" aria-live="assertive" style={{ color: "rgb(var(--no-rgb))" }}>
@@ -696,25 +701,23 @@ function KinkDetail({
       </div>
 
       {hasPositiveOverlap && !state.kink.e2eeLocked && (
-        <section className="kd-next" aria-label="Make it happen">
+        <section className="kd-next" aria-label={tr("Make it happen")}>
           {talkFirstOpen ? (
             <div className="kd-talk-first" role="dialog" aria-modal="false" aria-labelledby="kd-talk-first-title">
-              <p id="kd-talk-first-title" className="kd-talk-first-title">Worth a talk first?</p>
-              <p className="kd-talk-first-body">
-                Other people and pain are the ones most worth talking through before they become a plan. Say what would make it hot, and where the lines are.
-              </p>
+              <p id="kd-talk-first-title" className="kd-talk-first-title">{tr("Worth a talk first?")}</p>
+              <p className="kd-talk-first-body">{tr("Other people and pain are the ones most worth talking through before they become a plan. Say what would make it hot, and where the lines are.")} </p>
               <div className="kd-next-actions">
-                <Link href={talkHref} onClick={stashTalkDraft} className="btn-primary kd-next-btn">Talk first</Link>
-                <Link href={askHref} className="btn-ghost kd-next-btn">Make it an Ask anyway</Link>
+                <Link href={talkHref} onClick={stashTalkDraft} className="btn-primary kd-next-btn">{tr("Talk first")}</Link>
+                <Link href={askHref} className="btn-ghost kd-next-btn">{tr("Make it an Ask anyway")}</Link>
               </div>
             </div>
           ) : (
             <div className="kd-next-actions">
-              <Link href={talkHref} onClick={stashTalkDraft} className="btn-ghost kd-next-btn">Talk about it</Link>
+              <Link href={talkHref} onClick={stashTalkDraft} className="btn-ghost kd-next-btn">{tr("Talk about it")}</Link>
               {highRisk ? (
-                <button type="button" className="btn-ghost kd-next-btn" onClick={() => setTalkFirstOpen(true)}>Make it an Ask</button>
+                <button type="button" className="btn-ghost kd-next-btn" onClick={() => setTalkFirstOpen(true)}>{tr("Make it an Ask")}</button>
               ) : (
-                <Link href={askHref} className="btn-ghost kd-next-btn">Make it an Ask</Link>
+                <Link href={askHref} className="btn-ghost kd-next-btn">{tr("Make it an Ask")}</Link>
               )}
             </div>
           )}
@@ -722,7 +725,7 @@ function KinkDetail({
       )}
 
       <section className="kd-section">
-        <p className="eyebrow">Comments · <em>{state.kink.comments.length}</em></p>
+        <p className="eyebrow">{tr("Comments ·")} <em>{state.kink.comments.length}</em></p>
         <div className="kd-thread">
           {state.kink.comments.map((entry) => (
             <CommentBubble key={entry.id} entry={entry} me={me} onEdit={saveCommentEdit} />
@@ -732,8 +735,8 @@ function KinkDetail({
               className="input min-h-[92px] resize-none"
               value={comment}
               onChange={(event) => setComment(event.target.value)}
-              placeholder="Leave a note…"
-              aria-label="Leave a comment"
+              placeholder={tr("Leave a note…")}
+              aria-label={tr("Leave a comment")}
               autoCapitalize="none"
               autoCorrect="on"
               spellCheck
@@ -741,17 +744,15 @@ function KinkDetail({
             />
             <div className="kd-reply-actions">
               <button type="submit" className="kd-comment-submit" disabled={!comment.trim() || savingComment}>
-                {savingComment ? "Adding…" : "Add comment"}
+                {savingComment ? tr("Adding…") : tr("Add comment")}
               </button>
             </div>
             {mine && !editing && (
               <div className="kd-owner-row">
-                <button type="button" className="kd-owner-button" onClick={() => setEditing(true)} disabled={Boolean(busyIdea)}>
-                  Edit
-                </button>
+                <button type="button" className="kd-owner-button" onClick={() => setEditing(true)} disabled={Boolean(busyIdea)}>{tr("Edit")} </button>
                 <span className="kd-owner-sep" aria-hidden="true" />
                 <button type="button" className="kd-owner-button kd-archive-button" onClick={buryIdea} disabled={Boolean(busyIdea)}>
-                  {busyIdea === "delete" ? "Moving…" : "Move to archive"}
+                  {busyIdea === "delete" ? tr("Moving…") : tr("Move to archive")}
                 </button>
               </div>
             )}
@@ -782,6 +783,7 @@ function CommentBubble({
   me: string;
   onEdit: (commentId: string, text: string) => Promise<void>;
 }) {
+  useLocale();
   const own = normalizeEmail(entry.email) === me;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(entry.text);
@@ -813,7 +815,7 @@ function CommentBubble({
       await onEdit(entry.id, clean);
       setEditing(false);
     } catch {
-      setError("Couldn't save that edit. Try again.");
+      setError(tr("Couldn't save that edit. Try again."));
     } finally {
       setBusy(false);
     }
@@ -824,13 +826,13 @@ function CommentBubble({
       className={`kd-msg ${own ? "kd-msg-you kd-msg-editable" : "kd-msg-her"}`}
       role={own && !editing ? "button" : undefined}
       tabIndex={own && !editing ? 0 : undefined}
-      aria-label={own && !editing ? "Edit comment" : undefined}
+      aria-label={own && !editing ? tr("Edit comment") : undefined}
       onClick={own && !editing ? startEditing : undefined}
       onKeyDown={handleBubbleKeyDown}
     >
       <p className="kd-msg-author">
-        {entry.name || (own ? "You" : "Partner")} · {relativeAge(entry.at)}
-        {entry.editedAt ? " · edited" : ""}
+        {entry.name || (own ? tr("You") : tr("Partner"))} · {relativeAge(entry.at)}
+        {entry.editedAt ? tr(" · edited") : ""}
       </p>
       {editing ? (
         <form className="kd-comment-edit-form" onSubmit={save}>
@@ -838,7 +840,7 @@ function CommentBubble({
             className="input min-h-[84px] resize-none"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            aria-label="Edit comment"
+            aria-label={tr("Edit comment")}
             autoCapitalize="none"
             autoCorrect="on"
             spellCheck
@@ -852,11 +854,9 @@ function CommentBubble({
               className="kd-msg-action"
               onClick={() => { setEditing(false); setDraft(entry.text); setError(""); }}
               disabled={busy}
-            >
-              Cancel
-            </button>
+            >{tr("Cancel")} </button>
             <button type="submit" className="kd-msg-action" disabled={busy || !draft.trim()}>
-              {busy ? "Saving..." : "Save"}
+              {busy ? tr("Saving...") : tr("Save")}
             </button>
           </div>
           {error && (
@@ -1002,13 +1002,13 @@ function toneForLabel(label: string): "positive" | "pause" | "no" {
 }
 
 function captionForLabel(label: string, name = "") {
-  const display = String(name || "Partner").trim().split(/\s+/)[0] || "Partner";
-  if (label === "Hell yeah") return `${display} said hell yeah.`;
-  if (label === "Tell me more") return `${display} wants more detail.`;
-  if (label === "Me too") return `${display} is into this too.`;
-  if (label === "Give me a minute") return `${display} needs a minute.`;
-  if (label === "Saving this for later") return `${display} is saving this for later.`;
-  if (label === "Not for me — thank you for telling me") return `${display} passed gently.`;
-  return `${display} is curious.`;
+  const display = String(name || tr("Partner")).trim().split(/\s+/)[0] || tr("Partner");
+  if (label === "Hell yeah") return tr("{p0} said hell yeah.", { p0: display });
+  if (label === "Tell me more") return tr("{p0} wants more detail.", { p0: display });
+  if (label === "Me too") return tr("{p0} is into this too.", { p0: display });
+  if (label === "Give me a minute") return tr("{p0} needs a minute.", { p0: display });
+  if (label === "Saving this for later") return tr("{p0} is saving this for later.", { p0: display });
+  if (label === "Not for me — thank you for telling me") return tr("{p0} passed gently.", { p0: display });
+  return tr("{p0} is curious.", { p0: display });
 }
 

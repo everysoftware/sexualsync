@@ -1,4 +1,6 @@
 "use client";
+import { LocaleProvider, useLocale } from "@/lib/locale";
+
 
 import { useEffect } from "react";
 import "./globals.css";
@@ -10,7 +12,7 @@ import "./error.css";
  * reach. It replaces the whole document, so it carries its own html/body and
  * stays on the dark wine canvas instead of Next's white default.
  */
-export default function GlobalError({
+function GlobalErrorContent({
   error,
   retry,
   reset,
@@ -19,6 +21,7 @@ export default function GlobalError({
   retry?: () => void;
   reset?: () => void;
 }) {
+  const { t, locale } = useLocale();
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -26,21 +29,19 @@ export default function GlobalError({
   const tryAgain = retry ?? reset;
 
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body className="font-sans">
         <main className="surface route-error min-h-screen">
           <section className="route-error-panel" role="alert" aria-labelledby="global-error-title">
-            <h1 id="global-error-title">The app hit a snag.</h1>
-            <p>Nothing you saved is lost. Try again, or reload the app.</p>
+            <h1 id="global-error-title">{t("The app hit a snag.")}</h1>
+            <p>{t("Nothing you saved is lost. Try again, or reload the app.")}</p>
             <div className="route-error-actions">
               {tryAgain && (
                 <button type="button" className="btn-primary pressable" onClick={() => tryAgain()}>
-                  Try again
-                </button>
+                   {t("Try again")} </button>
               )}
               <a className="btn-ghost pressable" href="/sexboard">
-                Reload the app
-              </a>
+                 {t("Reload the app")} </a>
             </div>
           </section>
         </main>
@@ -48,3 +49,5 @@ export default function GlobalError({
     </html>
   );
 }
+
+export default function GlobalError(props: Parameters<typeof GlobalErrorContent>[0]) { return <LocaleProvider><GlobalErrorContent {...props} /></LocaleProvider>; }

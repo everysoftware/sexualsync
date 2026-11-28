@@ -59,7 +59,7 @@ export default function QuietHoursSetting({ workspaceId }: { workspaceId: string
       >
         <span>
           <span className="settings-row-title">{t("Quiet hours")}</span>
-          <span className="settings-row-sub">{sub}</span>
+          <span className="settings-row-sub">{t(sub)}</span>
         </span>
         <span className={`switch ${value.enabled ? "is-on" : ""}`} aria-hidden="true">
           <span className="switch-thumb" />
@@ -93,7 +93,7 @@ export default function QuietHoursSetting({ workspaceId }: { workspaceId: string
           </label>
         </div>
       )}
-      <p className="quiet-hours-status" role="status">{status}</p>
+      <p className="quiet-hours-status" role="status">{t(status)}</p>
     </div>
   );
 }

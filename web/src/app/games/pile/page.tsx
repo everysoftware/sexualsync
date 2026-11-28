@@ -1,5 +1,9 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
+
 import { FormEvent, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -61,6 +65,7 @@ type LoadState =
     };
 
 export default function PilePage() {
+  useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const highlightedSessionId = useQueryParam("session");
 
@@ -124,7 +129,7 @@ export default function PilePage() {
           setState({ kind: "unauthorized" });
           return;
         }
-        setState({ kind: "error", message: error instanceof Error ? error.message : "Couldn't load The Pile." });
+        setState({ kind: "error", message: error instanceof Error ? error.message : tr("Couldn't load The Pile.") });
       }
     })();
     return () => { cancelled = true; controller.abort(); };
@@ -147,9 +152,9 @@ export default function PilePage() {
     <AppShell>
       <ScreenHeader
         variant="bar"
-        back={{ href: "/games", label: "Play" }}
-        title="The Pile"
-        trailing={<span className="status-pill"><span className="dot" />Private drops</span>}
+        back={{ href: "/games", label: tr("Play") }}
+        title={tr("The Pile")}
+        trailing={<span className="status-pill"><span className="dot" />{tr("Private drops")}</span>}
       />
       <Body
         state={state}
@@ -172,31 +177,32 @@ function Body({
   onPileChange: (result: PileResponse) => void;
   highlightedSessionId: string;
 }) {
+  useLocale();
   if (state.kind === "loading") return <SkeletonList count={4} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to play The Pile."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={tr("Session expired")}
+        body={tr("Sign in again to play The Pile.")}
+        action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "no-workspace") {
     return (
       <ErrorState
-        title="No partner space yet"
-        body="The Pile needs two active partners."
-        action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+        title={tr("No partner space yet")}
+        body={tr("The Pile needs two active partners.")}
+        action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
     return (
       <ErrorState
-        title="Couldn't load The Pile"
+        title={tr("Couldn't load The Pile")}
         body={state.message}
-        action={<button type="button" className="btn-ghost" onClick={() => { void onReload(); }}>Try again</button>}
+        action={<button type="button" className="btn-ghost" onClick={() => { void onReload(); }}>{tr("Try again")}</button>}
       />
     );
   }
@@ -228,6 +234,7 @@ function StartPile({
   onPileChange: (result: PileResponse) => void;
   highlightedSessionId: string;
 }) {
+  useLocale();
   const [preset, setPreset] = useState<RevealPreset>(() => defaultRevealPreset(new Date()));
   const [customRevealAt, setCustomRevealAt] = useState(defaultRevealInput());
   const revealAt = preset === "custom" ? customRevealAt : revealPresetInput(preset, new Date());
@@ -249,7 +256,7 @@ function StartPile({
       if (navigator.vibrate) navigator.vibrate([6, 16, 8]);
       onPileChange(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't start The Pile.");
+      setError(err instanceof Error ? err.message : tr("Couldn't start The Pile."));
       await onReload();
     } finally {
       setBusy(false);
@@ -259,16 +266,12 @@ function StartPile({
   return (
     <div className="pile-stage">
       <div className="pile-hero">
-        <h2 className="h-intimate pile-headline">
-          Drop what you&apos;re craving. The overlap is tonight.
-        </h2>
-        <p className="pile-sub">
-          Be shameless — drop everything you want. Only what you both drop survives the reveal; the rest disappears for good.
-        </p>
+        <h2 className="h-intimate pile-headline"> {tr("Drop what you're craving. The overlap is tonight.")} </h2>
+        <p className="pile-sub"> {tr("Be shameless — drop everything you want. Only what you both drop survives the reveal; the rest disappears for good.")} </p>
       </div>
       <form className="pile-time-card pile-time-card-presets" onSubmit={submit}>
         <div className="pile-time-body">
-          <p className="pile-time-eyebrow" id="pile-reveal-label">Reveal</p>
+          <p className="pile-time-eyebrow" id="pile-reveal-label">{tr("Reveal")}</p>
           <div
             className="pile-preset-grid"
             role="radiogroup"
@@ -292,7 +295,7 @@ function StartPile({
           </div>
           {preset === "custom" && (
             <div className="pile-custom-time">
-              <label className="pile-time-label" htmlFor="pile-reveal-at">Reveal at</label>
+              <label className="pile-time-label" htmlFor="pile-reveal-at">{tr("Reveal at")}</label>
               <input
                 id="pile-reveal-at"
                 value={customRevealAt}
@@ -303,11 +306,10 @@ function StartPile({
             </div>
           )}
           <p className="pile-time-meta" data-testid="pile-reveal-summary">
-            {revealSummary(revealAt)} With {state.acts.length} Acts, this game can allow up to {dropCap} each.
-          </p>
+            {revealSummary(revealAt)} {tr("With {acts} Acts, this game can allow up to {cap} each.", { acts: state.acts.length, cap: dropCap })} </p>
         </div>
         <button type="submit" className="btn-primary shrink-0" disabled={busy}>
-          {busy ? "Starting" : "Start"}
+          {busy ? tr("Starting") : tr("Start")}
         </button>
       </form>
       {error && <p className="text-sm" role="alert" aria-live="assertive" style={{ color: "rgb(var(--no-rgb))" }}>{error}</p>}
@@ -335,14 +337,15 @@ function PileHistory({
   actorEmail: string;
   onPileChange: (result: PileResponse) => void;
 }) {
+  useLocale();
   const [removingId, setRemovingId] = useState("");
   const [error, setError] = useState<string | null>(null);
   async function removeSession(sessionId: string) {
     if (!sessionId || removingId) return;
     const confirmed = await confirmAction({
-      title: "Remove this locked Pile?",
-      body: "It leaves tonight and Health for both of you.",
-      confirmLabel: "Remove",
+      title: tr("Remove this locked Pile?"),
+      body: tr("It leaves tonight and Health for both of you."),
+      confirmLabel: tr("Remove"),
       destructive: true,
     });
     if (!confirmed) return;
@@ -352,7 +355,7 @@ function PileHistory({
       const result = await removePileSession({ workspaceId, sessionId });
       onPileChange(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't remove that Pile.");
+      setError(err instanceof Error ? err.message : tr("Couldn't remove that Pile."));
     } finally {
       setRemovingId("");
     }
@@ -360,8 +363,8 @@ function PileHistory({
 
   if (!sessions.length) return null;
   return (
-    <section className="pile-history-section" aria-label="Pile history">
-      <p className="eyebrow">Recent piles</p>
+    <section className="pile-history-section" aria-label={tr("Pile history")}>
+      <p className="eyebrow">{tr("Recent piles")}</p>
       {error && <p className="text-sm" role="alert" aria-live="assertive" style={{ color: "rgb(var(--no-rgb))" }}>{error}</p>}
       <div className="pile-history-list">
         {sessions.slice(0, 6).map((session) => (
@@ -392,6 +395,7 @@ function PileHistoryCard({
   actorEmail: string;
   onRemove: (sessionId: string) => void;
 }) {
+  useLocale();
   const cardRef = useRef<HTMLElement | null>(null);
   const acts = session.acts || session.overlap || [];
   const canRemove = !session.lockedByEmail || normalizeEmail(session.lockedByEmail) === normalizeEmail(actorEmail);
@@ -412,18 +416,18 @@ function PileHistoryCard({
     >
       <div className="pile-history-card-head">
         <span>{formatWhen(session.lockedAt || session.revealAt)}</span>
-        <span>{acts.length} match{acts.length === 1 ? "" : "es"}</span>
+        <span>{tr("{count} matches", { count: acts.length })}</span>
       </div>
       {session.revealNarration && <p className="pile-history-line">{session.revealNarration}</p>}
       {acts.length ? (
         <div className="pile-history-acts">
           {acts.slice(0, 5).map((act) => (
-            <span key={act} className="chip">{act}</span>
+            <span key={act} className="chip">{displayActLabel(act)}</span>
           ))}
           {acts.length > 5 && <span className="chip">+{acts.length - 5}</span>}
         </div>
       ) : (
-        <p className="pile-history-empty">No overlap this time. The misses disappeared.</p>
+        <p className="pile-history-empty">{tr("No overlap this time. The misses disappeared.")}</p>
       )}
       {canRemove && (
         <button
@@ -432,7 +436,7 @@ function PileHistoryCard({
           onClick={() => onRemove(session.id)}
           disabled={removing}
         >
-          {removing ? "Removing" : "Remove from Health"}
+          {removing ? tr("Removing") : tr("Remove from Health")}
         </button>
       )}
     </article>
@@ -448,6 +452,7 @@ function ActivePile({
   onReload: () => Promise<void>;
   onPileChange: (result: PileResponse) => void;
 }) {
+  useLocale();
   const pile = state.pile!;
   // Dropping into a live Pile is a focused run: the tab bar steps away.
   useFocusedRun(true);
@@ -505,7 +510,7 @@ function ActivePile({
       if (navigator.vibrate) navigator.vibrate(8);
       onPileChange(result);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Couldn't drop that Act.");
+      setActionError(err instanceof Error ? err.message : tr("Couldn't drop that Act."));
     } finally {
       setBusyLabel("");
     }
@@ -520,7 +525,7 @@ function ActivePile({
       if (navigator.vibrate) navigator.vibrate(4);
       onPileChange(result);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Couldn't remove that drop.");
+      setActionError(err instanceof Error ? err.message : tr("Couldn't remove that drop."));
     } finally {
       setBusyLabel("");
     }
@@ -535,7 +540,7 @@ function ActivePile({
       const result = await updatePileTime({ workspaceId: state.workspace.id, revealAt: date.toISOString() });
       onPileChange(result);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Couldn't move the reveal time.");
+      setActionError(err instanceof Error ? err.message : tr("Couldn't move the reveal time."));
     }
   }
 
@@ -547,7 +552,7 @@ function ActivePile({
       const result = await endPile({ workspaceId: state.workspace.id });
       onPileChange(result);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Couldn't end this pile.");
+      setActionError(err instanceof Error ? err.message : tr("Couldn't end this pile."));
     } finally {
       setBusyLabel("");
     }
@@ -562,7 +567,7 @@ function ActivePile({
       if (navigator.vibrate) navigator.vibrate([5, 18, 5]);
       onPileChange(result);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Couldn't decline this pile.");
+      setActionError(err instanceof Error ? err.message : tr("Couldn't decline this pile."));
     } finally {
       setBusyLabel("");
     }
@@ -572,12 +577,12 @@ function ActivePile({
     <div className="pile-stage">
       <div className="pile-hero">
         <h2 className="h-intimate pile-headline">
-          {usesDropLimit ? `Drop up to ${maxDropCount} Acts.` : "Add as many as you want."}
+          {usesDropLimit ? tr("Drop up to {count} Acts.", { count: maxDropCount }) : tr("Add as many as you want.")}
         </h2>
         <p className="pile-sub">
           {usesDropLimit
-            ? `Reveal opens when the timer is ready and you've each dropped at least ${minDrops}. Any overlap is the match; misses disappear.`
-            : `${partner?.displayName || "Your partner"} can't see your side. You can't see theirs. Misses disappear at reveal.`}
+            ? tr("Reveal opens when the timer is ready and you've each dropped at least {count}. Any overlap is the match; misses disappear.", { count: minDrops })
+            : tr("{partner} can't see your side. You can't see theirs. Misses disappear at reveal.", { partner: partner?.displayName || tr("Your partner") })}
         </p>
       </div>
 
@@ -586,13 +591,12 @@ function ActivePile({
       )}
 
       {waitingOnPartner && (
-        <p className="pile-waiting-pill">
-          Waiting on {partner?.displayName?.split(" ")[0] || "your partner"}
+        <p className="pile-waiting-pill"> {tr("Waiting on")} {partner?.displayName?.split(" ")[0] || tr("your partner")}
         </p>
       )}
 
       <section className="pile-section">
-        <p className="eyebrow" id="pile-drop-heading">Drop from Acts</p>
+        <p className="eyebrow" id="pile-drop-heading">{tr("Drop from Acts")}</p>
         <div className="ask-act-grid" role="group" aria-labelledby="pile-drop-heading">
           {visibleActs.map((act) => (
             <button
@@ -602,7 +606,7 @@ function ActivePile({
               onClick={() => drop(act.label)}
               disabled={Boolean(busyLabel) || isAtDropLimit}
             >
-              <span className="act-chip-name">{act.label}</span>
+              <span className="act-chip-name">{displayActLabel(act.label)}</span>
             </button>
           ))}
         </div>
@@ -613,14 +617,13 @@ function ActivePile({
               className="btn-ghost pile-act-action"
               onClick={() => setActsExpanded((value) => !value)}
             >
-              {actsExpanded ? "Collapse Acts" : `Show all ${availableActs.length} Acts`}
+              {actsExpanded ? tr("Collapse Acts") : tr("Show all {count} Acts", { count: availableActs.length })}
             </button>
           </div>
         )}
         {!actsExpanded && hiddenActCount > 0 && (
           <p className="pile-hidden-count">
-            {hiddenActCount} more Acts are tucked away until you expand.
-          </p>
+            {hiddenActCount} {tr("more Acts are tucked away until you expand.")} </p>
         )}
       </section>
 
@@ -635,20 +638,18 @@ function ActivePile({
           className="input"
           value={custom}
           onChange={(event) => setCustom(event.target.value)}
-          placeholder="Drop another Act"
-          aria-label="Drop another Act"
+          placeholder={tr("Drop another Act")}
+          aria-label={tr("Drop another Act")}
           autoCapitalize="none"
           autoCorrect="on"
           spellCheck
           inputMode="text"
         />
-        <button className="btn-ghost" disabled={!custom.trim() || Boolean(busyLabel) || isAtDropLimit} type="submit">
-          Drop
-        </button>
+        <button className="btn-ghost" disabled={!custom.trim() || Boolean(busyLabel) || isAtDropLimit} type="submit"> {tr("Drop")} </button>
       </form>
 
       <section className="pile-section">
-        <p className="eyebrow">Your drops · <em>private until reveal</em></p>
+        <p className="eyebrow">{tr("Your drops ·")} <em>{tr("private until reveal")}</em></p>
         {pile.mine.length ? (
           <ul className="pile-drops">
             {pile.mine.map((label) => (
@@ -658,7 +659,7 @@ function ActivePile({
                 <button
                   type="button"
                   className="pile-drop-remove pressable"
-                  aria-label={`Remove ${label}`}
+                  aria-label={tr("Remove {label}", { label })}
                   onClick={() => undrop(label)}
                   disabled={Boolean(busyLabel)}
                 >
@@ -670,35 +671,33 @@ function ActivePile({
         ) : (
           <div className="card p-4 text-sm leading-relaxed text-ink-2">
             {usesDropLimit
-              ? (minDrops >= maxDropCount ? `Drop ${maxDropCount} Act${maxDropCount === 1 ? "" : "s"} to get your side ready.` : `Drop ${minDrops} to ${maxDropCount} Acts to get your side ready.`)
-              : `Drop at least ${minDrops} Acts to get your side started.`}
+              ? (minDrops >= maxDropCount ? tr("Drop {count} Acts to get your side ready.", { count: maxDropCount }) : tr("Drop {min} to {max} Acts to get your side ready.", { min: minDrops, max: maxDropCount }))
+              : tr("Drop at least {count} Acts to get your side started.", { count: minDrops })}
           </div>
         )}
         {isAtDropLimit && (
-          <p className="pile-hidden-count">
-            You&apos;re at the cap. Remove one Act if you want to swap before reveal.
-          </p>
+          <p className="pile-hidden-count"> {tr("You're at the cap. Remove one Act if you want to swap before reveal.")} </p>
         )}
       </section>
 
       <div className="pile-counts">
         <div className="pile-count pile-count-you">
-          <p className="pile-count-eyebrow">You</p>
+          <p className="pile-count-eyebrow">{tr("You")}</p>
           <p className="pile-count-num">{usesDropLimit ? `${myDropCount}/${maxDropCount}` : myDropCount}</p>
           <p className="pile-count-meta">
-            {usesDropLimit ? (isAtDropLimit ? "At the cap" : `${remainingDrops} open`) : "Visible only to you"}
+            {usesDropLimit ? (isAtDropLimit ? tr("At the cap") : tr("{count} open", { count: remainingDrops })) : tr("Visible only to you")}
           </p>
         </div>
         <div className="pile-count pile-count-them">
-          <p className="pile-count-eyebrow">{partner?.displayName || "Partner"}</p>
+          <p className="pile-count-eyebrow">{partner?.displayName || tr("Partner")}</p>
           <p className="pile-count-num">{pile.partnerHasDropped ? "in" : "?"}</p>
-          <p className="pile-count-meta">Hidden until reveal</p>
+          <p className="pile-count-meta">{tr("Hidden until reveal")}</p>
         </div>
       </div>
 
       <div className="pile-time-card">
         <div className="pile-time-body">
-          <label className="pile-time-eyebrow" htmlFor="pile-active-reveal-at">Reveal at</label>
+          <label className="pile-time-eyebrow" htmlFor="pile-active-reveal-at">{tr("Reveal at")}</label>
           <input
             id="pile-active-reveal-at"
             type="datetime-local"
@@ -713,18 +712,14 @@ function ActivePile({
 
 
       {isRequester ? (
-        <button type="button" className="btn-ghost w-full" onClick={cancelPile} disabled={Boolean(busyLabel)}>
-          End this pile
-        </button>
+        <button type="button" className="btn-ghost w-full" onClick={cancelPile} disabled={Boolean(busyLabel)}> {tr("End this pile")} </button>
       ) : (
         <section className="pile-decline-card">
           <div>
-            <p className="pile-decline-kicker">Not tonight?</p>
-            <p className="pile-decline-copy">Decline and close this Pile for both of you.</p>
+            <p className="pile-decline-kicker">{tr("Not tonight?")}</p>
+            <p className="pile-decline-copy">{tr("Decline and close this Pile for both of you.")}</p>
           </div>
-          <button type="button" className="btn-ghost pile-decline-action" onClick={declineCurrentPile} disabled={Boolean(busyLabel)}>
-            Decline The Pile
-          </button>
+          <button type="button" className="btn-ghost pile-decline-action" onClick={declineCurrentPile} disabled={Boolean(busyLabel)}> {tr("Decline The Pile")} </button>
         </section>
       )}
     </div>
@@ -764,6 +759,7 @@ function RevealedPile({
   onReload: () => Promise<void>;
   onPileChange: (result: PileResponse) => void;
 }) {
+  useLocale();
   const pile = state.pile!;
   const overlaps = pile.overlap || [];
   const mine = pile.mine || [];
@@ -823,7 +819,7 @@ function RevealedPile({
       }
       router.push(`/mutual?${params.toString()}`);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Couldn't lock it in.");
+      setActionError(err instanceof Error ? err.message : tr("Couldn't lock it in."));
       setBusy(false);
     }
   }
@@ -835,7 +831,7 @@ function RevealedPile({
       const result = await endPile({ workspaceId: state.workspace.id });
       onPileChange(result);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Couldn't clear this pile.");
+      setActionError(err instanceof Error ? err.message : tr("Couldn't clear this pile."));
     } finally {
       setBusy(false);
     }
@@ -847,20 +843,18 @@ function RevealedPile({
         {phaseLabel(phase, overlaps.length)}
       </p>
 
-      <section className="pile-reveal-board" aria-label="The Pile reveal">
-        <RevealStack title="You" labels={mine} overlaps={overlaps} side="mine" phase={phase} />
-        <RevealStack title="Partner" labels={theirs} overlaps={overlaps} side="theirs" phase={phase} />
+      <section className="pile-reveal-board" aria-label={tr("The Pile reveal")}>
+        <RevealStack title={tr("You")} labels={mine} overlaps={overlaps} side="mine" phase={phase} />
+        <RevealStack title={tr("Partner")} labels={theirs} overlaps={overlaps} side="theirs" phase={phase} />
         <span className="pile-reveal-centerglow" aria-hidden="true" />
       </section>
 
       <section className="pile-final">
         {overlaps.length ? (
           <>
-            <p className="eyebrow pile-pulse-eyebrow">
-              The room found · <em>{overlaps.length}</em>
+            <p className="eyebrow pile-pulse-eyebrow"> {tr("The room found ·")} <em>{overlaps.length}</em>
             </p>
-            <h2 className="h-intimate pile-headline pile-pulse-headline">
-              In <em>sync.</em>
+            <h2 className="h-intimate pile-headline pile-pulse-headline"> {tr("In")} <em>{tr("sync.")}</em>
             </h2>
             {pile.revealNarration && <p className="pile-sub">{pile.revealNarration}</p>}
 
@@ -888,7 +882,7 @@ function RevealedPile({
                   >
                     <span className="pile-pulse-pip">{leadingEmoji(label)}</span>
                     <span className="pile-pulse-text">{stripLeadingEmoji(label)}</span>
-                    <span className="pile-pulse-tag">Tonight</span>
+                    <span className="pile-pulse-tag">{tr("Tonight")}</span>
                   </li>
                 ))}
               </ul>
@@ -896,18 +890,16 @@ function RevealedPile({
           </>
         ) : (
           <EmptyState
-            title="Misses disappear."
-            body="Nothing becomes an Ask. Nothing gets saved as a no."
+            title={tr("Misses disappear.")}
+            body={tr("Nothing becomes an Ask. Nothing gets saved as a no.")}
           />
         )}
 
-        <p className="pile-miss-line">
-          Misses disappear. No record kept.
-        </p>
+        <p className="pile-miss-line"> {tr("Misses disappear. No record kept.")} </p>
 
         <div className="pile-final-actions">
           <button type="button" className="btn-primary w-full" onClick={lockItIn} disabled={busy}>
-            {busy ? "Locking in" : "Lock it in"}
+            {busy ? tr("Locking in") : tr("Lock it in")}
           </button>
           {overlaps.length > 0 && (
             <SeedLink
@@ -915,14 +907,10 @@ function RevealedPile({
               acts={overlaps}
               className="btn-ghost w-full pressable"
               testId="pile-make-it-an-ask"
-            >
-              Save it as an Ask for another night
-            </SeedLink>
+            > {tr("Save it as an Ask for another night")} </SeedLink>
           )}
           {isRequester && (
-            <button type="button" className="btn-ghost w-full" onClick={clearPile} disabled={busy}>
-              Clear this pile
-            </button>
+            <button type="button" className="btn-ghost w-full" onClick={clearPile} disabled={busy}> {tr("Clear this pile")} </button>
           )}
         </div>
         {actionError && (
@@ -946,6 +934,7 @@ function RevealStack({
   side: "mine" | "theirs";
   phase: "intro" | "flip" | "match" | "drift" | "settle" | "final";
 }) {
+  useLocale();
   const overlapKeys = new Set(overlaps.map(cleanKey));
   return (
     <div className={`pile-reveal-stack pile-reveal-${side}`}>
@@ -977,31 +966,31 @@ function RevealStack({
 }
 
 function phaseLabel(phase: "intro" | "flip" | "match" | "drift" | "settle" | "final", count: number) {
-  if (phase === "intro")  return "Reveal time.";
-  if (phase === "flip")   return "Opening the pile...";
-  if (phase === "match")  return "Looking for overlaps...";
-  if (phase === "drift")  return "Finding the centerline.";
-  if (phase === "settle") return `${count} overlap${count === 1 ? "" : "s"}`;
-  return "In sync.";
+  if (phase === "intro")  return tr("Reveal time.");
+  if (phase === "flip")   return tr("Opening the pile...");
+  if (phase === "match")  return tr("Looking for overlaps...");
+  if (phase === "drift")  return tr("Finding the centerline.");
+  if (phase === "settle") return tr("{count} overlaps", { count });
+  return tr("In sync.");
 }
 
 function formatWhen(value: string) {
   const time = new Date(value || "").getTime();
-  if (!Number.isFinite(time)) return "recent";
+  if (!Number.isFinite(time)) return tr("recent");
   const diff = Math.max(0, Date.now() - time);
-  if (diff < 60_000) return "just now";
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(time);
+  if (diff < 60_000) return tr("just now");
+  if (diff < 3_600_000) return tr("{count}m ago", { count: Math.floor(diff / 60_000) });
+  if (diff < 86_400_000) return tr("{count}h ago", { count: Math.floor(diff / 3_600_000) });
+  return new Intl.DateTimeFormat(getActiveLocale(), { month: "short", day: "numeric" }).format(time);
 }
 
 type RevealPreset = "hour" | "tonight" | "tomorrow" | "custom";
 const REVEAL_PRESETS: RevealPreset[] = ["hour", "tonight", "tomorrow", "custom"];
 const REVEAL_PRESET_LABELS: Record<RevealPreset, string> = {
-  hour: "In an hour",
-  tonight: "Tonight 9pm",
-  tomorrow: "Tomorrow night",
-  custom: "Custom…",
+  get hour() { return tr("In an hour"); },
+  get tonight() { return tr("Tonight 9pm"); },
+  get tomorrow() { return tr("Tomorrow night"); },
+  get custom() { return tr("Custom…"); },
 };
 
 function atLocal(base: Date, dayOffset: number, hours: number, minutes = 0): Date {
@@ -1032,9 +1021,9 @@ function revealPresetInput(preset: Exclude<RevealPreset, "custom"> | RevealPrese
 
 function revealSummary(value: string): string {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Pick a reveal time.";
-  const label = date.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
-  return `Reveals ${label}.`;
+  if (Number.isNaN(date.getTime())) return tr("Pick a reveal time.");
+  const label = date.toLocaleString(getActiveLocale(), { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return tr("Reveals {time}.", { time: label });
 }
 
 function defaultRevealInput() {
@@ -1054,14 +1043,14 @@ function toDatetimeLocal(value: string) {
 
 function timeUntil(value: string) {
   const ms = new Date(value).getTime() - Date.now();
-  if (!Number.isFinite(ms)) return "Reveal time set";
-  if (ms <= 0) return "Reveal is open";
-  if (ms < 60_000) return "Reveal in under a minute";
+  if (!Number.isFinite(ms)) return tr("Reveal time set");
+  if (ms <= 0) return tr("Reveal is open");
+  if (ms < 60_000) return tr("Reveal in under a minute");
   const mins = Math.round(ms / 60000);
-  if (mins < 60) return `Reveal in ${mins}m`;
+  if (mins < 60) return tr("Reveal in {minutes}m", { minutes: mins });
   const hours = Math.floor(mins / 60);
   const rest = mins % 60;
-  return `Reveal in ${hours}h ${rest}m`;
+  return tr("Reveal in {hours}h {minutes}m", { hours, minutes: rest });
 }
 
 function activePileTimeMeta(pile: PileView) {
@@ -1069,11 +1058,11 @@ function activePileTimeMeta(pile: PileView) {
   if (Number.isFinite(ms) && ms <= 0 && !pile.isRevealed) {
     // Under the minimum: the reveal waits on you, and says exactly how many.
     const short = pileMinNeeded(pile) - pile.mine.length;
-    if (short > 0) return `Waiting on you: drop ${short} more`;
+    if (short > 0) return tr("Waiting on you: drop {count} more", { count: short });
     // Your side is in. The other side reads the same whether your partner
     // dropped none or one (the server never says which).
-    if (!pile.partnerHasDropped) return "Waiting on more drops";
-    return "Reveal is opening";
+    if (!pile.partnerHasDropped) return tr("Waiting on more drops");
+    return tr("Reveal is opening");
   }
   return timeUntil(pile.revealAt);
 }
@@ -1092,4 +1081,9 @@ function leadingEmoji(value: string) {
 
 function stripLeadingEmoji(value: string) {
   return splitActLabel(value).text;
+}
+
+function displayActLabel(label: string) {
+  const { emoji, text } = splitActLabel(label);
+  return [emoji, text].filter(Boolean).join(" ");
 }

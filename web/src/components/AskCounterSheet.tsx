@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { splitActLabel } from "@/lib/act-label";
 import type { Act, Timing } from "@/lib/types";
@@ -97,6 +99,7 @@ export default function AskCounterSheet({
   onCreateAct: (label: string) => Promise<Act>;
   onSubmit: (decisions: ReplyDecisionPayload[], note: string) => void;
 }) {
+  useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const firstControlRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -175,8 +178,8 @@ export default function AskCounterSheet({
   }
 
   const summary = [
-    keptActs.length ? `${keptActs.length} kept` : "",
-    selectedCounterActs.length ? `${selectedCounterActs.length} offered` : "",
+    keptActs.length ? tr("{p0} kept", { p0: keptActs.length }) : "",
+    selectedCounterActs.length ? tr("{p0} offered", { p0: selectedCounterActs.length }) : "",
     counterTiming ? counterTiming : "",
   ].filter(Boolean).join(" · ");
 
@@ -205,23 +208,21 @@ export default function AskCounterSheet({
           }}
         >
           <header className="reply-sheet-head">
-            <h2 id={titleId} className="reply-sheet-title">Counter</h2>
+            <h2 id={titleId} className="reply-sheet-title">{tr("Counter")}</h2>
             <button
               ref={firstControlRef}
               type="button"
               className="done-pill reply-sheet-close pressable"
               onClick={onClose}
               disabled={submitting}
-            >
-              Back
-            </button>
+            >{tr("Back")} </button>
           </header>
 
           <div className="reply-sheet-body">
             {requested.length > 0 && (
               <section className="reply-sheet-section" aria-labelledby={`${titleId}-keep`}>
-                <h3 id={`${titleId}-keep`} className="reply-sheet-label">Keep from {partnerName}&rsquo;s Ask</h3>
-                <p className="reply-sheet-hint">Tap any you&rsquo;re still up for. Leave them off to offer something instead.</p>
+                <h3 id={`${titleId}-keep`} className="reply-sheet-label">{tr("Keep from")} {partnerName}{tr("’s Ask")}</h3>
+                <p className="reply-sheet-hint">{tr("Tap any you’re still up for. Leave them off to offer something instead.")}</p>
                 <div className="reply-keep-list">
                   {requested.map((label) => {
                     const kept = keptActs.includes(label);
@@ -234,7 +235,7 @@ export default function AskCounterSheet({
                         disabled={submitting}
                         onClick={() => toggleKept(label)}
                       >
-                        <ActLabel label={label} className="act-chip-inner" />
+                        <ActLabel label={tr(label)} className="act-chip-inner" />
                       </button>
                     );
                   })}
@@ -243,13 +244,13 @@ export default function AskCounterSheet({
             )}
 
             <section className="reply-sheet-section" aria-labelledby={`${titleId}-offer`}>
-              <h3 id={`${titleId}-offer`} className="reply-sheet-label">Offer instead</h3>
+              <h3 id={`${titleId}-offer`} className="reply-sheet-label">{tr("Offer instead")}</h3>
               {actsExpanded && (
                 <input
                   value={actSearch}
                   onChange={(event) => setActSearch(event.target.value)}
-                  placeholder="Search Acts"
-                  aria-label="Search Acts"
+                  placeholder={tr("Search Acts")}
+                  aria-label={tr("Search Acts")}
                   className="input"
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -287,7 +288,7 @@ export default function AskCounterSheet({
                     aria-expanded={actsExpanded}
                     disabled={submitting}
                   >
-                    {actsExpanded ? "Fewer Acts" : `Show all ${offerableActs.length} Acts`}
+                    {actsExpanded ? tr("Fewer Acts") : tr("Show all {p0} Acts", { p0: offerableActs.length })}
                   </button>
                 )}
                 <button
@@ -297,7 +298,7 @@ export default function AskCounterSheet({
                   aria-expanded={actComposerOpen}
                   disabled={submitting}
                 >
-                  {actComposerOpen ? "Close" : "Add your own"}
+                  {actComposerOpen ? tr("Close") : tr("Add your own")}
                 </button>
               </div>
               {actComposerOpen && (
@@ -306,8 +307,8 @@ export default function AskCounterSheet({
             </section>
 
             <section className="reply-sheet-section" aria-labelledby={`${titleId}-timing`}>
-              <h3 id={`${titleId}-timing`} className="reply-sheet-label">Timing</h3>
-              <p className="reply-sheet-hint">They asked for {requestedTiming.toLowerCase()}.</p>
+              <h3 id={`${titleId}-timing`} className="reply-sheet-label">{tr("Timing")}</h3>
+              <p className="reply-sheet-hint">{tr("They asked for")} {tr(requestedTiming).toLowerCase()}.</p>
               <div className="cadence-grid review-cadence-grid" role="group" aria-labelledby={`${titleId}-timing`}>
                 {timingOptions.map((option) => (
                   <button
@@ -318,19 +319,19 @@ export default function AskCounterSheet({
                     disabled={submitting}
                     onClick={() => setCounterTiming((value) => (value === option ? "" : option))}
                   >
-                    {option}
+                    {tr(option)}
                   </button>
                 ))}
               </div>
             </section>
 
             <label className="reply-sheet-section reply-sheet-note">
-              <span className="reply-sheet-label">Note</span>
+              <span className="reply-sheet-label">{tr("Note")}</span>
               <textarea
                 className="input review-textarea"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="Optional. Say what you'd love instead."
+                placeholder={tr("Optional. Say what you'd love instead.")}
                 maxLength={1800}
                 rows={3}
                 disabled={submitting}
@@ -345,10 +346,10 @@ export default function AskCounterSheet({
           <footer className="reply-sheet-foot">
             {error && <p className="reply-error" role="alert">{error}</p>}
             {!canSend && !submitting && (
-              <p className="reply-sheet-hint">Pick an Act to offer or a different time.</p>
+              <p className="reply-sheet-hint">{tr("Pick an Act to offer or a different time.")}</p>
             )}
             <button type="submit" className="cta-primary pressable" disabled={!canSend} data-testid="ask-reply-submit">
-              {submitting ? "Sending…" : summary ? `Send counter · ${summary}` : "Send counter"}
+              {submitting ? tr("Sending…") : summary ? tr("Send counter · {p0}", { p0: summary }) : tr("Send counter")}
             </button>
           </footer>
         </form>
@@ -358,6 +359,7 @@ export default function AskCounterSheet({
 }
 
 function ActLabel({ label, className }: { label: string; className: string }) {
+  useLocale();
   const { emoji, text } = splitActLabel(label);
   return (
     <span className={className}>
@@ -374,6 +376,7 @@ function ActComposer({
   onCancel: () => void;
   onSubmit: (label: string) => Promise<void>;
 }) {
+  useLocale();
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -387,7 +390,7 @@ function ActComposer({
       await onSubmit(clean);
       setLabel("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save this Act.");
+      setError(err instanceof Error ? err.message : tr("Couldn't save this Act."));
       setBusy(false);
     }
   }
@@ -404,8 +407,8 @@ function ActComposer({
             submit();
           }
         }}
-        placeholder="e.g. Slow undressing"
-        aria-label="New Act"
+        placeholder={tr("e.g. Slow undressing")}
+        aria-label={tr("New Act")}
         className="input"
         maxLength={80}
         autoCapitalize="none"
@@ -416,11 +419,9 @@ function ActComposer({
       />
       {error && <p className="reply-error" role="alert">{error}</p>}
       <div className="reply-composer-actions">
-        <button type="button" onClick={onCancel} className="btn-ghost" disabled={busy}>
-          Cancel
-        </button>
+        <button type="button" onClick={onCancel} className="btn-ghost" disabled={busy}>{tr("Cancel")} </button>
         <button type="button" onClick={submit} className="btn-primary" disabled={busy || !clean}>
-          {busy ? "Saving…" : "Add and select"}
+          {busy ? tr("Saving…") : tr("Add and select")}
         </button>
       </div>
     </div>

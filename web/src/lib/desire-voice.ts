@@ -1,5 +1,8 @@
 "use client";
 
+import { translate as tr } from "./locale-string";
+
+
 /**
  * Per-person desire settings: how spicy the prompts get, and how explicit the
  * app talks to you. Both live on your own profile and are never shown to your
@@ -103,19 +106,19 @@ export interface LadderPrompt {
  * than explicit talk alone in the erotic-talk literature the research cites.
  */
 export const STARTER_LADDER: LadderPrompt[] = [
-  { text: "I love it when you ", tier: "mild" },
-  { text: "My favorite memory of us is ", tier: "mild" },
-  { text: "I want you because ", tier: "mild" },
-  { text: "My favorite thing about your body is ", tier: "mild" },
-  { text: "Next time, ", tier: "mild" },
-  { text: "I keep thinking about ", tier: "spicy" },
-  { text: "I want to try ", tier: "spicy" },
-  { text: "What if we ", tier: "spicy" },
-  { text: "It turns me on when ", tier: "spicy" },
-  { text: "I've never told you ", tier: "spicy" },
-  { text: "I want you to ", tier: "spicy" },
-  { text: "Fuck me like ", tier: "filthy" },
-  { text: "Tie me up and ", tier: "filthy" },
+  { get text() { return tr("I love it when you "); }, tier: "mild" },
+  { get text() { return tr("My favorite memory of us is "); }, tier: "mild" },
+  { get text() { return tr("I want you because "); }, tier: "mild" },
+  { get text() { return tr("My favorite thing about your body is "); }, tier: "mild" },
+  { get text() { return tr("Next time, "); }, tier: "mild" },
+  { get text() { return tr("I keep thinking about "); }, tier: "spicy" },
+  { get text() { return tr("I want to try "); }, tier: "spicy" },
+  { get text() { return tr("What if we "); }, tier: "spicy" },
+  { get text() { return tr("It turns me on when "); }, tier: "spicy" },
+  { get text() { return tr("I've never told you "); }, tier: "spicy" },
+  { get text() { return tr("I want you to "); }, tier: "spicy" },
+  { get text() { return tr("Fuck me like "); }, tier: "filthy" },
+  { get text() { return tr("Tie me up and "); }, tier: "filthy" },
 ];
 
 /**
@@ -164,12 +167,12 @@ export function dailyPromptFor(ceiling: SpiceCeiling, now = new Date()): string 
  * with affirmation.
  */
 export const SEXT_PROMPTS: LadderPrompt[] = [
-  { text: "My favorite thing about your body is ", tier: "mild" },
-  { text: "I want you because ", tier: "mild" },
-  { text: "I keep replaying the time you ", tier: "mild" },
-  { text: "Tell me one thing you'd do to me tonight.", tier: "spicy" },
-  { text: "Tonight I want to ", tier: "spicy" },
-  { text: "I can't stop thinking about your ", tier: "filthy" },
+  { get text() { return tr("My favorite thing about your body is "); }, tier: "mild" },
+  { get text() { return tr("I want you because "); }, tier: "mild" },
+  { get text() { return tr("I keep replaying the time you "); }, tier: "mild" },
+  { get text() { return tr("Tell me one thing you'd do to me tonight."); }, tier: "spicy" },
+  { get text() { return tr("Tonight I want to "); }, tier: "spicy" },
+  { get text() { return tr("I can't stop thinking about your "); }, tier: "filthy" },
 ];
 
 export function sextPromptsFor(ceiling: SpiceCeiling): string[] {

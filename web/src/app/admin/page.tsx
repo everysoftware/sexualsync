@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
@@ -53,11 +56,12 @@ async function loadDashboardState(): Promise<LoadState> {
     if (error instanceof ApiFailureError && error.status === 403) {
       return { kind: "forbidden" };
     }
-    return { kind: "error", message: error instanceof Error ? error.message : "Couldn't load admin." };
+    return { kind: "error", message: error instanceof Error ? error.message : tr("Couldn't load admin.") };
   }
 }
 
 export default function AdminPage() {
+  const { t } = useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [deletingFeedbackId, setDeletingFeedbackId] = useState("");
   const [actionMessage, setActionMessage] = useState("");
@@ -69,15 +73,15 @@ export default function AdminPage() {
   }
 
   async function deleteFeedback(item: AdminFeedbackItem) {
-    if (!window.confirm("Delete this feedback item?")) return;
+    if (!window.confirm(tr("Delete this feedback item?"))) return;
     setDeletingFeedbackId(item.id);
     setActionMessage("");
     try {
       await deleteAdminFeedback({ workspaceId: item.workspaceId, feedbackId: item.id });
       setState(await loadDashboardState());
-      setActionMessage("Feedback deleted.");
+      setActionMessage(tr("Feedback deleted."));
     } catch (error) {
-      setActionMessage(error instanceof Error ? error.message : "Couldn't delete feedback.");
+      setActionMessage(error instanceof Error ? error.message : tr("Couldn't delete feedback."));
     } finally {
       setDeletingFeedbackId("");
     }
@@ -97,11 +101,11 @@ export default function AdminPage() {
       <ScreenHeader
         back={{ href: "/space", label: "Us" }}
         showBrand={false}
-        title="Admin"
-        subtitle={state.kind === "ready" ? `Updated ${formatDateTime(state.dashboard.generatedAt)}` : "Feedback and product stats."}
+        title={t("Admin")}
+        subtitle={state.kind === "ready" ? t("Updated {value0}").replace("{value0}", String(formatDateTime(state.dashboard.generatedAt))) : t("Feedback and product stats.")}
         trailing={
           state.kind === "ready"
-            ? <button type="button" className="btn-ghost pressable" onClick={refresh}>Refresh</button>
+            ? <button type="button" className="btn-ghost pressable" onClick={refresh}>{tr("Refresh")}</button>
             : null
         }
       />
@@ -126,22 +130,23 @@ function Body({
   deletingFeedbackId: string;
   onDeleteFeedback: (item: AdminFeedbackItem) => void;
 }) {
+  const { t } = useLocale();
   const [feedbackFilter, setFeedbackFilter] = useState<FeedbackFilter>("all");
 
   if (state.kind === "loading") return <SkeletonList count={4} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Sign in first"
-        body="Use the admin Google account to view this dashboard."
-        action={<a className="btn-primary pressable" href="/api/auth/google?returnTo=%2Fadmin">Sign in</a>}
+        title={t("Sign in first")}
+        body={t("Use the admin Google account to view this dashboard.")}
+        action={<a className="btn-primary pressable" href="/api/auth/google?returnTo=%2Fadmin">{t("Sign in")}</a>}
       />
     );
   }
   if (state.kind === "forbidden") {
-    return <ErrorState title="Admin only" body="This dashboard is restricted to the site owner." />;
+    return <ErrorState title={t("Admin only")} body={t("This dashboard is restricted to the site owner.")} />;
   }
-  if (state.kind === "error") return <ErrorState title="Couldn't load Admin" body={state.message} />;
+  if (state.kind === "error") return <ErrorState title={t("Couldn't load Admin")} body={t(state.message)} />;
 
   const dashboard = state.dashboard;
   const filteredFeedback = filterFeedback(dashboard.feedback, feedbackFilter);
@@ -167,12 +172,13 @@ function Body({
 }
 
 function StatsGrid({ dashboard }: { dashboard: AdminDashboardResponse }) {
+  const { t } = useLocale();
   const stats = dashboard.stats;
   return (
-    <section className="admin-section" aria-label="Admin stats">
+    <section className="admin-section" aria-label={t("Admin stats")}>
       <div className="admin-section-head">
-        <h2>Overview</h2>
-        <span>last 7 days tracked</span>
+        <h2>{t("Overview")}</h2>
+        <span>{t("last 7 days tracked")}</span>
       </div>
       <div className="admin-kpi-grid">
         {STAT_CARDS.map((card) => {
@@ -180,57 +186,59 @@ function StatsGrid({ dashboard }: { dashboard: AdminDashboardResponse }) {
           return (
             <article key={card.key} className="admin-kpi-card">
               <span>{formatNumber(stats[card.key])}</span>
-              <p>{card.label}</p>
+              <p>{t(card.label)}</p>
               <em>{recent}</em>
             </article>
           );
         })}
       </div>
       <div className="admin-pulse-grid">
-        <Metric label="Activation" value={`${stats.workspaceActivationRate}%`} sub={`${stats.activeWorkspaces}/${stats.workspacesTotal} spaces active`} />
-        <Metric label="Contactable" value={`${stats.contactableFeedbackRate}%`} sub={`${stats.mayContactFeedback} feedback items`} />
-        <Metric label="Issue rate" value={`${stats.issueFeedbackRate}%`} sub={`${stats.feedbackBySentiment.negative} issues logged`} tone={stats.issueFeedbackRate > 30 ? "negative" : "neutral"} />
-        <Metric label="Pending invites" value={stats.pendingInvites} sub={`${stats.invitedMembers} invited members`} />
+        <Metric label={t("Activation")} value={`${stats.workspaceActivationRate}%`} sub={`${stats.activeWorkspaces}/${stats.workspacesTotal} spaces active`} />
+        <Metric label={t("Contactable")} value={`${stats.contactableFeedbackRate}%`} sub={tr("{value0} feedback items", {value0: stats.mayContactFeedback})} />
+        <Metric label={t("Issue rate")} value={`${stats.issueFeedbackRate}%`} sub={tr("{value0} issues logged", {value0: stats.feedbackBySentiment.negative})} tone={stats.issueFeedbackRate > 30 ? "negative" : "neutral"} />
+        <Metric label={t("Pending invites")} value={stats.pendingInvites} sub={tr("{value0} invited members", {value0: stats.invitedMembers})} />
       </div>
     </section>
   );
 }
 
 function PrivacyPanel() {
+  const { t } = useLocale();
   return (
-    <section className="admin-privacy-card" aria-label="Privacy mode">
+    <section className="admin-privacy-card" aria-label={t("Privacy mode")}>
       <span className="admin-privacy-copy">
-        <strong>Identifiers masked</strong>
-        <em>User emails and space names stay partially hidden.</em>
+        <strong>{t("Identifiers masked")}</strong>
+        <em>{t("User emails and space names stay partially hidden.")}</em>
       </span>
     </section>
   );
 }
 
 function OperationsPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
+  const { t } = useLocale();
   const stats = dashboard.stats;
   return (
-    <section className="admin-section" aria-label="Operational state">
+    <section className="admin-section" aria-label={t("Operational state")}>
       <div className="admin-section-head">
-        <h2>Ops</h2>
+        <h2>{t("Ops")}</h2>
         <span>{formatDateTime(dashboard.generatedAt)}</span>
       </div>
       <div className="admin-ops-grid">
         <StatusPanel
-          title="Access"
+          title={t("Access")}
           value="Owner-only"
           detail={dashboard.adminAccess}
           tone="secure"
         />
         <StatusPanel
-          title="Members"
+          title={t("Members")}
           value={`${formatNumber(stats.activeMembers)} active`}
           detail={`${stats.invitedMembers} invited · ${stats.removedMembers} removed`}
         />
         <StatusPanel
-          title="Spaces"
+          title={t("Spaces")}
           value={`${formatNumber(stats.activeWorkspaces)} active`}
-          detail={`${stats.deletionPendingWorkspaces} deletion pending`}
+          detail={tr("{value0} deletion pending", {value0: stats.deletionPendingWorkspaces})}
           tone={stats.deletionPendingWorkspaces ? "warning" : "secure"}
         />
       </div>
@@ -239,67 +247,68 @@ function OperationsPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
 }
 
 function AIPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
+  const { t } = useLocale();
   const ai = dashboard.ai;
   const hour = ai.currentHour;
   const today = ai.today;
   const latest = ai.recent[0];
   const enabledRoutes = ai.routes.filter((route) => route.enabled).length;
-  const mode = !ai.configured ? "Not configured" : ai.enabled ? "Live capped" : "Gated off";
+  const mode = !ai.configured ? tr("Not configured") : ai.enabled ? tr("Live capped") : tr("Gated off");
   const modeDetail = ai.configured
-    ? `${ai.model || "Default model"}${ai.baseHost ? ` via ${ai.baseHost}` : ""}`
-    : "Set provider secrets before enabling.";
+    ? `${ai.model || tr("Default model")}${ai.baseHost ? ` via ${ai.baseHost}` : ""}`
+    : tr("Set provider secrets before enabling.");
 
   return (
-    <section className="admin-section" aria-label="AI usage">
+    <section className="admin-section" aria-label={t("AI usage")}>
       <div className="admin-section-head">
-        <h2>AI</h2>
-        <span>{ai.enabled ? "AI host guarded" : "AI host protected"}</span>
+        <h2>{t("AI")}</h2>
+        <span>{ai.enabled ? t("AI host guarded") : t("AI host protected")}</span>
       </div>
       <div className="admin-ops-grid">
         <StatusPanel
-          title="Mode"
+          title={t("Mode")}
           value={mode}
           detail={modeDetail}
           tone={ai.configured && ai.enabled ? "secure" : "warning"}
         />
         <StatusPanel
-          title="Global cap"
+          title={t("Global cap")}
           value={`${ai.limits.perMinute}/min`}
           detail={`${ai.limits.perHour}/hour across every user`}
           tone="secure"
         />
         <StatusPanel
-          title="Routes"
+          title={t("Routes")}
           value={`${enabledRoutes}/${ai.routes.length} on`}
           detail="Dormant helpers stay off by default."
           tone={enabledRoutes > 2 ? "warning" : "secure"}
         />
       </div>
       <div className="admin-pulse-grid">
-        <Metric label="This hour" value={formatNumber(hour.total)} sub={`${hour.ok} ok · ${hour.blocked} blocked`} tone={hour.error || hour.blocked ? "negative" : "neutral"} />
-        <Metric label="Today" value={formatNumber(today.total)} sub={`${today.ok} ok · ${today.error} errors`} tone={today.error ? "negative" : "neutral"} />
-        <Metric label="Avg latency" value={formatMs(hour.avgLatencyMs)} sub={`max ${formatMs(hour.maxLatencyMs)}`} />
-        <Metric label="Latest" value={latest ? latest.outcome : "none"} sub={latest ? latestAiLabel(latest) : "no calls recorded"} tone={latest?.outcome === "error" ? "negative" : "neutral"} />
+        <Metric label={t("This hour")} value={formatNumber(hour.total)} sub={`${hour.ok} ok · ${hour.blocked} blocked`} tone={hour.error || hour.blocked ? "negative" : "neutral"} />
+        <Metric label={t("Today")} value={formatNumber(today.total)} sub={`${today.ok} ok · ${today.error} errors`} tone={today.error ? "negative" : "neutral"} />
+        <Metric label={t("Avg latency")} value={formatMs(hour.avgLatencyMs)} sub={`max ${formatMs(hour.maxLatencyMs)}`} />
+        <Metric label={t("Latest")} value={latest ? latest.outcome : "none"} sub={latest ? latestAiLabel(latest) : "no calls recorded"} tone={latest?.outcome === "error" ? "negative" : "neutral"} />
       </div>
       <div className="admin-analytics-grid">
         <article className="admin-analytics-card">
-          <h3>Route gates</h3>
+          <h3>{t("Route gates")}</h3>
           {ai.routes.map((route) => (
             <div key={route.id} className="admin-route-row">
-              <span>{route.label}</span>
-              <strong>{route.enabled ? "On" : "Off"}</strong>
+              <span>{t(route.label)}</span>
+              <strong>{route.enabled ? t("On") : t("Off")}</strong>
             </div>
           ))}
         </article>
         <article className="admin-analytics-card">
-          <h3>Top routes</h3>
+          <h3>{t("Top routes")}</h3>
           {hour.features.length ? hour.features.slice(0, 6).map((feature) => (
             <div key={feature.id} className="admin-route-row">
               <span>{featureLabel(feature.id)}</span>
               <strong>{feature.total}</strong>
             </div>
           )) : (
-            <p>No AI calls this hour.</p>
+            <p>{t("No AI calls this hour.")}</p>
           )}
         </article>
       </div>
@@ -308,25 +317,26 @@ function AIPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
 }
 
 function SystemStatusPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
+  const { t } = useLocale();
   const status = dashboard.systemStatus;
   const orderedServices = [...status.services].sort((a, b) => statusRank(a.status) - statusRank(b.status));
   return (
-    <section className="admin-section" aria-label="System status">
+    <section className="admin-section" aria-label={t("System status")}>
       <div className="admin-section-head">
-        <h2>Status</h2>
-        <span>{status.ok ? "critical systems up" : "critical issue"}</span>
+        <h2>{t("Status")}</h2>
+        <span>{status.ok ? t("critical systems up") : t("critical issue")}</span>
       </div>
-      <div className="admin-status-strip" aria-label="Status summary">
-        <Metric label="Down" value={status.summary.down || 0} sub="critical or service" tone={status.summary.down ? "negative" : "neutral"} />
-        <Metric label="Warnings" value={status.summary.warning || 0} sub="needs attention" tone={status.summary.warning ? "negative" : "neutral"} />
-        <Metric label="Healthy" value={status.summary.ok || 0} sub="checks passing" />
+      <div className="admin-status-strip" aria-label={t("Status summary")}>
+        <Metric label={t("Down")} value={status.summary.down || 0} sub="critical or service" tone={status.summary.down ? "negative" : "neutral"} />
+        <Metric label={t("Warnings")} value={status.summary.warning || 0} sub="needs attention" tone={status.summary.warning ? "negative" : "neutral"} />
+        <Metric label={t("Healthy")} value={status.summary.ok || 0} sub="checks passing" />
       </div>
       <div className="admin-service-list">
         {orderedServices.map((service) => (
           <article key={service.id} className={`admin-service-row is-${service.status}`}>
             <span className="admin-service-dot" aria-hidden="true" />
             <span className="admin-service-copy">
-              <strong>{service.label}</strong>
+              <strong>{t(service.label)}</strong>
               <em>{service.detail}</em>
             </span>
             <small>{statusLabel(service.status)}</small>
@@ -348,11 +358,12 @@ function Metric({
   sub?: string;
   tone?: "neutral" | "negative";
 }) {
+  const { t } = useLocale();
   return (
     <span className={`admin-metric is-${tone}`}>
       <strong>{value}</strong>
-      <em>{label}</em>
-      {sub && <small>{sub}</small>}
+      <em>{t(label)}</em>
+      {sub && <small>{t(sub)}</small>}
     </span>
   );
 }
@@ -368,9 +379,10 @@ function StatusPanel({
   detail: string;
   tone?: "neutral" | "secure" | "warning";
 }) {
+  const { t } = useLocale();
   return (
     <article className={`admin-status-panel is-${tone}`}>
-      <span>{title}</span>
+      <span>{t(title)}</span>
       <strong>{value}</strong>
       <p>{detail}</p>
     </article>
@@ -394,14 +406,15 @@ function FeedbackPanel({
   deletingFeedbackId: string;
   onDeleteFeedback: (item: AdminFeedbackItem) => void;
 }) {
+  const { t } = useLocale();
   return (
-    <section className="admin-section" aria-label="Recent feedback">
+    <section className="admin-section" aria-label={t("Recent feedback")}>
       <div className="admin-section-head">
-        <h2>Feedback</h2>
-        <span>{dashboard.feedback.length} total</span>
+        <h2>{t("Feedback")}</h2>
+        <span>{dashboard.feedback.length}  {t("total")}</span>
       </div>
       <FeedbackAnalytics dashboard={dashboard} />
-      <div className="admin-filter-tabs" role="tablist" aria-label="Feedback filter">
+      <div className="admin-filter-tabs" role="tablist" aria-label={t("Feedback filter")}>
         {FEEDBACK_FILTERS.map((item) => (
           <button
             key={item.id}
@@ -411,13 +424,13 @@ function FeedbackPanel({
             className={`admin-filter-button pressable ${filter === item.id ? "is-active" : ""}`}
             onClick={() => onFilter(item.id)}
           >
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </div>
       {actionMessage && <p className="admin-action-note">{actionMessage}</p>}
       {!feedback.length ? (
-        <EmptyState title="No matching feedback." body="Try a different filter." />
+        <EmptyState title={t("No matching feedback.")} body={t("Try a different filter.")} />
       ) : (
         <div className="admin-feedback-list">
           {feedback.map((item) => (
@@ -426,12 +439,12 @@ function FeedbackPanel({
                 <span className={`admin-feedback-sentiment is-${item.sentiment}`}>{labelForSentiment(item.sentiment)}</span>
                 <span>{formatDateTime(item.at)}</span>
               </div>
-              <p>{item.message}</p>
+              <p>{t(item.message)}</p>
               <div className="admin-feedback-foot">
                 <span>{feedbackPersonLabel(item)}</span>
                 <span>{workspaceLabel(item.workspaceName, item.workspaceId)}</span>
                 {item.route && <span>{item.route}</span>}
-                {item.mayContact && <strong>May contact</strong>}
+                {item.mayContact && <strong>{t("May contact")}</strong>}
               </div>
               <div className="admin-feedback-actions">
                 <button
@@ -440,7 +453,7 @@ function FeedbackPanel({
                   disabled={deletingFeedbackId === item.id}
                   onClick={() => onDeleteFeedback(item)}
                 >
-                  {deletingFeedbackId === item.id ? "Deleting" : "Delete"}
+                  {deletingFeedbackId === item.id ? t("Deleting") : t("Delete")}
                 </button>
               </div>
             </article>
@@ -452,26 +465,27 @@ function FeedbackPanel({
 }
 
 function FeedbackAnalytics({ dashboard }: { dashboard: AdminDashboardResponse }) {
+  const { t } = useLocale();
   const stats = dashboard.stats;
   const sentimentTotal = Math.max(1, stats.feedbackTotal);
   const topRoutes = stats.topFeedbackRoutes;
   return (
     <div className="admin-analytics-grid">
       <article className="admin-analytics-card">
-        <h3>Sentiment mix</h3>
-        <PercentMeter label="Good" value={stats.feedbackBySentiment.positive} total={sentimentTotal} tone="positive" />
-        <PercentMeter label="Ideas" value={stats.feedbackBySentiment.neutral} total={sentimentTotal} tone="neutral" />
-        <PercentMeter label="Issues" value={stats.feedbackBySentiment.negative} total={sentimentTotal} tone="negative" />
+        <h3>{t("Sentiment mix")}</h3>
+        <PercentMeter label={t("Good")} value={stats.feedbackBySentiment.positive} total={sentimentTotal} tone="positive" />
+        <PercentMeter label={t("Ideas")} value={stats.feedbackBySentiment.neutral} total={sentimentTotal} tone="neutral" />
+        <PercentMeter label={t("Issues")} value={stats.feedbackBySentiment.negative} total={sentimentTotal} tone="negative" />
       </article>
       <article className="admin-analytics-card">
-        <h3>Top surfaces</h3>
+        <h3>{t("Top surfaces")}</h3>
         {topRoutes.length ? topRoutes.map((item) => (
           <div key={item.route} className="admin-route-row">
             <span>{item.route}</span>
             <strong>{item.count}</strong>
           </div>
         )) : (
-          <p>No route data yet.</p>
+          <p>{t("No route data yet.")}</p>
         )}
       </article>
     </div>
@@ -489,11 +503,12 @@ function PercentMeter({
   total: number;
   tone: "positive" | "neutral" | "negative";
 }) {
+  const { t } = useLocale();
   const percent = total ? Math.round((value / total) * 100) : 0;
   return (
     <div className={`admin-percent-row is-${tone}`}>
       <span>
-        <em>{label}</em>
+        <em>{t(label)}</em>
         <strong>{value}</strong>
       </span>
       <div className="admin-percent-track" aria-hidden="true">
@@ -504,45 +519,46 @@ function PercentMeter({
 }
 
 function UserPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
+  const { t } = useLocale();
   const stats = dashboard.stats;
   return (
-    <section className="admin-section" aria-label="User stats">
+    <section className="admin-section" aria-label={t("User stats")}>
       <div className="admin-section-head">
-        <h2>Users</h2>
-        <span>{dashboard.recentProfiles.length} recent profiles</span>
+        <h2>{t("Users")}</h2>
+        <span>{dashboard.recentProfiles.length}  {t("recent profiles")}</span>
       </div>
-      <div className="admin-status-strip" aria-label="User status counts">
-        <Metric label="Profiles 7d" value={stats.profilesLast7d} sub="new sign-ins" />
-        <Metric label="Spaces 7d" value={stats.workspacesLast7d} sub="created rooms" />
-        <Metric label="Active members" value={stats.memberStatusCounts.active || 0} sub="across active spaces" />
+      <div className="admin-status-strip" aria-label={t("User status counts")}>
+        <Metric label={t("Profiles 7d")} value={stats.profilesLast7d} sub="new sign-ins" />
+        <Metric label={t("Spaces 7d")} value={stats.workspacesLast7d} sub="created rooms" />
+        <Metric label={t("Active members")} value={stats.memberStatusCounts.active || 0} sub="across active spaces" />
       </div>
       <div className="admin-split-grid">
         <div className="admin-table-card">
-          <h3>Recent profiles</h3>
+          <h3>{t("Recent profiles")}</h3>
           {dashboard.recentProfiles.length ? dashboard.recentProfiles.map((profile) => (
             <div key={profile.id} className="admin-row">
               <span>
-                <strong>Profile</strong>
+                <strong>{t("Profile")}</strong>
                 <em>{maskEmail(profile.email)}</em>
                 {profile.workspaceNames.length > 0 && (
-                  <small>{profile.workspaceNames.length} space{profile.workspaceNames.length === 1 ? "" : "s"}</small>
+                  <small>{profile.workspaceNames.length}  {t("space")}{profile.workspaceNames.length === 1 ? "" : t("s")}</small>
                 )}
               </span>
               <small>{formatDate(profile.createdAt)}</small>
             </div>
-          )) : <p className="admin-empty-copy">No profiles yet.</p>}
+          )) : <p className="admin-empty-copy">{t("No profiles yet.")}</p>}
         </div>
         <div className="admin-table-card">
-          <h3>Spaces</h3>
+          <h3>{t("Spaces")}</h3>
           {dashboard.workspaces.length ? dashboard.workspaces.map((workspace) => (
             <div key={workspace.id} className="admin-row">
               <span>
                 <strong>{workspaceLabel(workspace.name, workspace.id)}</strong>
                 <em>{workspace.status} · {formatDate(workspace.updatedAt || workspace.createdAt)}</em>
               </span>
-              <small>{workspace.members.active} active</small>
+              <small>{workspace.members.active}  {t("active")}</small>
             </div>
-          )) : <p className="admin-empty-copy">No spaces yet.</p>}
+          )) : <p className="admin-empty-copy">{t("No spaces yet.")}</p>}
         </div>
       </div>
     </section>
@@ -571,8 +587,8 @@ function statusRank(status: AdminSystemServiceStatus) {
 function statusLabel(status: AdminSystemServiceStatus) {
   if (status === "ok") return "Up";
   if (status === "warning") return "Check";
-  if (status === "down") return "Down";
-  return "Off";
+  if (status === "down") return tr("Down");
+  return tr("Off");
 }
 
 function recentLabel(key: AdminStatKey, stats: AdminDashboardResponse["stats"]) {
@@ -583,11 +599,11 @@ function recentLabel(key: AdminStatKey, stats: AdminDashboardResponse["stats"]) 
 }
 
 function feedbackPersonLabel(item: AdminFeedbackItem) {
-  return item.email ? maskEmail(item.email) : "Private user";
+  return item.email ? maskEmail(item.email) : tr("Private user");
 }
 
 function workspaceLabel(name: string, id: string) {
-  return `Space ${shortId(id || name)}`;
+  return tr("Space {value0}", {value0: shortId(id || name)});
 }
 
 function shortId(value: string) {
@@ -599,7 +615,7 @@ function featureLabel(value: string) {
     .split(/[:-]/)
     .filter(Boolean)
     .map((part) => part.slice(0, 1).toUpperCase() + part.slice(1))
-    .join(" ") || "Unknown";
+    .join(" ") || tr("Unknown");
 }
 
 function latestAiLabel(item: AdminDashboardResponse["ai"]["recent"][number]) {
@@ -616,7 +632,7 @@ function formatMs(value: number) {
 
 function maskEmail(email: string) {
   const [local = "", domain = ""] = email.split("@");
-  if (!email || !domain) return "Private user";
+  if (!email || !domain) return tr("Private user");
   const localHead = local.slice(0, 1) || "*";
   const domainParts = domain.split(".");
   const domainName = domainParts[0] || "";
@@ -631,7 +647,7 @@ function formatNumber(value: number) {
 
 function formatDateTime(value: string) {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "Unknown";
+  if (!Number.isFinite(date.getTime())) return tr("Unknown");
   return new Intl.DateTimeFormat("en", {
     month: "short",
     day: "numeric",
@@ -642,7 +658,7 @@ function formatDateTime(value: string) {
 
 function formatDate(value: string) {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "Unknown";
+  if (!Number.isFinite(date.getTime())) return tr("Unknown");
   return new Intl.DateTimeFormat("en", {
     month: "short",
     day: "numeric",

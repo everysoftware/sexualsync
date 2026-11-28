@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 /**
  * Shared empty / loading / error states for the four primary screens.
@@ -21,16 +24,18 @@ export function EmptyState({
   body: string;
   action?: ReactNode;
 }) {
+  const { t } = useLocale();
   return (
     <div className="state-card card mx-5 my-2 p-6 text-center">
-      <h2 className="font-display italic text-title text-ink">{title}</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{body}</p>
+      <h2 className="font-display italic text-title text-ink">{t(title)}</h2>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{t(body)}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
 export function SkeletonCard() {
+  const { t } = useLocale();
   return (
     <div className="sync-skeleton-card">
       <div className="sync-skeleton-head">
@@ -44,8 +49,9 @@ export function SkeletonCard() {
 }
 
 export function SkeletonList({ count = 3 }: { count?: number }) {
+  const { t } = useLocale();
   return (
-    <div className="sync-loader" role="status" aria-live="polite" aria-label="Loading">
+    <div className="sync-loader" role="status" aria-live="polite" aria-label={t("Loading")}>
       <div className="sync-loader-signal" aria-hidden="true">
         <span />
         <span />
@@ -70,10 +76,11 @@ export function ErrorState({
   body: string;
   action?: ReactNode;
 }) {
+  const { t } = useLocale();
   return (
     <div className="state-card card mx-5 my-2 p-6 text-center" role="alert" aria-live="assertive">
-      <h2 className="font-display italic text-title text-ink">{title}</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{body}</p>
+      <h2 className="font-display italic text-title text-ink">{t(title)}</h2>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{t(body)}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -98,6 +105,7 @@ export function LoadErrorState({
   onRetry: () => unknown;
   secondary?: ReactNode;
 }) {
+  const { t } = useLocale();
   const online = useOnlineStatus();
   const [retrying, setRetrying] = useState(false);
   const copy = describeLoadError(online ? error : "offline", what);
@@ -118,16 +126,16 @@ export function LoadErrorState({
 
   return (
     <ErrorState
-      title={copy.title}
+      title={t(copy.title)}
       body={copy.body}
       action={
         <div className="load-error-actions">
           {online ? (
             <button type="button" className="btn-ghost" onClick={retry} disabled={retrying} aria-busy={retrying}>
-              {retrying ? "Trying again…" : "Try again"}
+              {retrying ? tr("Trying again…") : "Try again"}
             </button>
           ) : (
-            <p className="load-error-waiting">Waiting for a connection…</p>
+            <p className="load-error-waiting">{t("Waiting for a connection…")}</p>
           )}
           {secondary}
         </div>
@@ -141,14 +149,14 @@ export function LoadErrorState({
  * readers hear the change; the pill itself only renders while offline.
  */
 export function OfflinePill() {
+  const { t } = useLocale();
   const online = useOnlineStatus();
   return (
     <div className="offline-pill-region" role="status" aria-live="polite">
       {!online && (
         <span className="offline-pill">
           <span className="offline-pill-dot" aria-hidden="true" />
-          You&apos;re offline
-        </span>
+           {t("You're offline")} </span>
       )}
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/locale";
+
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -44,6 +46,7 @@ type LoadState =
 
 
 export default function VaultPage() {
+  const { t } = useLocale();
   const [state, setState] = useState<LoadState>(() => getCachedResource<LoadState>("vault") ?? { kind: "loading" });
   useColdStart("vault", setState);
   useEffect(() => { if (state.kind === "ready") setCachedResource("vault", state); }, [state]);
@@ -110,8 +113,8 @@ export default function VaultPage() {
       <ScreenHeader
         back={{ href: "/space", label: "Us" }}
         showBrand={false}
-        title="Private Vault"
-        subtitle="Encrypted clips, saved moments, reactions and comments, just for the two of you."
+        title={t("Private Vault")}
+        subtitle={t("Encrypted clips, saved moments, reactions and comments, just for the two of you.")}
       />
       <Body
         state={state}
@@ -140,13 +143,14 @@ function Body({
   highlightedItemId: string;
   highlightedFromActivity: boolean;
 }) {
+  const { t } = useLocale();
   if (state.kind === "loading") return <SkeletonList count={3} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Couldn't confirm your session"
-        body="Reconnect Google and come back to Vault."
-        action={<a className="btn-primary pressable" href="/api/auth/google?returnTo=%2Fspace%2Fvault">Reconnect</a>}
+        title={t("Couldn't confirm your session")}
+        body={t("Reconnect Google and come back to Vault.")}
+        action={<a className="btn-primary pressable" href="/api/auth/google?returnTo=%2Fspace%2Fvault">{t("Reconnect")}</a>}
       />
     );
   }
@@ -154,9 +158,9 @@ function Body({
   if (state.kind === "no-workspace") {
     return (
       <ErrorState
-        title="No partner space yet"
-        body="Vault needs an active partner space."
-        action={<Link href="/space" className="btn-primary pressable">Open Us</Link>}
+        title={t("No partner space yet")}
+        body={t("Vault needs an active partner space.")}
+        action={<Link href="/space" className="btn-primary pressable">{t("Open Us")}</Link>}
       />
     );
   }
@@ -185,6 +189,7 @@ function VaultReady({
   highlightedItemId: string;
   highlightedFromActivity: boolean;
 }) {
+  const { t } = useLocale();
   useLiveRoomReload({
     workspaceId: state.workspace.id,
     actorEmail: state.auth.email,
@@ -197,7 +202,7 @@ function VaultReady({
       <VaultComposer workspaceId={state.workspace.id} onVaultChange={onVaultChange} />
 
       <section className="vault-section">
-        <p className="eyebrow">Vault clips · <em>{state.vault.items.length}</em></p>
+        <p className="eyebrow">{t("Vault clips ·")} <em>{state.vault.items.length}</em></p>
         {state.vault.items.length ? (
           <div className="vault-list">
             {state.vault.items.map((item) => (
@@ -215,8 +220,8 @@ function VaultReady({
           </div>
         ) : (
           <EmptyState
-            title="Nothing in Vault yet"
-            body="Add a short encrypted clip when there is something private worth keeping between you two."
+            title={t("Nothing in Vault yet")}
+            body={t("Add a short encrypted clip when there is something private worth keeping between you two.")}
           />
         )}
       </section>

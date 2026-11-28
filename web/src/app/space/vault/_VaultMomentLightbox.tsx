@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/locale";
+
 /**
  * Full-screen lightbox for a saved Vault moment (decrypted screenshot +
  * title). Supports pinch-to-zoom + pan via Pointer Events. Mounted as a
@@ -99,6 +101,7 @@ export function VaultMomentLightbox({
   onClose: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useLocale();
   const [transform, setTransform] = useState<VaultMomentTransform>(VAULT_MOMENT_INITIAL_TRANSFORM);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const zoomRef = useRef<HTMLDivElement | null>(null);
@@ -269,7 +272,7 @@ export function VaultMomentLightbox({
       className="vault-moment-lightbox"
       role="dialog"
       aria-modal="true"
-      aria-label="Saved moment"
+      aria-label={t("Saved moment")}
       tabIndex={-1}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -277,11 +280,10 @@ export function VaultMomentLightbox({
     >
       <div className="vault-moment-lightbox-bar">
         <button type="button" className="btn-ghost pressable" onClick={onClose}>
-          Close
-        </button>
+           {t("Close")} </button>
         {canDelete && (
           <button type="button" className="btn-ghost pressable vault-moment-lightbox-delete" onClick={onDelete} disabled={deleting}>
-            {deleting ? "Deleting" : "Delete"}
+            {deleting ? t("Deleting") : t("Delete")}
           </button>
         )}
       </div>
@@ -297,7 +299,7 @@ export function VaultMomentLightbox({
             onPointerUp={finishPointer}
             onPointerCancel={onPointerCancel}
             onKeyDown={onZoomKeyDown}
-            aria-label={zoomed ? "Reset saved moment zoom" : "Zoom saved moment"}
+            aria-label={zoomed ? t("Reset saved moment zoom") : t("Zoom saved moment")}
           >
             {/* next/image can't optimize a blob: URL (E2E-decrypted). */}
             {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,5 +1,9 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
+
 /**
  * Green Lights — a double-blind comfort & agreements questionnaire (sibling to
  * the Sex Quiz). Each partner privately answers "I'm good / Depends / No" (with
@@ -65,12 +69,13 @@ function toneColor(tone: GreenLightTone): string {
 }
 // Cadence reveal — text for a gap already measured (steps apart) by the engine.
 function cadenceGapText(gap: number): string {
-  if (gap === 0) return "Same answer — you're in sync on how often.";
-  if (gap === 1) return "One step apart — close. Easy to meet in the middle.";
-  return "A real gap in how often you each want it — worth talking about what you each need.";
+  if (gap === 0) return tr("Same answer — you're in sync on how often.");
+  if (gap === 1) return tr("One step apart — close. Easy to meet in the middle.");
+  return tr("A real gap in how often you each want it — worth talking about what you each need.");
 }
 
 export default function GreenLightsPage() {
+  useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   useEffect(() => {
@@ -92,7 +97,7 @@ export default function GreenLightsPage() {
           setState({ kind: "unauthorized" });
           return;
         }
-        setState({ kind: "error", message: error instanceof Error ? error.message : "Couldn't load Green Lights." });
+        setState({ kind: "error", message: error instanceof Error ? error.message : tr("Couldn't load Green Lights.") });
       }
     })();
     return () => { cancelled = true; };
@@ -116,8 +121,8 @@ export default function GreenLightsPage() {
     <AppShell>
       <ScreenHeader
         variant="bar"
-        back={{ href: "/games", label: "Play" }}
-        title="Green Lights"
+        back={{ href: "/games", label: tr("Play") }}
+        title={tr("Green Lights")}
       />
       <Body state={state} setState={setState} />
     </AppShell>
@@ -125,17 +130,18 @@ export default function GreenLightsPage() {
 }
 
 function Body({ state, setState }: { state: LoadState; setState: (s: LoadState) => void }) {
+  useLocale();
   // Answering only the questions added (or re-scaled) since the last submit.
   const [topUp, setTopUp] = useState(false);
   // Going back through every answer (pre-filled) to change any of them.
   const [editing, setEditing] = useState(false);
   if (state.kind === "loading") return <SkeletonList count={4} />;
   if (state.kind === "unauthorized") {
-    return <ErrorState title="Session expired" body="Sign in again to take Green Lights." action={<Link href="/" className="btn-ghost">Back to sign-in</Link>} />;
+    return <ErrorState title={tr("Session expired")} body={tr("Sign in again to take Green Lights.")} action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>} />;
   }
-  if (state.kind === "error") return <ErrorState title="Couldn't load Green Lights" body={state.message} />;
+  if (state.kind === "error") return <ErrorState title={tr("Couldn't load Green Lights")} body={state.message} />;
   if (state.kind === "no-workspace") {
-    return <ErrorState title="No partner space yet" body="Green Lights needs a paired room." action={<Link href="/space" className="btn-ghost">Open Us</Link>} />;
+    return <ErrorState title={tr("No partner space yet")} body={tr("Green Lights needs a paired room.")} action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>} />;
   }
 
   const { workspace, data } = state;
@@ -193,6 +199,7 @@ function Runner({
   baseline?: Record<string, GreenLightAnswer>;
   onCancel?: () => void;
 }) {
+  useLocale();
   const deck = useMemo(() => (baseline ? unansweredGreenLightCards(baseline) : GREEN_LIGHT_DECK), [baseline]);
   const draftKey = baseline ? "green-lights-new-cards" : "green-lights";
   const [phase, setPhase] = useState<"intro" | "cards" | "review">("intro");
@@ -284,7 +291,7 @@ function Runner({
       clearRunnerDraft(draftKey, workspace.id);
       onSubmitted(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't submit. Try again.");
+      setError(e instanceof Error ? e.message : tr("Couldn't submit. Try again."));
       setSubmitting(false);
     }
   }
@@ -293,14 +300,13 @@ function Runner({
 
     return (
       <div className="rg-pane">
-        <p className="eyebrow">New questions</p>
+        <p className="eyebrow">{tr("New questions")}</p>
         <p className="rg-lead">
-          <strong>{deck.length}</strong> new or reworded {deck.length === 1 ? "question" : "questions"} since you last answered. Just these; everything else you said stays.
-        </p>
+          {tr("{count} new or reworded questions since you last answered. Just these; everything else you said stays.", { count: deck.length })} </p>
         <button type="button" className="rg-btn pressable" onClick={savedDraftCount > 0 ? resumeDraft : startFresh}>
-          {savedDraftCount > 0 ? `Resume — ${savedDraftCount} answered` : "Answer the new questions"}
+          {savedDraftCount > 0 ? tr("Resume — {count} answered", { count: savedDraftCount }) : tr("Answer the new questions")}
         </button>
-        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Not now</button>}
+        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>{tr("Not now")}</button>}
       </div>
     );
   }
@@ -308,31 +314,22 @@ function Runner({
   if (phase === "intro") {
     return (
       <div className="rg-pane">
-        <p className="eyebrow">Where you both stand</p>
+        <p className="eyebrow">{tr("Where you both stand")}</p>
         <p className="rg-lead">
-          {deck.length} honest reads on sex, autonomy, and what you&apos;re each okay with — your green lights and your hard limits both. Answer <strong>I&apos;m good</strong>, <strong>Depends</strong>, or <strong>No</strong>, and add a note wherever it&apos;s conditional.
-        </p>
-        <p className="rg-hint">
-          🔒 Double-blind: nothing shows until you&apos;ve both finished. Then you&apos;ll see what you&apos;re aligned on — and the few worth talking through.
-        </p>
-        <p className="rg-hint">
-          No wrong answers — and <strong>Depends</strong> is often the most honest one.
-        </p>
+          {deck.length} {tr("honest reads on sex, autonomy, and what you're each okay with — your green lights and your hard limits both. Answer")} <strong>{tr("I'm good")}</strong>, <strong>{tr("Depends")}</strong>{tr(", or")} <strong>{tr("No")}</strong>{tr(", and add a note wherever it's conditional.")} </p>
+        <p className="rg-hint"> {tr("🔒 Double-blind: nothing shows until you've both finished. Then you'll see what you're aligned on — and the few worth talking through.")} </p>
+        <p className="rg-hint"> {tr("No wrong answers — and")} <strong>{tr("Depends")}</strong> {tr("is often the most honest one.")} </p>
         <DesireStyles />
         <LibidoNote />
         {savedDraftCount > 0 ? (
           <>
-            <button type="button" className="rg-btn pressable" onClick={resumeDraft}>
-              Resume — {savedDraftCount} answered
-            </button>
-            <button type="button" className="btn-ghost" onClick={startFresh}>Start over</button>
+            <button type="button" className="rg-btn pressable" onClick={resumeDraft}> {tr("Resume —")} {savedDraftCount} {tr("answered")} </button>
+            <button type="button" className="btn-ghost" onClick={startFresh}>{tr("Start over")}</button>
           </>
         ) : (
-          <button type="button" className="rg-btn pressable" onClick={startFresh}>
-            Start
-          </button>
+          <button type="button" className="rg-btn pressable" onClick={startFresh}> {tr("Start")} </button>
         )}
-        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Not now</button>}
+        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>{tr("Not now")}</button>}
       </div>
     );
   }
@@ -342,15 +339,13 @@ function Runner({
     return (
       <div className="rg-pane is-centered">
         <div className="rg-done-emoji">🔒</div>
-        <p className="rg-done-title">You answered all {answered}</p>
-        <p className="rg-done-body">
-          Lock it in — your partner won&apos;t see anything until they finish too, and neither will you.
-        </p>
+        <p className="rg-done-title">{tr("You answered all")} {answered}</p>
+        <p className="rg-done-body"> {tr("Lock it in — your partner won't see anything until they finish too, and neither will you.")} </p>
         {error && <p className="rg-error">{error}</p>}
         <div className="rg-actions">
-          <button type="button" className="btn-ghost" disabled={submitting} onClick={() => { setPhase("cards"); setIndex(deck.length - 1); loadCard(deck.length - 1); }}>Back</button>
+          <button type="button" className="btn-ghost" disabled={submitting} onClick={() => { setPhase("cards"); setIndex(deck.length - 1); loadCard(deck.length - 1); }}>{tr("Back")}</button>
           <button type="button" className="rg-btn is-grow pressable" disabled={submitting} onClick={submit}>
-            {submitting ? "Locking in…" : "Lock in my answers"}
+            {submitting ? tr("Locking in…") : tr("Lock in my answers")}
           </button>
         </div>
       </div>
@@ -363,32 +358,32 @@ function Runner({
   return (
     <div className="rg-runner">
       <div className="rg-progress">
-        <button type="button" className="rg-step" onClick={back} aria-label="Previous" disabled={index === 0}>‹</button>
+        <button type="button" className="rg-step" onClick={back} aria-label={tr("Previous")} disabled={index === 0}>‹</button>
         <div className="rg-track">
           {/* scaleX, not width — a width transition re-runs layout every frame. */}
           <div className="rg-track-fill" style={{ transform: `scaleX(${pct / 100})` }} />
         </div>
         <div className="rg-count">{index + 1} / {deck.length}</div>
-        <button type="button" className="rg-step" onClick={next} aria-label="Next" disabled={nextDisabled}>›</button>
+        <button type="button" className="rg-step" onClick={next} aria-label={tr("Next")} disabled={nextDisabled}>›</button>
       </div>
 
       <div className="rg-stage">
         <div className="rg-card">
           <div className="rg-card-kicker">
-            {greenLightCategoryTitle(card.category)}{card.heavy ? " · Talk first" : ""}
+            {greenLightCategoryTitle(card.category)}{card.heavy ? tr(" · Talk first") : ""}
           </div>
           <div className="rg-card-title is-question">{card.label}</div>
           {showNote ? (
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Add a condition (optional)"
+              placeholder={tr("Add a condition (optional)")}
               maxLength={240}
-              aria-label="Condition (optional)"
+              aria-label={tr("Condition (optional)")}
               className="rg-note-input"
             />
           ) : (
-            <button type="button" className="rg-link" onClick={() => setShowNote(true)}>+ Add a note</button>
+            <button type="button" className="rg-link" onClick={() => setShowNote(true)}>{tr("+ Add a note")}</button>
           )}
         </div>
       </div>
@@ -413,17 +408,16 @@ function Runner({
 // ---------- Waiting ----------
 
 function NewQuestionsPrompt({ data, onAnswerNew }: { data: GreenLightsResponse; onAnswerNew: () => void }) {
+  useLocale();
   const count = useMemo(() => unansweredGreenLightCards(data.myAnswers || {}).length, [data.myAnswers]);
   if (count === 0) return null;
   return (
     <div className="gl-new-questions rg-panel is-row">
       <div className="rg-panel-main">
-        <p className="rg-panel-title">{count} new {count === 1 ? "question" : "questions"}</p>
-        <p className="rg-panel-body">Added or reworded since you answered.</p>
+        <p className="rg-panel-title">{tr("New questions: {count}", { count })}</p>
+        <p className="rg-panel-body">{tr("Added or reworded since you answered.")}</p>
       </div>
-      <button type="button" className="rg-btn is-compact pressable" onClick={onAnswerNew}>
-        Answer them
-      </button>
+      <button type="button" className="rg-btn is-compact pressable" onClick={onAnswerNew}> {tr("Answer them")} </button>
     </div>
   );
 }
@@ -431,6 +425,7 @@ function NewQuestionsPrompt({ data, onAnswerNew }: { data: GreenLightsResponse; 
 // Answers freeze per round: after a reveal, any change starts a new round and
 // both lock in again. Saved answers carry over; keeping them is one tap.
 function NewRound({ workspace, data, onUpdate }: { workspace: Workspace; data: GreenLightsResponse; onUpdate: (next: GreenLightsResponse) => void }) {
+  useLocale();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -439,7 +434,7 @@ function NewRound({ workspace, data, onUpdate }: { workspace: Workspace; data: G
     setBusy(true);
     setError("");
     try { onUpdate(await confirmGreenLights(workspace.id)); }
-    catch (e) { setError(e instanceof Error ? e.message : "Couldn't lock in. Try again."); }
+    catch (e) { setError(e instanceof Error ? e.message : tr("Couldn't lock in. Try again.")); }
     finally { setBusy(false); }
   }
   function change() {
@@ -450,29 +445,25 @@ function NewRound({ workspace, data, onUpdate }: { workspace: Workspace; data: G
   const reanswer = Boolean(data.reanswerRequired);
   return (
     <div className="rg-pane is-centered" data-testid="gl-new-round">
-      <p className="rg-done-title">A new round is open</p>
+      <p className="rg-done-title">{tr("A new round is open")}</p>
       {changed !== null && changed > 0 && (
         <p className="rg-done-body" data-testid="gl-partner-changed">
           {partnerChangedLine(data.partnerName, changed)}
         </p>
       )}
       {reanswer ? (
-        <p className="rg-done-body">
-          Look over yours before you lock in, so you know exactly what the next reveal will show.
-        </p>
+        <p className="rg-done-body"> {tr("Look over yours before you lock in, so you know exactly what the next reveal will show.")} </p>
       ) : (
-        <p className="rg-done-body">
-          Your answers from last time are saved. Keep them, or change anything first. The next reveal opens once you&apos;re both in.
-        </p>
+        <p className="rg-done-body"> {tr("Your answers from last time are saved. Keep them, or change anything first. The next reveal opens once you're both in.")} </p>
       )}
       {reanswer ? (
-        <button type="button" className="rg-btn pressable" disabled={busy} onClick={change}>Look over my answers</button>
+        <button type="button" className="rg-btn pressable" disabled={busy} onClick={change}>{tr("Look over my answers")}</button>
       ) : (
         <>
           <button type="button" className="rg-btn pressable" disabled={busy} onClick={keep}>
-            {busy ? "Locking in…" : "Keep my answers"}
+            {busy ? tr("Locking in…") : tr("Keep my answers")}
           </button>
-          <button type="button" className="btn-ghost" disabled={busy} onClick={change}>Change my answers</button>
+          <button type="button" className="btn-ghost" disabled={busy} onClick={change}>{tr("Change my answers")}</button>
         </>
       )}
       {error && <p className="rg-error" role="alert">{error}</p>}
@@ -481,39 +472,36 @@ function NewRound({ workspace, data, onUpdate }: { workspace: Workspace; data: G
 }
 
 function partnerChangedLine(partnerName: string, changed: number): string {
-  return `${partnerName || "Your partner"} changed ${changed} ${changed === 1 ? "answer" : "answers"} since last time.`;
+  return tr("{partner} changed {count} answers since last time.", { partner: partnerName || tr("Your partner"), count: changed });
 }
 
 function revealOpensLabel(iso?: string): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return date.toLocaleString(getActiveLocale(), { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
 function Waiting({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { workspace: Workspace; data: GreenLightsResponse; onUpdate: (next: GreenLightsResponse) => void; onAnswerNew: () => void; onChangeAnswers: () => void }) {
+  useLocale();
   const [showMine, setShowMine] = useState(false);
   return (
     <div className="rg-pane is-centered">
       <div className="rg-done-emoji">🔒</div>
-      <p className="rg-done-title">Your answers are locked in</p>
+      <p className="rg-done-title">{tr("Your answers are locked in")}</p>
       <NewQuestionsPrompt data={data} onAnswerNew={onAnswerNew} />
       {data.revealOpensAt ? (
-        <p className="rg-done-body">
-          You&apos;re both in. A new reveal opens a day after the last one, so this one opens {revealOpensLabel(data.revealOpensAt)}.
+        <p className="rg-done-body"> {tr("You're both in. A new reveal opens a day after the last one, so this one opens {time}.", { time: revealOpensLabel(data.revealOpensAt) })}
         </p>
       ) : (
         <p className="rg-done-body">
-          {data.partnerName || "Your partner"}&apos;s stay hidden until they finish too — but you can always look back at your own.
-        </p>
+          {tr("{partner}'s answers stay hidden until they finish too — but you can always look back at your own.", { partner: data.partnerName || tr("Your partner") })} </p>
       )}
       <button type="button" className="btn-ghost" onClick={() => setShowMine((v) => !v)} aria-expanded={showMine}>
-        {showMine ? "Hide my answers" : "View my answers"}
+        {showMine ? tr("Hide my answers") : tr("View my answers")}
       </button>
       {showMine && <MyGreenLights data={data} />}
-      <button type="button" className="btn-ghost mt-2" onClick={onChangeAnswers} data-testid="gl-change-answers">
-        Change my answers
-      </button>
+      <button type="button" className="btn-ghost mt-2" onClick={onChangeAnswers} data-testid="gl-change-answers"> {tr("Change my answers")} </button>
     </div>
   );
 }
@@ -522,14 +510,15 @@ function Waiting({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { 
 // category, with the option you picked. Available while waiting (and reusable in
 // the reveal) so you never have to retake just to remember what you said.
 function MyGreenLights({ data }: { data: GreenLightsResponse }) {
+  useLocale();
   const answers = data.myAnswers || {};
   const rows = GREEN_LIGHT_DECK.filter((card) => answers[card.id]);
   if (rows.length === 0) {
-    return <p className="rg-hint">You didn&apos;t answer any.</p>;
+    return <p className="rg-hint">{tr("You didn't answer any.")}</p>;
   }
   return (
     <div className="rg-section">
-      <p className="eyebrow">Your answers</p>
+      <p className="eyebrow">{tr("Your answers")}</p>
       <div className="rg-list">
         {rows.map((card, i) => {
           const answer = answers[card.id];
@@ -561,16 +550,21 @@ function MyGreenLights({ data }: { data: GreenLightsResponse }) {
 // ---------- Reveal ----------
 
 function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { workspace: Workspace; data: GreenLightsResponse; onUpdate: (next: GreenLightsResponse) => void; onAnswerNew: () => void; onChangeAnswers: () => void }) {
+  const { locale } = useLocale();
   // The reveal opens at the top, not wherever the last screen was scrolled to.
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, []);
-  const partnerName = data.partnerName || "your partner";
+  const partnerName = data.partnerName || tr("your partner");
   const [showMine, setShowMine] = useState(false);
   // The deck is the source of truth: derive every bucket from both answer sets.
   const { greenLights, wordsShared, sharedConcerns, agreedLimits, talk, cadence } = useMemo(
-    () => computeGreenLightsReveal(data.myAnswers || {}, data.partnerAnswers || {}),
-    [data.myAnswers, data.partnerAnswers],
+    () => {
+      // Deck display getters depend on the selected locale.
+      void locale;
+      return computeGreenLightsReveal(data.myAnswers || {}, data.partnerAnswers || {});
+    },
+    [data.myAnswers, data.partnerAnswers, locale],
   );
   const tryTogether = useMemo(() => actionableGreenLights(greenLights), [greenLights]);
   const aligned = greenLights.length + agreedLimits.length + sharedConcerns.length;
@@ -579,24 +573,24 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
     <div className="rg-reveal">
       <NewQuestionsPrompt data={data} onAnswerNew={onAnswerNew} />
       <div>
-        <p className="rg-reveal-title">Where you stand together</p>
+        <p className="rg-reveal-title">{tr("Where you stand together")}</p>
         <p className="rg-reveal-body">
           {aligned > 0
-            ? <>You&apos;re on the same page about <strong>{aligned}</strong> {aligned === 1 ? "thing" : "things"}.</>
-            : <>Nothing lined up exactly this round. That&apos;s fine; it&apos;s a starting point, not a verdict.</>}
+            ? <>{tr("You agree on {count} things.", { count: aligned })}</>
+            : <>{tr("Nothing lined up exactly this round. That's fine; it's a starting point, not a verdict.")}</>}
         </p>
       </div>
 
       {cadence.length > 0 && (
         <section>
-          <p className="eyebrow">How often you each want it</p>
+          <p className="eyebrow">{tr("How often you each want it")}</p>
           <div className="rg-compare">
             {cadence.map((c) => (
               <div key={c.id} className="rg-compare-card">
                 <div className="rg-compare-q">{c.label}</div>
                 <div className="rg-compare-sides">
                   <div className="rg-compare-side">
-                    <div className="rg-compare-who">You</div>
+                    <div className="rg-compare-who">{tr("You")}</div>
                     <div className="rg-compare-answer">{c.mine.label}</div>
                   </div>
                   <div className="rg-compare-rule" aria-hidden="true" />
@@ -610,7 +604,7 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
                 </div>
                 {(c.mine.note || c.partner.note) && (
                   <div className="rg-compare-notes">
-                    {c.mine.note ? <span>You: {c.mine.note}</span> : null}
+                    {c.mine.note ? <span>{tr("You:")} {c.mine.note}</span> : null}
                     {c.partner.note ? <span>{partnerName}: {c.partner.note}</span> : null}
                   </div>
                 )}
@@ -622,7 +616,7 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
 
       {data.compareOpen && talk.length > 0 && (
         <section>
-          <p className="eyebrow text-gold">Talk about these</p>
+          <p className="eyebrow text-gold">{tr("Talk about these")}</p>
           <div className="rg-compare">
             {talk.map((t) => {
               const card = GREEN_LIGHT_BY_ID[t.id];
@@ -630,7 +624,7 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
                 <div key={t.id} className="rg-compare-card is-compact">
                   <div className="rg-compare-label">{t.label}</div>
                   <div className="rg-compare-lines">
-                    <span style={{ color: card ? toneColor(valueTone(card, t.mine.value)) : "var(--cream)" }}>You: {t.mine.label}{t.mine.note ? ` — ${t.mine.note}` : ""}</span>
+                    <span style={{ color: card ? toneColor(valueTone(card, t.mine.value)) : "var(--cream)" }}>{tr("You:")} {t.mine.label}{t.mine.note ? ` — ${t.mine.note}` : ""}</span>
                     <span style={{ color: card ? toneColor(valueTone(card, t.partner.value)) : "var(--cream)" }}>{partnerName}: {t.partner.label}{t.partner.note ? ` — ${t.partner.note}` : ""}</span>
                   </div>
                   <div className="rg-compare-tip">
@@ -640,18 +634,14 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
               );
             })}
           </div>
-          <Link href="/chat" className="rg-btn mt-3 w-full pressable">
-            Talk it through in Sext
-          </Link>
+          <Link href="/chat" className="rg-btn mt-3 w-full pressable"> {tr("Talk it through in Sext")} </Link>
         </section>
       )}
 
       {sharedConcerns.length > 0 && (
         <section className="gl-shared-concerns">
-          <p className="eyebrow text-gold">Shared, worth naming</p>
-          <p className="rg-panel-body mt-1">
-            You both said yes to these. Not a problem to fix, just something you both carry. Saying it out loud takes the weight off.
-          </p>
+          <p className="eyebrow text-gold">{tr("Shared, worth naming")}</p>
+          <p className="rg-panel-body mt-1"> {tr("You both said yes to these. Not a problem to fix, just something you both carry. Saying it out loud takes the weight off.")} </p>
           <div className="rg-chips mt-2">
             {sharedConcerns.map((c) => (
               <span key={c.id} className="rg-chip is-small is-gold">
@@ -664,7 +654,7 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
 
       {greenLights.length > 0 && (
         <section>
-          <p className="eyebrow" style={{ color: "var(--yes)" }}>Green lights · you&apos;re aligned</p>
+          <p className="eyebrow" style={{ color: "var(--yes)" }}>{tr("Green lights · you're aligned")}</p>
           <div className="rg-chips mt-2">
             {greenLights.map((c) => (
               <span key={c.id} className="rg-chip is-small is-green">
@@ -677,11 +667,11 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
 
       {tryTogether.length > 0 && (
         <section data-testid="gl-try-together">
-          <p className="eyebrow">Try one together</p>
-          <p className="rg-panel-body mt-1">You both want more of these. Pick one and make it an Ask.</p>
+          <p className="eyebrow">{tr("Try one together")}</p>
+          <p className="rg-panel-body mt-1">{tr("You both want more of these. Pick one and make it an Ask.")}</p>
           <div className="rg-chips mt-2">
             {tryTogether.map((c) => (
-              <SeedLink key={c.id} source="green-lights" acts={[c.label]} note={`From Green Lights, we both want: ${c.label}`} className="rg-chip is-small is-green pressable" testId="gl-make-it-an-ask">
+              <SeedLink key={c.id} source="green-lights" acts={[c.label]} note={tr("From Green Lights, we both want: {label}", { label: c.label })} className="rg-chip is-small is-green pressable" testId="gl-make-it-an-ask">
                 {c.label}
               </SeedLink>
             ))}
@@ -691,10 +681,8 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
 
       {wordsShared.length > 0 && (
         <section className="gl-words-shared" data-testid="gl-words-shared">
-          <p className="eyebrow" style={{ color: "var(--accent)" }}>Words you both like</p>
-          <p className="rg-panel-body mt-1">
-            Only the ones you both said yes to. Anything else stays private.
-          </p>
+          <p className="eyebrow" style={{ color: "var(--accent)" }}>{tr("Words you both like")}</p>
+          <p className="rg-panel-body mt-1"> {tr("Only the ones you both said yes to. Anything else stays private.")} </p>
           <div className="rg-chips mt-2">
             {wordsShared.map((c) => (
               <span key={c.id} className="rg-chip is-small">
@@ -707,7 +695,7 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
 
       {agreedLimits.length > 0 && (
         <section>
-          <p className="eyebrow" style={{ color: "rgb(var(--no-rgb))" }}>Agreed limits · shared no&apos;s</p>
+          <p className="eyebrow" style={{ color: "rgb(var(--no-rgb))" }}>{tr("Agreed limits · shared no's")}</p>
           <div className="rg-chips mt-2">
             {agreedLimits.map((c) => (
               <span key={c.id} className="rg-chip is-small is-no">
@@ -720,23 +708,17 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
 
       <div className="text-center">
         <button type="button" className="btn-ghost" onClick={() => setShowMine((v) => !v)} aria-expanded={showMine}>
-          {showMine ? "Hide my answers" : "View my answers"}
+          {showMine ? tr("Hide my answers") : tr("View my answers")}
         </button>
       </div>
       {showMine && <MyGreenLights data={data} />}
 
       <CompareToggle workspace={workspace} data={data} onUpdate={onUpdate} />
 
-      <p className="rg-note">
-        A gap isn&apos;t a verdict — it&apos;s just where a conversation helps.
-      </p>
+      <p className="rg-note"> {tr("A gap isn't a verdict — it's just where a conversation helps.")} </p>
 
-      <button type="button" className="btn-ghost" onClick={onChangeAnswers} data-testid="gl-change-answers">
-        Change my answers
-      </button>
-      <p className="rg-note">
-        Your answers carry over, so change only what you want. A change starts a new round: you both lock in again, and the next reveal opens a day after this one.
-      </p>
+      <button type="button" className="btn-ghost" onClick={onChangeAnswers} data-testid="gl-change-answers"> {tr("Change my answers")} </button>
+      <p className="rg-note"> {tr("Your answers carry over, so change only what you want. A change starts a new round: you both lock in again, and the next reveal opens a day after this one.")} </p>
     </div>
   );
 }
@@ -745,9 +727,10 @@ function Reveal({ workspace, data, onUpdate, onAnswerNew, onChangeAnswers }: { w
 // yours to see; whether your partner has chosen never shows until it is mutual,
 // so an unanswered invitation never reads as a no.
 function CompareToggle({ workspace, data, onUpdate }: { workspace: Workspace; data: GreenLightsResponse; onUpdate: (next: GreenLightsResponse) => void }) {
+  useLocale();
   const [busy, setBusy] = useState(false);
   if (data.compareOpen) return null;
-  const partnerName = data.partnerName || "your partner";
+  const partnerName = data.partnerName || tr("your partner");
   async function toggle() {
     setBusy(true);
     try { onUpdate(await setGreenLightsCompare({ workspaceId: workspace.id, on: !data.compareMine })); }
@@ -756,14 +739,14 @@ function CompareToggle({ workspace, data, onUpdate }: { workspace: Workspace; da
   }
   return (
     <div className="rg-panel is-quiet" data-testid="gl-compare">
-      <p className="rg-panel-title">Compare where you differ?</p>
+      <p className="rg-panel-title">{tr("Compare where you differ?")}</p>
       <p className="rg-panel-body">
         {data.compareMine
-          ? `You're open to it. It opens only if ${partnerName} chooses it too, and you'll never see whether they have until then.`
-          : "Only what you agree on is shown. If you both choose to, you'll each see the rest side by side, with a gentle way into each one."}
+          ? tr("You're open to it. It opens only if {partner} chooses it too, and you'll never see whether they have until then.", { partner: partnerName })
+          : tr("Only what you agree on is shown. If you both choose to, you'll each see the rest side by side, with a gentle way into each one.")}
       </p>
       <button type="button" className={`${data.compareMine ? "rg-chip is-small" : "rg-btn is-compact"} mt-2.5 self-start pressable`} disabled={busy} onClick={toggle}>
-        {data.compareMine ? "You're in — undo" : "I'm open to it"}
+        {data.compareMine ? tr("You're in — undo") : tr("I'm open to it")}
       </button>
     </div>
   );

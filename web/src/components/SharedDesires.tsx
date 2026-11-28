@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * "What you're both into" — the Sex Quiz matches (cards you BOTH marked Into it),
  * surfaced as an always-on strip on the Sexboard so the quiz keeps paying off
@@ -15,6 +17,7 @@ import { getSexQuiz } from "@/lib/api";
 import { QUIZ_CARD_BY_ID, proposeHref } from "@/lib/quiz-deck";
 
 export default function SharedDesires({ workspaceId }: { workspaceId: string }) {
+  useLocale();
   const [cardIds, setCardIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -34,12 +37,10 @@ export default function SharedDesires({ workspaceId }: { workspaceId: string }) 
 
   return (
     <section
-      aria-label="What you're both into"
+      aria-label={tr("What you're both into")}
       style={{ display: "flex", flexDirection: "column", gap: 8, padding: "14px 16px", background: "var(--surface-2)", borderRadius: "var(--r-lg)", boxShadow: "var(--ring-hairline)" }}
     >
-      <span className="kicker" style={{ color: "rgb(var(--accent-rgb) / 0.85)" }}>
-        What you&apos;re both into · tap to propose
-      </span>
+      <span className="kicker" style={{ color: "rgb(var(--accent-rgb) / 0.85)" }}>{tr("What you're both into · tap to propose")} </span>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {cards.map((c) => (
           <Link
@@ -48,7 +49,7 @@ export default function SharedDesires({ workspaceId }: { workspaceId: string }) 
             className="pressable"
             style={{ padding: "5px 11px", borderRadius: "var(--r-pill)", fontSize: "var(--fs-13)", background: "var(--cream-a08)", color: "var(--cream)", boxShadow: "var(--ring-hairline)", textDecoration: "none" }}
           >
-            {c.emoji} {c.label}
+            {c.emoji} {tr(c.label)}
           </Link>
         ))}
       </div>

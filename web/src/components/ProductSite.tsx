@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import ScreenPicture from "@/components/ScreenPicture";
@@ -39,6 +42,7 @@ const HOUSE: { label: string; title: string; body: string }[] = [
 ];
 
 function WaveSigil({ className }: { className?: string }) {
+  const { t } = useLocale();
   return (
     <svg className={className} viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <path pathLength={1} d="M 12,50 C 22,30 38,30 50,50 C 62,70 78,70 88,50" fill="none" stroke="var(--accent)" strokeWidth="3.5" strokeLinecap="round" />
@@ -48,6 +52,7 @@ function WaveSigil({ className }: { className?: string }) {
 }
 
 function GithubMark({ size = 18 }: { size?: number }) {
+  const { t } = useLocale();
   return (
     <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true">
       <path
@@ -59,15 +64,16 @@ function GithubMark({ size = 18 }: { size?: number }) {
 }
 
 function Wordmark() {
+  const { t } = useLocale();
   return (
     <>
       <svg width="26" height="13" viewBox="0 0 100 50" fill="none" aria-hidden="true">
         <path d="M 12,25 C 22,15 38,15 50,25 C 62,35 78,35 88,25" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
         <path d="M 12,33 C 22,23 38,23 50,33 C 62,43 78,43 88,33" stroke="currentColor" strokeWidth="4" strokeLinecap="round" opacity="0.45" />
       </svg>
-      <em>sexual</em>
+      <em>{t("sexual")}</em>
       <span className="ps-wordmark-dot" aria-hidden="true" />
-      <em className="ps-wordmark-sync">sync</em>
+      <em className="ps-wordmark-sync">{t("sync")}</em>
     </>
   );
 }
@@ -157,34 +163,35 @@ function useHeroParallax(stageRef: React.RefObject<HTMLDivElement | null>) {
 // demo pile stays sealed until the visitor locks in — the product's consent
 // mechanic, acted out on the page.
 function PileDemo() {
+  const { t } = useLocale();
   const [revealed, setRevealed] = useState(false);
 
   const yours: { act: string; match: boolean }[] = [
-    { act: "shower together", match: true },
-    { act: "fingered during the movie", match: true },
+    { act: tr("shower together"), match: true },
+    { act: tr("fingered during the movie"), match: true },
     { act: "go down on me, slow", match: false },
     { act: "anal — lots of warm-up", match: false },
   ];
 
   return (
-    <div aria-label="A demonstration of how a Pile round reveals">
+    <div aria-label={t("A demonstration of how a Pile round reveals")}>
       <div className={`ps-pile${revealed ? " ps-revealed" : ""}`}>
         <div className="ps-pile-side">
           <div className="ps-pile-who">
-            <span className="ps-mono">Your pile</span>
+            <span className="ps-mono">{t("Your pile")}</span>
             <span className={`ps-pile-state${revealed ? " ps-pile-state-locked" : ""}`}>
-              {revealed ? "Locked ✓" : "Drafting…"}
+              {revealed ? t("Locked ✓") : t("Drafting…")}
             </span>
           </div>
           <div className="ps-pile-stack">
             {yours.map((entry, index) => (
               <div
-                key={entry.act}
+                key={t(entry.act)}
                 className={`ps-pile-act ${entry.match ? "ps-pile-act-match" : "ps-pile-act-miss"}`}
                 style={{ "--pd": `${index * 120}ms` } as React.CSSProperties}
               >
-                {entry.act}
-                {!entry.match && <span className="ps-pile-act-tag">stays yours</span>}
+                {t(entry.act)}
+                {!entry.match && <span className="ps-pile-act-tag">{t("stays yours")}</span>}
               </div>
             ))}
           </div>
@@ -192,18 +199,18 @@ function PileDemo() {
 
         <div className="ps-pile-side">
           <div className="ps-pile-who">
-            <span className="ps-mono">Their pile</span>
-            <span className="ps-pile-state ps-pile-state-locked">Locked &#10003;</span>
+            <span className="ps-mono">{t("Their pile")}</span>
+            <span className="ps-pile-state ps-pile-state-locked">{t("Locked &#10003;")}</span>
           </div>
           <div className="ps-pile-stack">
             <div className="ps-pile-act ps-pile-act-match ps-pile-act-veiled" style={{ "--pd": "60ms" } as React.CSSProperties}>
-              {revealed ? "shower together" : "private"}
+              {revealed ? t("shower together") : t("private")}
             </div>
             <div className="ps-pile-act ps-pile-act-match ps-pile-act-veiled" style={{ "--pd": "180ms" } as React.CSSProperties}>
-              {revealed ? "fingered during the movie" : "private"}
+              {revealed ? t("fingered during the movie") : t("private")}
             </div>
-            <div className="ps-pile-act ps-pile-act-hidden">private</div>
-            <div className="ps-pile-act ps-pile-act-hidden">private</div>
+            <div className="ps-pile-act ps-pile-act-hidden">{t("private")}</div>
+            <div className="ps-pile-act ps-pile-act-hidden">{t("private")}</div>
           </div>
         </div>
       </div>
@@ -211,19 +218,15 @@ function PileDemo() {
       <div className="ps-pile-lockrow" aria-live="polite">
         {revealed ? (
           <div className="ps-pile-result ps-pile-result-enter">
-            <p className="ps-mono">2 match &middot; the rest stay private</p>
+            <p className="ps-mono">{t("2 match · the rest stay private")}</p>
             <p>
-              Their other drops <strong>never surface</strong>. Yours stay yours. Nobody has to
-              admit to wanting something the other didn&rsquo;t want.
-            </p>
+               {t("Their other drops")} <strong>{t("never surface")}</strong>{t(". Yours stay yours. Nobody has to admit to wanting something the other didn’t want.")} </p>
             <button type="button" className="ps-pile-replay" onClick={() => setRevealed(false)}>
-              Run it again
-            </button>
+               {t("Run it again")} </button>
           </div>
         ) : (
           <button type="button" className="ps-pile-lock" onClick={() => setRevealed(true)}>
-            Lock in your side
-          </button>
+             {t("Lock in your side")} </button>
         )}
       </div>
     </div>
@@ -231,6 +234,7 @@ function PileDemo() {
 }
 
 export default function ProductSite() {
+  const { t } = useLocale();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   // False during prerender and hydration, true once running in the browser.
@@ -253,17 +257,17 @@ export default function ProductSite() {
       <div className="ps-grain" aria-hidden="true" />
 
       <header className={`ps-nav${navSolid ? " ps-nav-solid" : ""}`}>
-        <a className="ps-wordmark" href="#top" aria-label="Sexualsync — back to top">
+        <a className="ps-wordmark" href="#top" aria-label={t("Sexualsync — back to top")}>
           <Wordmark />
         </a>
-        <nav className="ps-nav-links" aria-label="Sections">
-          <a href="#room">The room</a>
-          <a href="#ask">The Ask</a>
-          <a href="#games">The games</a>
-          <a href="#privacy">Privacy</a>
+        <nav className="ps-nav-links" aria-label={t("Sections")}>
+          <a href="#room">{t("The room")}</a>
+          <a href="#ask">{t("The Ask")}</a>
+          <a href="#games">{t("The games")}</a>
+          <a href="#privacy">{t("Privacy")}</a>
           <a className="ps-nav-cta" href={GITHUB_URL} target="_blank" rel="noreferrer">
             <GithubMark size={15} />
-            <span>Self-host it</span>
+            <span>{t("Self-host it")}</span>
           </a>
         </nav>
       </header>
@@ -274,35 +278,29 @@ export default function ProductSite() {
           <div className="ps-wrap ps-hero">
             <div className="ps-hero-copy">
               <WaveSigil className="ps-hero-sigil" />
-              <p className="ps-eyebrow">A private room for two &middot; self-hosted &middot; 18+</p>
+              <p className="ps-eyebrow">{t("A private room for two · self-hosted · 18+")}</p>
               <h1 className="ps-display" id="ps-hero-title">
-                Get curious.
-                <br />
-                <span className="ps-accent">Get in sync.</span>
+                 {t("Get curious.")} <br />
+                <span className="ps-accent">{t("Get in sync.")}</span>
               </h1>
               <p className="ps-lede ps-hero-lede">
-                A room for exactly two people — to ask clearly, trade fantasies, keep limits
-                visible, and find the yes you already share.
-              </p>
+                 {t("A room for exactly two people — to ask clearly, trade fantasies, keep limits visible, and find the yes you already share.")} </p>
               <p className="ps-body ps-hero-stance">
-                There is no sign-up and no service to join. <strong>You run Sexualsync on your
-                own server</strong> — the room belongs to the two of you, hardware included.
-              </p>
+                 {t("There is no sign-up and no service to join.")} <strong>{t("You run Sexualsync on your own server")}</strong>  {t("— the room belongs to the two of you, hardware included.")} </p>
               <div className="ps-hero-actions">
                 <a className="ps-cta ps-cta-primary" href={GITHUB_URL} target="_blank" rel="noreferrer">
                   <GithubMark />
-                  <span>Self-host it on GitHub</span>
+                  <span>{t("Self-host it on GitHub")}</span>
                 </a>
                 <a className="ps-cta ps-cta-ghost" href={PRESENTATION_URL}>
-                  View presentation
-                </a>
+                   {t("View presentation")} </a>
               </div>
               <p className="ps-mono ps-hero-foot">
-                <span>Open source</span>
+                <span>{t("Open source")}</span>
                 <span className="ps-sep">&middot;</span>
-                <span>No feed, no profiles</span>
+                <span>{t("No feed, no profiles")}</span>
                 <span className="ps-sep">&middot;</span>
-                <span>Mobile app — desktop stops here</span>
+                <span>{t("Mobile app — desktop stops here")}</span>
               </p>
             </div>
 
@@ -324,44 +322,36 @@ export default function ProductSite() {
         {/* ---------------------------------------------------- premise */}
         <section className="ps-section ps-premise" aria-labelledby="ps-premise-title">
           <div className="ps-wrap">
-            <p className="ps-eyebrow" data-reveal>The premise</p>
+            <p className="ps-eyebrow" data-reveal>{t("The premise")}</p>
             <h2 className="ps-display" id="ps-premise-title" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-              Some things are easier to <span className="ps-accent">type</span> than say.
-            </h2>
+               {t("Some things are easier to")} <span className="ps-accent">{t("type")}</span>  {t("than say.")} </h2>
             <p className="ps-body" data-reveal style={{ "--d": "200ms" } as React.CSSProperties}>
-              Not because you don&rsquo;t want to talk — because the cold start is hard. The first
-              sentence is the expensive one. Sexualsync removes the cold start: write the ask,
-              set the timing, and let the room hold it until your partner is ready to answer.
-              No pressure to respond on the spot. No watching their face while they decide.
-            </p>
+               {t("Not because you don’t want to talk — because the cold start is hard. The first sentence is the expensive one. Sexualsync removes the cold start: write the ask, set the timing, and let the room hold it until your partner is ready to answer. No pressure to respond on the spot. No watching their face while they decide.")} </p>
           </div>
         </section>
 
         {/* ------------------------------------------------------- room */}
         <section className="ps-section ps-room" id="room" aria-labelledby="ps-room-title">
           <div className="ps-wrap">
-            <p className="ps-eyebrow" data-reveal>The shape</p>
+            <p className="ps-eyebrow" data-reveal>{t("The shape")}</p>
             <h2 className="ps-display" id="ps-room-title" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-              One room. <span className="ps-accent">Two people.</span> Nothing else.
-            </h2>
+               {t("One room.")} <span className="ps-accent">{t("Two people.")}</span>  {t("Nothing else.")} </h2>
 
             <div className="ps-room-visual" data-reveal style={{ "--d": "220ms" } as React.CSSProperties}>
-              <div className="ps-room-person" aria-hidden="true"><em>A</em></div>
-              <div className="ps-room-core">private room</div>
-              <div className="ps-room-person" aria-hidden="true"><em>B</em></div>
+              <div className="ps-room-person" aria-hidden="true"><em>{t("A")}</em></div>
+              <div className="ps-room-core">{t("private room")}</div>
+              <div className="ps-room-person" aria-hidden="true"><em>{t("B")}</em></div>
             </div>
 
             <div className="ps-room-nots" data-reveal style={{ "--d": "330ms" } as React.CSSProperties}>
-              <span className="ps-room-not">No feed</span>
-              <span className="ps-room-not">No profiles</span>
-              <span className="ps-room-not">No discovery</span>
-              <span className="ps-room-not">No audience</span>
+              <span className="ps-room-not">{t("No feed")}</span>
+              <span className="ps-room-not">{t("No profiles")}</span>
+              <span className="ps-room-not">{t("No discovery")}</span>
+              <span className="ps-room-not">{t("No audience")}</span>
             </div>
 
             <p className="ps-body" data-reveal style={{ "--d": "420ms" } as React.CSSProperties}>
-              One partner sets up the room and sends an invite link; the other accepts. From then
-              on, the room is the only place any of this exists. The product has no concept of a
-              public you — <strong>it only knows the two people who belong inside</strong>.
+               {t("One partner sets up the room and sends an invite link; the other accepts. From then on, the room is the only place any of this exists. The product has no concept of a public you —")} <strong>{t("it only knows the two people who belong inside")}</strong>.
             </p>
           </div>
         </section>
@@ -371,37 +361,37 @@ export default function ProductSite() {
           <div className="ps-wrap">
             <div className="ps-ask">
               <div className="ps-ask-copy">
-                <p className="ps-eyebrow" data-reveal>The core move</p>
+                <p className="ps-eyebrow" data-reveal>{t("The core move")}</p>
                 <h2 className="ps-display" id="ps-ask-title" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-                  An Ask says it <span className="ps-accent">for you</span>.
+                   {t("An Ask says it")} <span className="ps-accent">{t("for you")}</span>.
                 </h2>
                 <div className="ps-callouts">
                   <div className="ps-callout" data-reveal style={{ "--d": "180ms" } as React.CSSProperties}>
                     <span className="ps-callout-dot" aria-hidden="true" />
                     <div>
-                      <strong>The acts</strong>
-                      <p>Pulled from your shared library. Whatever the two of you call it is what shows up here.</p>
+                      <strong>{t("The acts")}</strong>
+                      <p>{t("Pulled from your shared library. Whatever the two of you call it is what shows up here.")}</p>
                     </div>
                   </div>
                   <div className="ps-callout" data-reveal style={{ "--d": "260ms" } as React.CSSProperties}>
                     <span className="ps-callout-dot" aria-hidden="true" />
                     <div>
-                      <strong>The when</strong>
-                      <p>Timing is a first-class field. &ldquo;Tonight&rdquo; and &ldquo;this weekend&rdquo; lead to very different yeses.</p>
+                      <strong>{t("The when")}</strong>
+                      <p>{t("Timing is a first-class field. &ldquo;Tonight&rdquo; and &ldquo;this weekend&rdquo; lead to very different yeses.")}</p>
                     </div>
                   </div>
                   <div className="ps-callout" data-reveal style={{ "--d": "340ms" } as React.CSSProperties}>
                     <span className="ps-callout-dot" aria-hidden="true" />
                     <div>
-                      <strong>The note</strong>
-                      <p>Optional — and often where the real asking happens. The words that wouldn&rsquo;t come out in person.</p>
+                      <strong>{t("The note")}</strong>
+                      <p>{t("Optional — and often where the real asking happens. The words that wouldn’t come out in person.")}</p>
                     </div>
                   </div>
                   <div className="ps-callout" data-reveal style={{ "--d": "420ms" } as React.CSSProperties}>
                     <span className="ps-callout-dot" aria-hidden="true" />
                     <div>
-                      <strong>The answer</strong>
-                      <p>Three paths: yes, counter, or pass. No path is the wrong path — a pass is information, not a wound.</p>
+                      <strong>{t("The answer")}</strong>
+                      <p>{t("Three paths: yes, counter, or pass. No path is the wrong path — a pass is information, not a wound.")}</p>
                     </div>
                   </div>
                 </div>
@@ -409,21 +399,21 @@ export default function ProductSite() {
 
               <div className="ps-ask-card" data-reveal style={{ "--d": "160ms" } as React.CSSProperties}>
                 <div className="ps-ask-head">
-                  <span className="ps-mono">Jules &rarr; you</span>
-                  <span className="ps-ask-chip">Tonight</span>
+                  <span className="ps-mono">{t("Jules &rarr; you")}</span>
+                  <span className="ps-ask-chip">{t("Tonight")}</span>
                 </div>
-                <p className="ps-ask-acts">Slow kissing, shower together, candlelit makeout</p>
+                <p className="ps-ask-acts">{t("Slow kissing, shower together, candlelit makeout")}</p>
                 <div className="ps-ask-pills">
-                  <span className="ps-ask-pill">Tonight</span>
-                  <span className="ps-ask-pill">Filming: no</span>
-                  <span className="ps-ask-pill">3 acts</span>
+                  <span className="ps-ask-pill">{t("Tonight")}</span>
+                  <span className="ps-ask-pill">{t("Filming: no")}</span>
+                  <span className="ps-ask-pill">{t("3 acts")}</span>
                 </div>
-                <p className="ps-ask-note">&ldquo;Slow, playful, no rush. I&rsquo;ve been thinking about this all week.&rdquo;</p>
+                <p className="ps-ask-note">{t("&ldquo;Slow, playful, no rush. I’ve been thinking about this all week.&rdquo;")}</p>
                 <div className="ps-ask-actions" aria-hidden="true">
-                  <span className="ps-ask-btn ps-ask-btn-yes">Yes</span>
-                  <span className="ps-ask-btn ps-ask-btn-counter">Counter</span>
-                  <span className="ps-ask-btn">Pass</span>
-                  <span className="ps-ask-btn ps-ask-btn-tell">Tell me later</span>
+                  <span className="ps-ask-btn ps-ask-btn-yes">{t("Yes")}</span>
+                  <span className="ps-ask-btn ps-ask-btn-counter">{t("Counter")}</span>
+                  <span className="ps-ask-btn">{t("Pass")}</span>
+                  <span className="ps-ask-btn ps-ask-btn-tell">{t("Tell me later")}</span>
                 </div>
               </div>
             </div>
@@ -431,28 +421,28 @@ export default function ProductSite() {
             <div className="ps-flow" data-reveal>
               <div className="ps-flow-step">
                 <span className="ps-flow-num">1</span>
-                <h4>Draft</h4>
-                <p>Acts, timing, filming preference, an optional note.</p>
+                <h4>{t("Draft")}</h4>
+                <p>{t("Acts, timing, filming preference, an optional note.")}</p>
               </div>
               <div className="ps-flow-step">
                 <span className="ps-flow-num">2</span>
-                <h4>Limit check</h4>
-                <p>Crosses a saved limit? The app warns — or blocks — before send.</p>
+                <h4>{t("Limit check")}</h4>
+                <p>{t("Crosses a saved limit? The app warns — or blocks — before send.")}</p>
               </div>
               <div className="ps-flow-step">
                 <span className="ps-flow-num">3</span>
-                <h4>Encrypt &amp; store</h4>
-                <p>Encrypted at rest. Opaque to anyone outside the room.</p>
+                <h4>{t("Encrypt & store")}</h4>
+                <p>{t("Encrypted at rest. Opaque to anyone outside the room.")}</p>
               </div>
               <div className="ps-flow-step">
                 <span className="ps-flow-num">4</span>
-                <h4>Quiet ping</h4>
-                <p>The lock screen stays generic. No body copy ever leaks.</p>
+                <h4>{t("Quiet ping")}</h4>
+                <p>{t("The lock screen stays generic. No body copy ever leaks.")}</p>
               </div>
               <div className="ps-flow-step">
                 <span className="ps-flow-num">5</span>
-                <h4>Answer</h4>
-                <p>Yes, counter, or pass — whenever they&rsquo;re ready.</p>
+                <h4>{t("Answer")}</h4>
+                <p>{t("Yes, counter, or pass — whenever they’re ready.")}</p>
               </div>
             </div>
           </div>
@@ -462,14 +452,12 @@ export default function ProductSite() {
         <section className="ps-section ps-games" id="games" aria-labelledby="ps-games-title">
           <div className="ps-wrap">
             <div className="ps-games-head">
-              <p className="ps-eyebrow" data-reveal>The games</p>
+              <p className="ps-eyebrow" data-reveal>{t("The games")}</p>
               <h2 className="ps-display" id="ps-games-title" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-                Neither of you <span className="ps-accent">goes first</span>.
+                 {t("Neither of you")} <span className="ps-accent">{t("goes first")}</span>.
               </h2>
               <p className="ps-lede" data-reveal style={{ "--d": "200ms" } as React.CSSProperties}>
-                Every game runs on one rule: answers stay sealed until both sides lock&nbsp;in.
-                Only the overlap surfaces. Try it below — you&rsquo;re&nbsp;partner&nbsp;B.
-              </p>
+                 {t("Every game runs on one rule: answers stay sealed until both sides lock in. Only the overlap surfaces. Try it below — you’re partner B.")} </p>
             </div>
 
             <div data-reveal style={{ "--d": "150ms" } as React.CSSProperties}>
@@ -478,24 +466,24 @@ export default function ProductSite() {
 
             <div className="ps-game-trio">
               <div className="ps-game-card" data-reveal>
-                <p className="ps-mono">Sex Quiz</p>
-                <h3>A shared deck.</h3>
-                <p>Both work through the same questions in private. The result surfaces only the acts you both said yes to.</p>
+                <p className="ps-mono">{t("Sex Quiz")}</p>
+                <h3>{t("A shared deck.")}</h3>
+                <p>{t("Both work through the same questions in private. The result surfaces only the acts you both said yes to.")}</p>
               </div>
               <div className="ps-game-card" data-reveal style={{ "--d": "110ms" } as React.CSSProperties}>
-                <p className="ps-mono">Green Lights</p>
-                <h3>A standing menu.</h3>
-                <p>Yes, curious, or not now — marked on your own. Where the lists overlap becomes a menu you can both act on.</p>
+                <p className="ps-mono">{t("Green Lights")}</p>
+                <h3>{t("A standing menu.")}</h3>
+                <p>{t("Yes, curious, or not now — marked on your own. Where the lists overlap becomes a menu you can both act on.")}</p>
               </div>
               <div className="ps-game-card" data-reveal style={{ "--d": "220ms" } as React.CSSProperties}>
-                <p className="ps-mono">Blind Reveal</p>
-                <h3>One prompt, two answers.</h3>
-                <p>A single question, answered separately. Neither reply opens until both are in — no answer sways the other.</p>
+                <p className="ps-mono">{t("Blind Reveal")}</p>
+                <h3>{t("One prompt, two answers.")}</h3>
+                <p>{t("A single question, answered separately. Neither reply opens until both are in — no answer sways the other.")}</p>
               </div>
             </div>
 
             <p className="ps-lede ps-games-rule" data-reveal>
-              A one-sided want stays private. <span className="ps-accent">Forever.</span>
+               {t("A one-sided want stays private.")} <span className="ps-accent">{t("Forever.")}</span>
             </p>
           </div>
         </section>
@@ -503,21 +491,19 @@ export default function ProductSite() {
         {/* ------------------------------------------------------ house */}
         <section className="ps-section ps-house" aria-labelledby="ps-house-title">
           <div className="ps-wrap">
-            <p className="ps-eyebrow" data-reveal>What&rsquo;s inside</p>
+            <p className="ps-eyebrow" data-reveal>{t("What’s inside")}</p>
             <h2 className="ps-display" id="ps-house-title" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-              Twelve pieces. <span className="ps-accent">One house.</span>
+               {t("Twelve pieces.")} <span className="ps-accent">{t("One house.")}</span>
             </h2>
             <p className="ps-body ps-house-sub" data-reveal style={{ "--d": "180ms" } as React.CSSProperties}>
-              Each piece is built around a different conversation that&rsquo;s hard to start.
-              They&rsquo;re separate on purpose — different rooms of the same house.
-            </p>
+               {t("Each piece is built around a different conversation that’s hard to start. They’re separate on purpose — different rooms of the same house.")} </p>
 
             <div className="ps-house-grid" data-reveal style={{ "--d": "240ms" } as React.CSSProperties}>
               {HOUSE.map((piece) => (
                 <div className="ps-house-cell" key={piece.label}>
-                  <p className="ps-mono">{piece.label}</p>
-                  <h3>{piece.title}</h3>
-                  <p>{piece.body}</p>
+                  <p className="ps-mono">{t(piece.label)}</p>
+                  <h3>{t(piece.title)}</h3>
+                  <p>{t(piece.body)}</p>
                 </div>
               ))}
             </div>
@@ -528,33 +514,30 @@ export default function ProductSite() {
         <section className="ps-section" aria-labelledby="ps-limits-title">
           <div className="ps-wrap ps-limits">
             <div className="ps-limits-copy">
-              <p className="ps-eyebrow" data-reveal>Built-in safety</p>
+              <p className="ps-eyebrow" data-reveal>{t("Built-in safety")}</p>
               <h2 className="ps-display" id="ps-limits-title" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-                Limits are part of the <span className="ps-accent">grammar</span>.
+                 {t("Limits are part of the")} <span className="ps-accent">{t("grammar")}</span>.
               </h2>
               <p className="ps-body" data-reveal style={{ "--d": "200ms" } as React.CSSProperties}>
-                A limit isn&rsquo;t a setting buried in preferences. It lives next to the Acts
-                library, and <strong>every Ask is checked against it before it can send</strong>.
-                The app holds the line so neither of you has to.
-              </p>
+                 {t("A limit isn’t a setting buried in preferences. It lives next to the Acts library, and")} <strong>{t("every Ask is checked against it before it can send")}</strong>{t(". The app holds the line so neither of you has to.")} </p>
             </div>
 
             <div className="ps-limit-rows">
               <div className="ps-limit-row ps-limit-hard" data-reveal>
-                <p className="ps-limit-level">Hard no</p>
-                <p><em>&ldquo;filming — hard no.&rdquo;</em> Any Ask that turns filming on is blocked at draft time. Edit it, or it doesn&rsquo;t send.</p>
+                <p className="ps-limit-level">{t("Hard no")}</p>
+                <p><em>{t("&ldquo;filming — hard no.&rdquo;")}</em>  {t("Any Ask that turns filming on is blocked at draft time. Edit it, or it doesn’t send.")}</p>
               </div>
               <div className="ps-limit-row ps-limit-talk" data-reveal style={{ "--d": "100ms" } as React.CSSProperties}>
-                <p className="ps-limit-level">Talk first</p>
-                <p><em>&ldquo;anal — talk first.&rdquo;</em> The Ask sends, but carries a badge: this one needs a real conversation before tonight.</p>
+                <p className="ps-limit-level">{t("Talk first")}</p>
+                <p><em>{t("&ldquo;anal — talk first.&rdquo;")}</em>  {t("The Ask sends, but carries a badge: this one needs a real conversation before tonight.")}</p>
               </div>
               <div className="ps-limit-row ps-limit-soft" data-reveal style={{ "--d": "200ms" } as React.CSSProperties}>
-                <p className="ps-limit-level">Soft limit</p>
-                <p><em>&ldquo;anything before 8am — soft.&rdquo;</em> A warning at send. The drafter has to acknowledge it to go through.</p>
+                <p className="ps-limit-level">{t("Soft limit")}</p>
+                <p><em>{t("&ldquo;anything before 8am — soft.&rdquo;")}</em>  {t("A warning at send. The drafter has to acknowledge it to go through.")}</p>
               </div>
               <div className="ps-limit-row ps-limit-yes" data-reveal style={{ "--d": "300ms" } as React.CSSProperties}>
-                <p className="ps-limit-level">Yes, with conditions</p>
-                <p><em>&ldquo;rough — lots of warm-up, never first.&rdquo;</em> The conditions surface inline on every relevant Ask, so they stay in front.</p>
+                <p className="ps-limit-level">{t("Yes, with conditions")}</p>
+                <p><em>{t("&ldquo;rough — lots of warm-up, never first.&rdquo;")}</em>  {t("The conditions surface inline on every relevant Ask, so they stay in front.")}</p>
               </div>
             </div>
           </div>
@@ -564,38 +547,38 @@ export default function ProductSite() {
         <section className="ps-section ps-privacy" id="privacy" aria-labelledby="ps-privacy-title">
           <div className="ps-wrap">
             <div className="ps-privacy-head">
-              <p className="ps-eyebrow" data-reveal>Under the hood</p>
+              <p className="ps-eyebrow" data-reveal>{t("Under the hood")}</p>
               <h2 className="ps-display" id="ps-privacy-title" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-                Discreet on the outside. <span className="ps-accent">Encrypted underneath.</span>
+                 {t("Discreet on the outside.")} <span className="ps-accent">{t("Encrypted underneath.")}</span>
               </h2>
             </div>
 
             <div className="ps-privacy-grid">
               <div className="ps-privacy-stack">
                 <div className="ps-privacy-layer" data-reveal>
-                  <span className="ps-mono">The surface</span>
-                  <p><strong>Designed not to leak.</strong> Push notifications, emails, and activity labels stay generic. The lock screen never spoils what&rsquo;s inside.</p>
+                  <span className="ps-mono">{t("The surface")}</span>
+                  <p><strong>{t("Designed not to leak.")}</strong>  {t("Push notifications, emails, and activity labels stay generic. The lock screen never spoils what’s inside.")}</p>
                 </div>
                 <div className="ps-privacy-layer" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-                  <span className="ps-mono">Access</span>
-                  <p><strong>Two people, server-checked.</strong> No public routes into a room. Membership is verified before any data comes back.</p>
+                  <span className="ps-mono">{t("Access")}</span>
+                  <p><strong>{t("Two people, server-checked.")}</strong>  {t("No public routes into a room. Membership is verified before any data comes back.")}</p>
                 </div>
                 <div className="ps-privacy-layer" data-reveal style={{ "--d": "180ms" } as React.CSSProperties}>
-                  <span className="ps-mono">At rest</span>
-                  <p><strong>Room data is encrypted before it lands.</strong> Asks, Acts, Limits, Inspiration, Shelf, activity — ciphertext in storage, not contents.</p>
+                  <span className="ps-mono">{t("At rest")}</span>
+                  <p><strong>{t("Room data is encrypted before it lands.")}</strong>  {t("Asks, Acts, Limits, Inspiration, Shelf, activity — ciphertext in storage, not contents.")}</p>
                 </div>
                 <div className="ps-privacy-layer" data-reveal style={{ "--d": "270ms" } as React.CSSProperties}>
-                  <span className="ps-mono">End to end</span>
-                  <p><strong>The Vault and Sext media encrypt in your browser</strong>, with keys the server never holds. A database breach reads nothing.</p>
+                  <span className="ps-mono">{t("End to end")}</span>
+                  <p><strong>{t("The Vault and Sext media encrypt in your browser")}</strong>{t(", with keys the server never holds. A database breach reads nothing.")}</p>
                 </div>
                 <div className="ps-privacy-layer" data-reveal style={{ "--d": "360ms" } as React.CSSProperties}>
-                  <span className="ps-mono">Your control</span>
-                  <p><strong>Export, sign out, delete.</strong> Full JSON export on demand. Room deletion runs on a scheduled purge with an undo window.</p>
+                  <span className="ps-mono">{t("Your control")}</span>
+                  <p><strong>{t("Export, sign out, delete.")}</strong>  {t("Full JSON export on demand. Room deletion runs on a scheduled purge with an undo window.")}</p>
                 </div>
               </div>
 
               <div className="ps-lockscreen">
-                <div className="ps-notif" data-reveal role="img" aria-label="Example lock-screen notification: generic text that reveals nothing">
+                <div className="ps-notif" data-reveal role="img" aria-label={t("Example lock-screen notification: generic text that reveals nothing")}>
                   <span className="ps-notif-icon" aria-hidden="true">
                     <svg width="20" height="10" viewBox="0 0 100 50" fill="none">
                       <path d="M 12,25 C 22,15 38,15 50,25 C 62,35 78,35 88,25" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
@@ -603,17 +586,16 @@ export default function ProductSite() {
                   </span>
                   <div className="ps-notif-body">
                     <div className="ps-notif-top">
-                      <span className="ps-notif-app">Sexualsync</span>
-                      <span className="ps-notif-time">now</span>
+                      <span className="ps-notif-app">{t("Sexualsync")}</span>
+                      <span className="ps-notif-time">{t("now")}</span>
                     </div>
-                    <p className="ps-notif-text">Something in your room is waiting on you.</p>
+                    <p className="ps-notif-text">{t("Something in your room is waiting on you.")}</p>
                   </div>
                 </div>
                 <p className="ps-lockscreen-cap" data-reveal style={{ "--d": "120ms" } as React.CSSProperties}>
-                  This is all a lock screen ever says. The ask itself lives only inside.
-                </p>
+                   {t("This is all a lock screen ever says. The ask itself lives only inside.")} </p>
                 <div className="ps-phone ps-privacy-shot" data-reveal style={{ "--d": "220ms" } as React.CSSProperties}>
-                  <ScreenPicture src="/docs/screenshots/share/21-privacy-data.png" alt="The in-app privacy and data controls" sizes="230px" />
+                  <ScreenPicture src="/docs/screenshots/share/21-privacy-data.png" alt={t("The in-app privacy and data controls")} sizes="230px" />
                 </div>
               </div>
             </div>
@@ -623,9 +605,9 @@ export default function ProductSite() {
         {/* ---------------------------------------------------- gallery */}
         <section className="ps-section ps-gallery" aria-labelledby="ps-gallery-title">
           <div className="ps-gallery-head">
-            <p className="ps-eyebrow" data-reveal>From inside</p>
+            <p className="ps-eyebrow" data-reveal>{t("From inside")}</p>
             <h2 className="ps-display" id="ps-gallery-title" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-              The room, <span className="ps-accent">screen by screen</span>.
+               {t("The room,")} <span className="ps-accent">{t("screen by screen")}</span>.
             </h2>
           </div>
           <div className="ps-marquee">
@@ -637,8 +619,8 @@ export default function ProductSite() {
                       <ScreenPicture src={shot.src} alt={copy === 0 ? shot.alt : ""} sizes="196px" />
                     </div>
                     <figcaption className="ps-marquee-cap">
-                      <strong>{shot.name}</strong>
-                      <span>{shot.cap}</span>
+                      <strong>{t(shot.name)}</strong>
+                      <span>{t(shot.cap)}</span>
                     </figcaption>
                   </figure>
                 ))}
@@ -650,32 +632,27 @@ export default function ProductSite() {
         {/* --------------------------------------------------- selfhost */}
         <section className="ps-section ps-selfhost" id="selfhost" aria-labelledby="ps-selfhost-title">
           <div className="ps-wrap">
-            <p className="ps-eyebrow" data-reveal>The only way in</p>
+            <p className="ps-eyebrow" data-reveal>{t("The only way in")}</p>
             <h2 className="ps-display" id="ps-selfhost-title" data-reveal style={{ "--d": "90ms" } as React.CSSProperties}>
-              There is no sign&#8209;up.
-              <br />
-              <span className="ps-accent">There never will be.</span>
+               {t("There is no sign&#8209;up.")} <br />
+              <span className="ps-accent">{t("There never will be.")}</span>
             </h2>
             <p className="ps-lede ps-selfhost-lede" data-reveal style={{ "--d": "200ms" } as React.CSSProperties}>
-              Sexualsync isn&rsquo;t a service you join. It&rsquo;s software you run.
-            </p>
+               {t("Sexualsync isn’t a service you join. It’s software you run.")} </p>
             <p className="ps-body ps-selfhost-body" data-reveal style={{ "--d": "290ms" } as React.CSSProperties}>
-              Clone it, point it at your own server, and everything — the room, the media, the
-              keys, the database — lives on hardware you control. <strong>Your data never
-              touches anyone else&rsquo;s computer.</strong> The code is public; the rooms are not.
-            </p>
+               {t("Clone it, point it at your own server, and everything — the room, the media, the keys, the database — lives on hardware you control.")} <strong>{t("Your data never touches anyone else’s computer.")}</strong>  {t("The code is public; the rooms are not.")} </p>
 
             <div className="ps-terminal" data-reveal style={{ "--d": "360ms" } as React.CSSProperties}>
               <div className="ps-terminal-bar" aria-hidden="true">
                 <i /><i /><i />
-                <span className="ps-terminal-title">your-server ~ %</span>
+                <span className="ps-terminal-title">{t("your-server ~ %")}</span>
               </div>
               <pre>
                 <code>
-                  <span className="ps-t-prompt">$ </span>git clone https://github.com/Aiml3ss/sexualsync.git{"\n"}
-                  <span className="ps-t-prompt">$ </span>cd sexualsync{"\n"}
-                  <span className="ps-t-prompt">$ </span>docker compose up --build{"\n"}
-                  <span className="ps-t-comment"># the room is yours &rarr; http://localhost:8788</span>
+                  <span className="ps-t-prompt">$ </span>{t("git clone https://github.com/Aiml3ss/sexualsync.git")}{"\n"}
+                  <span className="ps-t-prompt">$ </span>{t("cd sexualsync")}{"\n"}
+                  <span className="ps-t-prompt">$ </span>{t("docker compose up --build")}{"\n"}
+                  <span className="ps-t-comment">{t("# the room is yours &rarr; http://localhost:8788")}</span>
                 </code>
               </pre>
             </div>
@@ -683,19 +660,14 @@ export default function ProductSite() {
             <div className="ps-selfhost-actions" data-reveal style={{ "--d": "420ms" } as React.CSSProperties}>
               <a className="ps-cta ps-cta-primary" href={GITHUB_URL} target="_blank" rel="noreferrer">
                 <GithubMark />
-                <span>Get the code on GitHub</span>
+                <span>{t("Get the code on GitHub")}</span>
               </a>
               <a className="ps-cta ps-cta-ghost" href={PRESENTATION_URL}>
-                View presentation
-              </a>
+                 {t("View presentation")} </a>
             </div>
 
             <p className="ps-selfhost-fine" data-reveal style={{ "--d": "480ms" } as React.CSSProperties}>
-              Open source under the PolyForm Noncommercial license — free to run for the two of
-              you, not to resell. And sexualsync.io itself? That&rsquo;s the maintainers&rsquo; own
-              room: a private instance of this same public code. You can&rsquo;t join it — you can
-              have your own.
-            </p>
+               {t("Open source under the PolyForm Noncommercial license — free to run for the two of you, not to resell. And sexualsync.io itself? That’s the maintainers’ own room: a private instance of this same public code. You can’t join it — you can have your own.")} </p>
           </div>
         </section>
       </main>
@@ -704,20 +676,20 @@ export default function ProductSite() {
       <footer className="ps-footer">
         <WaveSigil className="ps-footer-sigil" />
         <p className="ps-footer-line">
-          Say it without <span className="ps-accent">saying it.</span>
+           {t("Say it without")} <span className="ps-accent">{t("saying it.")}</span>
         </p>
-        <nav className="ps-footer-links" aria-label="Legal and project links">
-          <a href="/privacy.html">Privacy</a>
+        <nav className="ps-footer-links" aria-label={t("Legal and project links")}>
+          <a href="/privacy.html">{t("Privacy")}</a>
           <span className="ps-sep" aria-hidden="true">&middot;</span>
-          <a href="/terms.html">Terms</a>
+          <a href="/terms.html">{t("Terms")}</a>
           <span className="ps-sep" aria-hidden="true">&middot;</span>
-          <a href="/report.html">Report</a>
+          <a href="/report.html">{t("Report")}</a>
           <span className="ps-sep" aria-hidden="true">&middot;</span>
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>
+          <a href={GITHUB_URL} target="_blank" rel="noreferrer">{t("GitHub")}</a>
           <span className="ps-sep" aria-hidden="true">&middot;</span>
-          <a href={PRESENTATION_URL}>Presentation</a>
+          <a href={PRESENTATION_URL}>{t("Presentation")}</a>
         </nav>
-        <p className="ps-mono ps-footer-fine">Sexualsync &middot; open source &middot; self-hosted &middot; 18+</p>
+        <p className="ps-mono ps-footer-fine">{t("Sexualsync · open source · self-hosted · 18+")}</p>
       </footer>
     </div>
   );

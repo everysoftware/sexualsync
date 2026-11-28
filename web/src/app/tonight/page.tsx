@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr, getActiveLocale } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * Tonight — the dashboard (brief screen 6).
  *
@@ -50,6 +52,7 @@ type LoadState =
     };
 
 export default function TonightPage() {
+  useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   async function load(isCancelled: () => boolean = () => false) {
@@ -77,7 +80,7 @@ export default function TonightPage() {
       }
       setState({
         kind: "error",
-        message: error instanceof Error ? error.message : "Something went sideways.",
+        message: error instanceof Error ? error.message : tr("Something went sideways."),
       });
     }
   }
@@ -96,9 +99,9 @@ export default function TonightPage() {
       {/* A drill-down under Home: chevron + parent, like every other one. No
           sticky "Ask" here: the tab bar's raised Ask is the one rose action. */}
       <ScreenHeader
-        back={{ href: "/sexboard", label: "Home" }}
+        back={{ href: "/sexboard", label: tr("Home") }}
         showBrand={false}
-        title="Tonight"
+        title={tr("Tonight")}
         subtitle={subtitleFor(state)}
       />
       <Body state={state} onReload={load} />
@@ -111,22 +114,23 @@ export default function TonightPage() {
 function subtitleFor(state: LoadState) {
   if (state.kind !== "ready") return undefined;
   const total = state.board.activeRequests.length;
-  if (total === 0) return "Nothing on the board.";
-  if (total === 1) return "One thing on the board.";
-  return `${total} things on the board.`;
+  if (total === 0) return tr("Nothing on the board.");
+  if (total === 1) return tr("One thing on the board.");
+  return tr("{p0} things on the board.", { p0: total });
 }
 
 // ---------- body ----------
 
 function Body({ state, onReload }: { state: LoadState; onReload: () => Promise<void> }) {
+  useLocale();
   if (state.kind === "loading") return <SkeletonList count={3} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to see what's on tonight."
+        title={tr("Session expired")}
+        body={tr("Sign in again to see what's on tonight.")}
         action={
-          <Link href="/" className="btn-ghost">Back to sign-in</Link>
+          <Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>
         }
       />
     );
@@ -134,18 +138,18 @@ function Body({ state, onReload }: { state: LoadState; onReload: () => Promise<v
   if (state.kind === "error") {
     return (
       <ErrorState
-        title="Couldn't load your room"
-        body={state.message || "Something went sideways. Try again."}
-        action={<button type="button" className="btn-ghost" onClick={() => { void onReload(); }}>Try again</button>}
+        title={tr("Couldn't load your room")}
+        body={state.message || tr("Something went sideways. Try again.")}
+        action={<button type="button" className="btn-ghost" onClick={() => { void onReload(); }}>{tr("Try again")}</button>}
       />
     );
   }
   if (state.kind === "no-workspace") {
     return (
       <EmptyState
-        title="Set up your room"
-        body="You're signed in, but you don't have a partner-paired room yet."
-        action={<Link href="/onboarding" className="btn-ghost">Create my room</Link>}
+        title={tr("Set up your room")}
+        body={tr("You're signed in, but you don't have a partner-paired room yet.")}
+        action={<Link href="/onboarding" className="btn-ghost">{tr("Create my room")}</Link>}
       />
     );
   }
@@ -158,6 +162,7 @@ function TonightBoard({
 }: {
   state: Extract<LoadState, { kind: "ready" }>;
 }) {
+  useLocale();
   // Drop Asks whose scheduled window has passed — agreed acts AND still-pending
   // Asks the partner never answered — so a "tonight" Ask doesn't linger here into
   // the next day (the server pads room-encrypted expiry to ~7 days). Mirrors the
@@ -170,9 +175,9 @@ function TonightBoard({
   if (ranked.length === 0) {
     return (
       <EmptyState
-        title="Quiet board."
-        body="Nothing scheduled, nothing pending. When something feels right, ask."
-        action={<Link href="/ask" className="btn-ghost">Compose a request</Link>}
+        title={tr("Quiet board.")}
+        body={tr("Nothing scheduled, nothing pending. When something feels right, ask.")}
+        action={<Link href="/ask" className="btn-ghost">{tr("Compose a request")}</Link>}
       />
     );
   }
@@ -187,8 +192,7 @@ function TonightBoard({
     <div className="space-y-2 pb-4">
       {topRank.length > 0 && (
         <section className="px-5 pt-2">
-          <h2 className="kicker mb-2 text-rose">
-            From {topRank[0].requesterName || topRank[0].requester}
+          <h2 className="kicker mb-2 text-rose">{tr("From")} {topRank[0].requesterName || topRank[0].requester}
           </h2>
           <div className="space-y-2">
             {topRank.map((req) => (
@@ -205,7 +209,7 @@ function TonightBoard({
         if (!items.length) return null;
         return (
           <section key={bucket.key} className="px-5 pt-3">
-            <h2 className="kicker mb-2 text-ink-2">{bucket.label}</h2>
+            <h2 className="kicker mb-2 text-ink-2">{tr(bucket.label)}</h2>
             <div className="space-y-2">
               {items.map((req) => (
                 <Reveal key={req.id}>
@@ -229,8 +233,9 @@ function RequestCard({
   me: AuthInfo;
   topRank?: boolean;
 }) {
+  useLocale();
   const fromPartner = isFromPartner(request, me);
-  const author = fromPartner ? (request.requesterName || request.requester) : "You";
+  const author = fromPartner ? (request.requesterName || request.requester) : tr("You");
 
   return (
     <Link
@@ -245,11 +250,11 @@ function RequestCard({
         <span aria-hidden>·</span>
         <span>{currentTimingLabel(request)}</span>
         <span aria-hidden>·</span>
-        <span>{askStatusLabel(request, { mine: !fromPartner, partnerName: fromPartner ? author : (request.reviewerName || request.reviewer || "your partner") }).label}</span>
+        <span>{askStatusLabel(request, { mine: !fromPartner, partnerName: fromPartner ? author : (request.reviewerName || request.reviewer || tr("your partner")) }).label}</span>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {request.categories.length === 0 && (
-          <span className="text-sm italic text-ink-2">(no items)</span>
+          <span className="text-sm italic text-ink-2">{tr("(no items)")}</span>
         )}
         {request.categories.slice(0, 6).map((cat) => (
           <span key={cat} className="chip">{cat}</span>
@@ -262,14 +267,14 @@ function RequestCard({
         <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-2">{request.note}</p>
       )}
       {request.filming === "Yes" && (
-        <p className="mt-3 text-xs text-gold">Filming requested</p>
+        <p className="mt-3 text-xs text-gold">{tr("Filming requested")}</p>
       )}
       <div className="mt-3 flex items-center justify-between">
         <span className="text-xs text-ink-3">
           {formatWhen(lastRequestEventAt(request))}
         </span>
         <span className="text-xs text-ink-3" aria-hidden="true">
-          {topRank ? "Open" : request.status === "on_deck" ? "View" : "Open"} ›
+          {topRank ? tr("Open") : request.status === "on_deck" ? tr("View") : tr("Open")} ›
         </span>
       </div>
     </Link>
@@ -283,11 +288,11 @@ function formatWhen(iso: string): string {
   if (Number.isNaN(date.getTime())) return "";
   const diffMs = Date.now() - date.getTime();
   const mins = Math.round(diffMs / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return tr("just now");
+  if (mins < 60) return tr("{p0}m ago", { p0: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return tr("{p0}h ago", { p0: hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (days < 7) return tr("{p0}d ago", { p0: days });
+  return date.toLocaleDateString(getActiveLocale() === "ru" ? "ru-RU" : undefined, { month: "short", day: "numeric" });
 }

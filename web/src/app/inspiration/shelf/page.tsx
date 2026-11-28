@@ -1,5 +1,7 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -45,6 +47,7 @@ type LoadState =
     };
 
 export default function ShelfPage() {
+  useLocale();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const highlightedItemId = useQueryParam("item");
   const highlightedAction = useQueryParam("action");
@@ -83,7 +86,7 @@ export default function ShelfPage() {
         setState({ kind: "unauthorized" });
         return;
       }
-      setState({ kind: "error", message: error instanceof Error ? error.message : "Something went sideways." });
+      setState({ kind: "error", message: error instanceof Error ? error.message : tr("Something went sideways.") });
     }
   }
 
@@ -115,7 +118,7 @@ export default function ShelfPage() {
           setState({ kind: "unauthorized" });
           return;
         }
-        setState({ kind: "error", message: error instanceof Error ? error.message : "Something went sideways." });
+        setState({ kind: "error", message: error instanceof Error ? error.message : tr("Something went sideways.") });
       }
     })();
     return () => {
@@ -130,8 +133,8 @@ export default function ShelfPage() {
         variant="bar"
         barClassName="shelf-header"
         leading={<InfinityMark />}
-        title="The Shelf"
-        done={{ href: "/inspiration", ariaLabel: "Done, back to Inspiration" }}
+        title={tr("The Shelf")}
+        done={{ href: "/inspiration", ariaLabel: tr("Done, back to Inspiration") }}
       />
       <Body
         state={state}
@@ -163,31 +166,32 @@ function Body({
   highlightedAction: string;
   highlightedFromActivity: boolean;
 }) {
+  useLocale();
   if (state.kind === "loading") return <SkeletonList count={3} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to see The Shelf."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={tr("Session expired")}
+        body={tr("Sign in again to see The Shelf.")}
+        action={<Link href="/" className="btn-ghost">{tr("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "no-workspace") {
     return (
       <EmptyState
-        title="Set up your room"
-        body="You're signed in, but you don't have a partner-paired room yet."
-        action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+        title={tr("Set up your room")}
+        body={tr("You're signed in, but you don't have a partner-paired room yet.")}
+        action={<Link href="/space" className="btn-ghost">{tr("Open Us")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
     return (
       <ErrorState
-        title="Couldn't load The Shelf"
+        title={tr("Couldn't load The Shelf")}
         body={state.message}
-        action={<button type="button" className="btn-ghost" onClick={onRetry}>Try again</button>}
+        action={<button type="button" className="btn-ghost" onClick={onRetry}>{tr("Try again")}</button>}
       />
     );
   }
@@ -218,19 +222,18 @@ function ShelfReady({
   highlightedAction: string;
   highlightedFromActivity: boolean;
 }) {
+  useLocale();
   useLiveRoomReload({
     workspaceId: state.workspace.id,
     actorEmail: state.auth.email,
     resources: ["shelf"],
     onReload,
   });
-  const partnerName = firstName(partnerOf(state.workspace, state.auth.email)?.displayName) || "Your partner";
+  const partnerName = firstName(partnerOf(state.workspace, state.auth.email)?.displayName) || tr("Your partner");
 
   return (
     <div className="shelf-stage">
-      <p className="shelf-hint">
-        Tiles open hidden. {partnerName} taps <em>Reveal</em> when they are ready. GIFs stay muted.
-      </p>
+      <p className="shelf-hint">{tr("Tiles open hidden.")} {partnerName} {tr("taps")} <em>{tr("Reveal")}</em> {tr("when they are ready. GIFs stay muted.")} </p>
       <ShelfComposer workspaceId={state.workspace.id} partnerName={partnerName} onSaved={onShelfChange} />
       {state.shelf.items.length ? (
         <div className="shelf-list">
@@ -252,8 +255,8 @@ function ShelfReady({
         </div>
       ) : (
         <EmptyState
-          title="Nothing on the Shelf yet."
-          body="Save a link or a passage from Inspiration."
+          title={tr("Nothing on the Shelf yet.")}
+          body={tr("Save a link or a passage from Inspiration.")}
         />
       )}
     </div>
@@ -269,6 +272,7 @@ function ShelfComposer({
   partnerName: string;
   onSaved: (shelf: ShelfResponse) => void;
 }) {
+  useLocale();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState<ShelfShareMode | "">("");
@@ -289,13 +293,13 @@ function ShelfComposer({
       setTitle("");
       setContent("");
       if (navigator.vibrate) navigator.vibrate([6, 16, 8]);
-      if (shelf.mutual) setNotice(`${partnerName} saved this too. It's on both your Shelves now.`);
-      else if (mode === "private") setNotice(`Saved for you. ${partnerName} only sees it if they save it too.`);
+      if (shelf.mutual) setNotice(tr("{p0} saved this too. It's on both your Shelves now.", { p0: partnerName }));
+      else if (mode === "private") setNotice(tr("Saved for you. {p0} only sees it if they save it too.", { p0: partnerName }));
       onSaved(shelf);
     } catch (err) {
       // H8: a failed save used to silently no-op. Keep the draft so the user
       // can retry, and surface the reason inline.
-      setError(err instanceof Error ? err.message : "Couldn't save that. Try again.");
+      setError(err instanceof Error ? err.message : tr("Couldn't save that. Try again."));
     } finally {
       setSaving("");
     }
@@ -313,8 +317,8 @@ function ShelfComposer({
           className="input"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="Title"
-          aria-label="Title"
+          placeholder={tr("Title")}
+          aria-label={tr("Title")}
           maxLength={120}
           autoCapitalize="sentences"
           autoCorrect="on"
@@ -325,8 +329,8 @@ function ShelfComposer({
           className="input"
           value={content}
           onChange={(event) => setContent(event.target.value)}
-          placeholder="Paste a link or passage"
-          aria-label="Link or passage"
+          placeholder={tr("Paste a link or passage")}
+          aria-label={tr("Link or passage")}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -335,13 +339,13 @@ function ShelfComposer({
       </div>
       <div className="shelf-mode-actions">
         <button type="submit" className="btn-primary shelf-save-btn shelf-mode-btn" disabled={!content.trim() || Boolean(saving)}>
-          {saving === "send" ? "Sending" : `Send to ${partnerName}`}
+          {saving === "send" ? tr("Sending") : tr("Send to {p0}", { p0: partnerName })}
         </button>
         <button type="button" className="btn-ghost shelf-mode-btn" onClick={() => void save("together")} disabled={!content.trim() || Boolean(saving)}>
-          {saving === "together" ? "Saving" : "Watch together"}
+          {saving === "together" ? tr("Saving") : tr("Watch together")}
         </button>
         <button type="button" className="shelf-mode-quiet shelf-mode-btn pressable" onClick={() => void save("private")} disabled={!content.trim() || Boolean(saving)}>
-          {saving === "private" ? "Saving" : "Save for me"}
+          {saving === "private" ? tr("Saving") : tr("Save for me")}
         </button>
       </div>
       {notice && <p className="shelf-mode-notice" role="status">{notice}</p>}
@@ -375,6 +379,7 @@ function ShelfCard({
   highlightedAction?: string;
   highlightedFromActivity?: boolean;
 }) {
+  useLocale();
   const [revealed, setRevealed] = useState(false);
   const [revealBusy, setRevealBusy] = useState(false);
   const [bloomToken, setBloomToken] = useState(0);
@@ -390,7 +395,7 @@ function ShelfCard({
   const [pendingReaction, setPendingReaction] = useState<string | null | undefined>(undefined);
   const propReaction = item.reactions?.[myEmail] || null;
   const myReaction = pendingReaction !== undefined ? pendingReaction : propReaction;
-  const myDisplayName = "You";
+  const myDisplayName = tr("You");
   const isMine = normalizeEmail(item.addedByEmail) === myEmail;
   // Your own save-for-me: no reactions to send, nobody else sees it.
   const privateOnly = item.share === "private" && !item.mutual;
@@ -399,7 +404,7 @@ function ShelfCard({
   const partnerName = firstName(
     memberByEmail(workspace, partnerEntry?.[0] || "")?.displayName
       || partnerOf(workspace, me)?.displayName
-  ) || "Your partner";
+  ) || tr("Your partner");
   const active = myReaction ? catalog.find((option) => option.id === myReaction) : null;
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(item.title || "");
@@ -454,7 +459,7 @@ function ShelfCard({
     } catch (err) {
       // H8: server rejected the write. Roll back to the pre-flip state and say so.
       setPendingReaction(prior);
-      setActionError(err instanceof Error ? err.message : "Couldn't save that reaction. Try again.");
+      setActionError(err instanceof Error ? err.message : tr("Couldn't save that reaction. Try again."));
     } finally {
       setSaving("");
     }
@@ -475,7 +480,7 @@ function ShelfCard({
     } catch (err) {
       // H8: a failed title save used to silently no-op. Stay in the editor
       // (don't drop the draft) and surface the reason.
-      setActionError(err instanceof Error ? err.message : "Couldn't save that title. Try again.");
+      setActionError(err instanceof Error ? err.message : tr("Couldn't save that title. Try again."));
     } finally {
       setTitleBusy(false);
     }
@@ -520,7 +525,7 @@ function ShelfCard({
       }
     } catch {
       revealActivitySent.current = false;
-      setActionError("Couldn't reveal that. Try again.");
+      setActionError(tr("Couldn't reveal that. Try again."));
     } finally {
       setRevealBusy(false);
     }
@@ -538,8 +543,8 @@ function ShelfCard({
             className="input"
             value={titleDraft}
             onChange={(event) => setTitleDraft(event.target.value)}
-            placeholder="Title"
-            aria-label="Edit title"
+            placeholder={tr("Title")}
+            aria-label={tr("Edit title")}
             maxLength={120}
             autoFocus
             autoCapitalize="sentences"
@@ -556,16 +561,14 @@ function ShelfCard({
                 setEditingTitle(false);
               }}
               disabled={titleBusy}
-            >
-              Cancel
-            </button>
+            >{tr("Cancel")} </button>
             <button
               type="button"
               className="btn-primary"
               onClick={saveTitle}
               disabled={titleBusy}
             >
-              {titleBusy ? "Saving" : "Save title"}
+              {titleBusy ? tr("Saving") : tr("Save title")}
             </button>
           </div>
         </div>
@@ -579,17 +582,17 @@ function ShelfCard({
                 setTitleDraft(item.title || "");
                 setEditingTitle(true);
               }}
-              aria-label={item.title ? "Edit Shelf item title" : "Add Shelf item title"}
+              aria-label={item.title ? tr("Edit Shelf item title") : tr("Add Shelf item title")}
             >
-              {item.title || item.passageText || item.sourceUrl || "Saved to the Shelf"}
+              {item.title || item.passageText || item.sourceUrl || tr("Saved to the Shelf")}
             </button>
           ) : (
-            <p className="caption">{item.title || item.passageText || item.sourceUrl || "Saved to the Shelf"}</p>
+            <p className="caption">{item.title || item.passageText || item.sourceUrl || tr("Saved to the Shelf")}</p>
           )}
         </div>
       )}
       {highlightedFromActivity && highlightedAction === "revealed" && (
-        <span className="activity-arrival-badge">Recently opened</span>
+        <span className="activity-arrival-badge">{tr("Recently opened")}</span>
       )}
       <MediaTile
         item={item}
@@ -599,18 +602,18 @@ function ShelfCard({
         onHide={() => setRevealed(false)}
       />
       <div className="meta-row">
-        <span className="meta-author">{item.mutual ? "Both of you" : item.addedByName || "Someone"} · {relativeAge(item.addedAt)}</span>
+        <span className="meta-author">{item.mutual ? tr("Both of you") : item.addedByName || tr("Someone")} · {relativeAge(item.addedAt)}</span>
         {item.sourceLabel && <span className="meta-author">{item.sourceLabel}</span>}
       </div>
       {(item.mutual || item.share === "together" || privateOnly) && (
         <p className={`shelf-share-note ${item.mutual ? "is-mutual" : privateOnly ? "is-private" : "is-together"}`} data-testid="shelf-share-note">
           {item.mutual
-            ? "You both saved this"
+            ? tr("You both saved this")
             : privateOnly
-              ? `Only you can see this. It shows up for ${partnerName} only if they save it too.`
+              ? tr("Only you can see this. It shows up for {p0} only if they save it too.", { p0: partnerName })
               : isMine
-                ? `You want to watch this with ${partnerName}`
-                : `${firstName(item.addedByName) || partnerName} wants to watch this with you`}
+                ? tr("You want to watch this with {p0}", { p0: partnerName })
+                : tr("{p0} wants to watch this with you", { p0: firstName(item.addedByName) || partnerName })}
         </p>
       )}
       {partnerReaction && (
@@ -620,7 +623,7 @@ function ShelfCard({
             <strong>{partnerName}</strong>
             <span className="partner-react">
               <span className="partner-react-emoji" aria-hidden="true">{partnerReaction.emoji}</span>
-              <em>{partnerReaction.label.toLowerCase()}</em>
+              <em>{tr(partnerReaction.label).toLowerCase()}</em>
             </span>
           </span>
         </div>
@@ -628,10 +631,10 @@ function ShelfCard({
       {!privateOnly && (
       <>
       <div className="live-caption" aria-live="polite">
-        {active ? reactionCaption(active, myDisplayName) : `React if you like. ${partnerName} sees it the moment you do.`}
+        {active ? reactionCaption(active, myDisplayName) : tr("React if you like. {p0} sees it the moment you do.", { p0: partnerName })}
       </div>
       <div className="tray-wrap">
-        <div className="tray" role="group" aria-label="React to this Shelf item">
+        <div className="tray" role="group" aria-label={tr("React to this Shelf item")}>
           {catalog.map((option) => (
             <button
               key={option.id}
@@ -639,7 +642,7 @@ function ShelfCard({
               className={`reaction pressable ${myReaction === option.id ? "is-active" : ""} ${option.tone === "pass" ? "is-pass" : ""}`}
               onClick={() => react(option)}
               aria-pressed={myReaction === option.id}
-              aria-label={option.label}
+              aria-label={tr(option.label)}
               disabled={Boolean(saving)}
             >
               <span className="reaction-emoji">{option.emoji}</span>
@@ -662,15 +665,16 @@ function firstName(value?: string | null) {
 }
 
 function reactionCaption(option: ShelfReactionOption, name: string) {
-  const displayName = String(name || "You").trim().split(/\s+/)[0] || "You";
-  if (displayName.toLowerCase() === "you") {
-    return option.caption
+  const displayName = String(name || "").trim().split(/\s+/)[0];
+  if (!displayName || displayName.toLowerCase() === "you" || displayName === tr("You")) {
+    const source = option.caption
       .replace(/\{name\} says/g, "You say")
       .replace(/\{name\} is/g, "You are")
       .replace(/\{name\} wants/g, "You want")
       .replace(/Not \{name\}'s vibe/g, "Not your vibe");
+    return tr(source);
   }
-  return option.caption.replace(/\{name\}/g, displayName);
+  return tr(option.caption, { name: displayName });
 }
 
 function redgifsAutoplayEmbedUrl(item: ShelfItem) {
@@ -786,10 +790,10 @@ function externalShelfLinkLabel(item: ShelfItem) {
       return "";
     }
   })();
-  if (source === "bellesa" || /^bellesa\.(?:co|com)$/.test(host)) return "Open Bellesa";
-  if (source === "literotica" || host === "literotica.com") return "Open Literotica";
-  if (source === "ao3" || host === "archiveofourown.org") return "Open AO3";
-  return "Open link";
+  if (source === "bellesa" || /^bellesa\.(?:co|com)$/.test(host)) return tr("Open Bellesa");
+  if (source === "literotica" || host === "literotica.com") return tr("Open Literotica");
+  if (source === "ao3" || host === "archiveofourown.org") return tr("Open AO3");
+  return tr("Open link");
 }
 
 function MediaTile({
@@ -805,6 +809,7 @@ function MediaTile({
   onReveal: () => void;
   onHide: () => void;
 }) {
+  useLocale();
   const isBellesaVideo = isBellesaShelfItem(item);
   const [bellesaVideo, setBellesaVideo] = useState<{
     videoHdUrl: string;
@@ -842,7 +847,7 @@ function MediaTile({
         if (resolved?.videoHdUrl || resolved?.videoSdUrl) setBellesaVideo(resolved);
       } catch {
         // Best effort: Reveal still exposes the external Bellesa link.
-        setRevealError("Couldn't load the video here. Use the source link instead.");
+        setRevealError(tr("Couldn't load the video here. Use the source link instead."));
       } finally {
         setBellesaBusy(false);
       }
@@ -893,7 +898,7 @@ function MediaTile({
         ) : revealed && redgifsEmbedUrl ? (
           <iframe
             src={redgifsEmbedUrl}
-            title={item.title || "RedGifs preview"}
+            title={item.title || tr("RedGifs preview")}
             allow="autoplay; fullscreen; picture-in-picture"
             allowFullScreen
             referrerPolicy="no-referrer"
@@ -918,14 +923,12 @@ function MediaTile({
         )}
       </div>
       {!revealed && (
-        <button type="button" className="reveal-btn pressable" onClick={reveal} aria-label="Reveal" disabled={revealBusy || bellesaBusy}>
-          {revealBusy || bellesaBusy ? "Loading" : "Reveal"}
+        <button type="button" className="reveal-btn pressable" onClick={reveal} aria-label={tr("Reveal")} disabled={revealBusy || bellesaBusy}>
+          {revealBusy || bellesaBusy ? tr("Loading") : tr("Reveal")}
         </button>
       )}
       {revealed && (
-        <button type="button" className="hide-btn pressable" onClick={hide} aria-label="Hide">
-          Hide
-        </button>
+        <button type="button" className="hide-btn pressable" onClick={hide} aria-label={tr("Hide")}>{tr("Hide")} </button>
       )}
       {revealError && (
         <p className="mt-2 text-sm" role="alert" style={{ color: "rgb(var(--no-rgb))" }}>{revealError}</p>
@@ -935,6 +938,7 @@ function MediaTile({
 }
 
 function InfinityMark() {
+  useLocale();
   return (
     <svg width="18" height="9" viewBox="0 0 100 50" fill="none" aria-hidden="true" className="infinity is-breathing">
       <path

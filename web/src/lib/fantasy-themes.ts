@@ -1,3 +1,5 @@
+import { translate as tr } from "./locale-string";
+
 /**
  * Themes in a Kink's own words, for two jobs:
  *
@@ -40,13 +42,13 @@ export interface NormTag {
 //   control group was not population-representative.
 const NORM_TAGS: Record<NormThemeId, NormTag> = {
   // Joyal et al. 2015: being dominated was a common fantasy, more so for women.
-  power: { id: "power", label: "Power play is a common fantasy", anchor: "power" },
+  power: { id: "power", get label() { return tr("Power play is a common fantasy"); }, anchor: "power" },
   // Joyal et al. 2015: just under half of women and over 70% of men.
-  stranger: { id: "stranger", label: "Shared by over 70% of men and just under half of women in one study", anchor: "stranger" },
+  stranger: { id: "stranger", get label() { return tr("Shared by over 70% of men and just under half of women in one study"); }, anchor: "stranger" },
   // Joyal et al. 2015: 42% of men and 18% of women.
-  swinging: { id: "swinging", label: "Shared by 42% of men and 18% of women in one study", anchor: "swinging" },
+  swinging: { id: "swinging", get label() { return tr("Shared by 42% of men and 18% of women in one study"); }, anchor: "swinging" },
   // Wismeijer & van Assen 2013: consensual kink as leisure, not pathology.
-  kink: { id: "kink", label: "Consensual kink is play", anchor: "kink" },
+  kink: { id: "kink", get label() { return tr("Consensual kink is play"); }, anchor: "kink" },
 };
 
 const NORM_PATTERNS: Array<[NormThemeId, RegExp]> = [
@@ -83,7 +85,7 @@ export function isHighRisk(text: string): boolean {
 }
 
 export const INTENT_LABELS: Record<"fantasy" | "talk" | "try", string> = {
-  fantasy: "Just a fantasy",
-  talk: "Want to talk about it",
-  try: "Want to try it",
+  get fantasy() { return tr("Just a fantasy"); },
+  get talk() { return tr("Want to talk about it"); },
+  get try() { return tr("Want to try it"); },
 };

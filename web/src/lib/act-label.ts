@@ -1,8 +1,9 @@
+import { translate } from "./locale-string";
 export function splitActLabel(label: string) {
   const clean = String(label || "").trim();
   const chars = Array.from(clean);
   if (!isEmojiish(chars[0])) {
-    return { emoji: "", text: clean };
+    return { emoji: "", text: translate(clean) };
   }
 
   let end = 1;
@@ -14,7 +15,7 @@ export function splitActLabel(label: string) {
 
   const emoji = chars.slice(0, end).join("");
   const text = chars.slice(end).join("").trim();
-  return { emoji, text: text || clean };
+  return { emoji, text: translate(text || clean) };
 }
 
 function consumeEmojiSuffix(chars: string[], index: number) {

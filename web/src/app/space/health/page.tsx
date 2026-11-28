@@ -1,5 +1,9 @@
 "use client";
 
+import { translate as tr } from "@/lib/locale-string";
+
+import { useLocale } from "@/lib/locale";
+
 /**
  * Health — what you've enjoyed together, not how much.
  *
@@ -48,6 +52,7 @@ type LoadState =
   | { kind: "ready"; auth: AuthInfo; workspace: Workspace; health: HealthResponse };
 
 export default function HealthPage() {
+  const { t } = useLocale();
   const [range, setRange] = useState<HealthRangeId>("all");
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
@@ -96,8 +101,8 @@ export default function HealthPage() {
       <ScreenHeader
         back={{ href: "/space", label: "Us" }}
         showBrand={false}
-        title="Health"
-        subtitle="What you've enjoyed together."
+        title={t("Health")}
+        subtitle={t("What you've enjoyed together.")}
       />
       <Body
         state={state}
@@ -120,25 +125,26 @@ function Body({
   onRange: (range: HealthRangeId) => void;
   onShowCounts: (on: boolean) => Promise<void>;
 }) {
+  const { t } = useLocale();
   if (state.kind === "loading") return <SkeletonList count={4} />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to see Health."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={t("Session expired")}
+        body={t("Sign in again to see Health.")}
+        action={<Link href="/" className="btn-ghost">{t("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
-    return <ErrorState title="Couldn't load Health" body={state.message} />;
+    return <ErrorState title={t("Couldn't load Health")} body={t(state.message)} />;
   }
   if (state.kind === "no-workspace") {
     return (
       <ErrorState
-        title="No partner space yet"
-        body="Health is scoped to a shared room."
-        action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+        title={t("No partner space yet")}
+        body={t("Health is scoped to a shared room.")}
+        action={<Link href="/space" className="btn-ghost">{t("Open Us")}</Link>}
       />
     );
   }
@@ -148,8 +154,8 @@ function Body({
     <div className="health-stage">
       <RangePicker value={range} onChange={onRange} />
       <Moments events={health.events} />
-      <ActChips title="Keeps coming back" label="Acts that keep coming back" acts={health.keepsShowingUp} />
-      <ActChips title="Firsts" label="First times" acts={health.firsts} prefix="First time: " />
+      <ActChips title={t("Keeps coming back")} label={t("Acts that keep coming back")} acts={health.keepsShowingUp} />
+      <ActChips title={t("Firsts")} label={t("First times")} acts={health.firsts} prefix={t("First time: ")} />
       {health.showCounts && (
         <>
           <HealthSummary health={health} />
@@ -169,12 +175,13 @@ function RangePicker({
   value: HealthRangeId;
   onChange: (range: HealthRangeId) => void;
 }) {
+  const { t } = useLocale();
   const activeIndex = Math.max(0, RANGES.findIndex((item) => item.id === value));
   return (
     <div
       className="health-range"
       role="group"
-      aria-label="Health range"
+      aria-label={t("Health range")}
       style={{ "--active-index": activeIndex } as CSSProperties}
     >
       <span className="health-range-thumb" aria-hidden="true" />
@@ -186,7 +193,7 @@ function RangePicker({
           className={`health-range-button pressable ${value === item.id ? "is-active" : ""}`}
           onClick={() => onChange(item.id)}
         >
-          {item.label}
+          {t(item.label)}
         </button>
       ))}
     </div>
@@ -194,31 +201,32 @@ function RangePicker({
 }
 
 function HealthSummary({ health }: { health: HealthResponse }) {
+  const { t } = useLocale();
   const totals = health.totals;
   if (!totals) return null;
   return (
-    <section className="health-summary" aria-label="Health summary">
+    <section className="health-summary" aria-label={t("Health summary")}>
       <div className="health-summary-head">
-        <p className="eyebrow">{health.range.label}</p>
-        <span className="health-rule-pill">only you see this</span>
+        <p className="eyebrow">{t(health.range.label)}</p>
+        <span className="health-rule-pill">{t("only you see this")}</span>
       </div>
       <div className="health-hero-stat">
         <RollingNumber value={totals.sexEvents} className="health-hero-num" />
         <div className="health-hero-meta">
-          <strong>sex event{totals.sexEvents === 1 ? "" : "s"}</strong>
+          <strong>{t(totals.sexEvents === 1 ? "sex event" : "sex events")}</strong>
           <span>
-            {totals.askEvents} Ask{totals.askEvents === 1 ? "" : "s"} · {totals.pileEvents} Pile overlap{totals.pileEvents === 1 ? "" : "s"}
+            {t("Asks: {count}", { count: totals.askEvents })} · {t("Pile overlaps: {count}", { count: totals.pileEvents })}
           </span>
         </div>
       </div>
       <div className="health-substat-grid">
         <div className="health-substat">
           <RollingNumber value={totals.sexActs} className="health-substat-num" />
-          <p>approved Acts</p>
+          <p>{t("approved Acts")}</p>
         </div>
         <div className="health-substat">
           <RollingNumber value={totals.uniqueActs} className="health-substat-num" />
-          <p>unique Acts</p>
+          <p>{t("unique Acts")}</p>
         </div>
       </div>
     </section>
@@ -226,13 +234,14 @@ function HealthSummary({ health }: { health: HealthResponse }) {
 }
 
 function RhythmCard({ health }: { health: HealthResponse }) {
+  const { t } = useLocale();
   const buckets = useMemo(() => compactRhythm(health), [health]);
   const max = Math.max(1, ...buckets.map((bucket) => bucket.sexEvents));
   return (
-    <section className="health-section" aria-label="Rhythm">
+    <section className="health-section" aria-label={t("Rhythm")}>
       <div className="health-section-head">
-        <h2>Rhythm</h2>
-        <span>by day</span>
+        <h2>{t("Rhythm")}</h2>
+        <span>{t("by day")}</span>
       </div>
       <div className="health-card health-rhythm-card">
         <div className="health-bars" aria-hidden="true">
@@ -248,28 +257,28 @@ function RhythmCard({ health }: { health: HealthResponse }) {
           })}
         </div>
         <p>
-          Approved Asks and Pile overlaps, grouped by day. A picture, not a target.
-        </p>
+           {t("Approved Asks and Pile overlaps, grouped by day. A picture, not a target.")} </p>
       </div>
     </section>
   );
 }
 
 function TopActs({ health }: { health: HealthResponse }) {
+  const { t } = useLocale();
   const topActs = health.topActs || [];
   if (!topActs.length) return null;
   const max = Math.max(1, ...topActs.map((act) => act.count));
   return (
-    <section className="health-section" aria-label="Act counts">
+    <section className="health-section" aria-label={t("Act counts")}>
       <div className="health-section-head">
-        <h2>Acts showing up</h2>
-        <span>top {Math.min(5, topActs.length)}</span>
+        <h2>{t("Acts showing up")}</h2>
+        <span>{t("top")} {Math.min(5, topActs.length)}</span>
       </div>
       <div className="health-card health-act-list">
         {topActs.slice(0, 5).map((act, index) => (
           <div key={act.label} className="health-act-row">
             <span>
-              <strong>{act.label}</strong>
+              <strong>{t(act.label)}</strong>
               <span className="health-meter">
                 <span
                   style={{
@@ -279,7 +288,7 @@ function TopActs({ health }: { health: HealthResponse }) {
                 />
               </span>
             </span>
-            <em>{act.count}x</em>
+            <em>{act.count}{t("x")}</em>
           </div>
         ))}
       </div>
@@ -288,35 +297,36 @@ function TopActs({ health }: { health: HealthResponse }) {
 }
 
 function Moments({ events }: { events: HealthEvent[] }) {
+  const { t } = useLocale();
   if (!events.length) {
     return (
       <EmptyState
-        title="Nothing here yet."
-        body="Approved Asks and Pile overlaps show up here as moments you shared."
-        action={<Link href="/ask" className="btn-ghost">Send an Ask</Link>}
+        title={t("Nothing here yet.")}
+        body={t("Approved Asks and Pile overlaps show up here as moments you shared.")}
+        action={<Link href="/ask" className="btn-ghost">{t("Send an Ask")}</Link>}
       />
     );
   }
 
   return (
-    <section className="health-section" aria-label="Moments">
+    <section className="health-section" aria-label={t("Moments")}>
       <div className="health-section-head">
-        <h2>Lately</h2>
+        <h2>{t("Lately")}</h2>
       </div>
       <div className="health-card health-event-list">
         {events.slice(0, 8).map((event) => (
           <div key={event.id} className="health-event-row">
             <span className={`health-event-type ${event.type === "pile" ? "is-pile" : ""}`}>
-              {event.type === "pile" ? "Pile" : "Ask"}
+              {event.type === "pile" ? t("Pile") : t("Ask")}
             </span>
             <span className="health-event-copy">
-              <strong>{event.acts.slice(0, 3).join(", ")}{event.acts.length > 3 ? "…" : ""}</strong>
+              <strong>{event.acts.slice(0, 3).map((label) => t(label)).join(", ")}{event.acts.length > 3 ? "…" : ""}</strong>
               <span>{formatDate(event.at)}</span>
             </span>
             {/* The emoji row reads as one image named by the act list. */}
-            <span className="health-event-acts" role="img" aria-label={event.acts.join(", ")}>
+            <span className="health-event-acts" role="img" aria-label={event.acts.map((label) => t(label)).join(", ")}>
               {eventActSummaries(event).slice(0, 4).map((act, index) => (
-                <span key={`${event.id}-${act.label}-${index}`} className="health-act-emoji" title={act.label}>
+                <span key={`${event.id}-${act.label}-${index}`} className="health-act-emoji" title={t(act.label)}>
                   {act.emoji}
                 </span>
               ))}
@@ -339,15 +349,16 @@ function ActChips({
   acts: Array<{ label: string; emoji: string }>;
   prefix?: string;
 }) {
+  const { t } = useLocale();
   if (!acts.length) return null;
   return (
-    <section className="health-section" aria-label={label}>
+    <section className="health-section" aria-label={t(label)}>
       <div className="health-section-head">
-        <h2>{title}</h2>
+        <h2>{t(title)}</h2>
       </div>
-      <div className="health-chip-row" role="group" aria-label={label}>
+      <div className="health-chip-row" role="group" aria-label={t(label)}>
         {acts.map((act) => (
-          <span key={act.label} className="chip">{act.emoji} {prefix}{act.label}</span>
+          <span key={act.label} className="chip">{act.emoji} {t(prefix)}{t(act.label)}</span>
         ))}
       </div>
     </section>
@@ -357,6 +368,7 @@ function ActChips({
 // Counts and the rhythm chart are each person's own choice. The setting lives
 // on your profile; your partner never sees it or your numbers.
 function CountsSetting({ on, onChange }: { on: boolean; onChange: (on: boolean) => Promise<void> }) {
+  const { t } = useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function toggle() {
@@ -368,7 +380,7 @@ function CountsSetting({ on, onChange }: { on: boolean; onChange: (on: boolean) 
     finally { setBusy(false); }
   }
   return (
-    <section className="health-section health-counts-setting" aria-label="Counts">
+    <section className="health-section health-counts-setting" aria-label={t("Counts")}>
       <div className="health-card">
         <button
           type="button"
@@ -380,15 +392,15 @@ function CountsSetting({ on, onChange }: { on: boolean; onChange: (on: boolean) 
           data-testid="health-counts-toggle"
         >
           <span>
-            <span className="settings-row-title">Show counts and rhythm</span>
-            <span className="settings-row-sub">Off unless you turn it on. Only you see this choice and these numbers.</span>
+            <span className="settings-row-title">{t("Show counts and rhythm")}</span>
+            <span className="settings-row-sub">{t("Off unless you turn it on. Only you see this choice and these numbers.")}</span>
           </span>
           <span className={`switch ${on ? "is-on" : ""}`} aria-hidden="true">
             <span className="switch-thumb" />
           </span>
         </button>
       </div>
-      {error && <p className="health-counts-error" role="alert">{error}</p>}
+      {error && <p className="health-counts-error" role="alert">{t(error)}</p>}
     </section>
   );
 }
@@ -457,6 +469,6 @@ function compactRhythm(health: HealthResponse) {
 
 function formatDate(value: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "recently";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (Number.isNaN(date.getTime())) return tr("recently");
+  return date.toLocaleDateString(tr("en-US"), { month: "short", day: "numeric" });
 }

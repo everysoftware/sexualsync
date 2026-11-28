@@ -1,3 +1,6 @@
+"use client";
+import { useLocale } from "@/lib/locale";
+
 import BrandWordmark from "@/components/BrandWordmark";
 import "../signin-preview.css";
 
@@ -69,6 +72,7 @@ const ROOMS: Room[] = [
 ];
 
 export default function SignInMockupC() {
+  const { t } = useLocale();
   return (
     <main className="surface signin min-h-screen">
       <div className="atmosphere" aria-hidden="true">
@@ -78,8 +82,7 @@ export default function SignInMockupC() {
       </div>
 
       <span className="preview-tag" aria-hidden="true">
-        Preview · Mockup <b>C</b> · Teaser
-      </span>
+         {t("Preview · Mockup")} <b>{t("C")}</b>  {t("· Teaser")} </span>
 
       <header className="signin-header">
         <BrandWordmark />
@@ -111,10 +114,9 @@ export default function SignInMockupC() {
               strokeLinecap="round"
             />
           </svg>
-          <h1 className="h-intimate pc-headline">Four rooms. One couple.</h1>
+          <h1 className="h-intimate pc-headline">{t("Four rooms. One couple.")}</h1>
           <p className="pc-sub">
-            A private space to share kinks, drop fantasies, and finally ask for the thing.
-          </p>
+             {t("A private space to share kinks, drop fantasies, and finally ask for the thing.")} </p>
         </div>
 
         <ul className="pc-tiles">
@@ -129,20 +131,19 @@ export default function SignInMockupC() {
 
         <div className="pc-actions">
           <a className="pc-cta pressable" href={GOOGLE_SIGN_IN_URL}>
-            <span className="pc-cta-glyph" aria-hidden="true">g</span>
-            Continue with Google
-          </a>
+            <span className="pc-cta-glyph" aria-hidden="true">{t("g")}</span>
+             {t("Continue with Google")} </a>
           <p className="pc-foot">
             18+ ·{" "}
-            <a href="/privacy.html">Trust</a> ·{" "}
-            <a href="/terms.html">Terms</a>
+            <a href="/privacy.html">{t("Trust")}</a> ·{" "}
+            <a href="/terms.html">{t("Terms")}</a>
           </p>
         </div>
 
-        <nav className="preview-switcher" aria-label="Mockup switcher">
-          <a href="/v1-preview/signin-a">A · Hushed</a>
-          <a href="/v1-preview/signin-b">B · Sealed</a>
-          <a href="/v1-preview/signin-c" aria-current="page">C · Teaser</a>
+        <nav className="preview-switcher" aria-label={t("Mockup switcher")}>
+          <a href="/v1-preview/signin-a">{t("A · Hushed")}</a>
+          <a href="/v1-preview/signin-b">{t("B · Sealed")}</a>
+          <a href="/v1-preview/signin-c" aria-current="page">{t("C · Teaser")}</a>
         </nav>
       </section>
     </main>

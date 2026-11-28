@@ -1,3 +1,7 @@
+"use client";
+
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
 /**
  * Top turn-ons — the curated showcase a partner pins in the Sex Quiz. Shown on
  * the quiz reveal, the Sexboard, and the Sext header as a flirty always-on
@@ -22,13 +26,14 @@ export default function TopTurnOns({
    *  partner's picks as desire directed at you ("…craves most — with you"). */
   caption?: string;
 }) {
+  useLocale();
   const cards = (cardIds || []).map((id) => QUIZ_CARD_BY_ID[id]).filter(Boolean);
   if (!cards.length) return null;
-  const label = `${name || "Their"} top turn-ons`;
+  const label = tr("{p0} top turn-ons", { p0: name || tr("Their") });
 
   return (
     <section
-      aria-label={label}
+      aria-label={tr(label)}
       style={{
         display: "flex",
         flexDirection: "column",
@@ -40,11 +45,11 @@ export default function TopTurnOns({
       }}
     >
       <span className="kicker" style={{ color: "rgb(var(--accent-rgb) / 0.85)" }}>
-        {label}
+        {tr(label)}
       </span>
       {caption ? (
         <span style={{ fontSize: "var(--fs-13)", color: "var(--cream-muted)", lineHeight: 1.45, marginTop: -2 }}>
-          {caption}
+          {tr(caption)}
         </span>
       ) : null}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -60,7 +65,7 @@ export default function TopTurnOns({
               boxShadow: "var(--ring-hairline)",
             }}
           >
-            {ranked ? <strong style={{ marginRight: 4, color: "rgb(var(--accent-rgb) / 0.9)" }}>{i + 1}</strong> : null}{c.emoji} {c.label}
+            {ranked ? <strong style={{ marginRight: 4, color: "rgb(var(--accent-rgb) / 0.9)" }}>{i + 1}</strong> : null}{c.emoji} {tr(c.label)}
           </span>
         ))}
       </div>

@@ -58,6 +58,29 @@ function pileStore(env) { return getStore(env, STORE_NAME); }
 function pileKey(workspaceId) { return `pile:${workspaceId}:active`; }
 function pileSessionsKey(workspaceId) { return `pile:${workspaceId}:sessions`; }
 
+function narrationLocale(request, explicit) {
+  if (explicit === "ru" || explicit === "en") return explicit;
+  try {
+    const query = new URL(request.url).searchParams.get("locale");
+    const language = query || request.headers.get("x-app-locale") || request.headers.get("accept-language") || "en";
+    return /^ru(?:\b|[-_])/i.test(language) ? "ru" : "en";
+  } catch { return "en"; }
+}
+
+function narrationForLocale(record, locale = "en") {
+  if (!record || record.roomE2ee) return "";
+  return record.revealNarrations?.[locale] || (locale === "en" ? record.revealNarration || "" : "");
+}
+
+function publicPileSession(session, locale) {
+  const { revealNarrations: _translations, ...visible } = session;
+  return { ...visible, revealNarration: narrationForLocale(session, locale) };
+}
+
+function publicPileSessions(sessions, locale) {
+  return (sessions || []).map((session) => publicPileSession(session, locale));
+}
+
 function sessionIdFromRequest(request) {
   try {
     return cleanLabel(new URL(request.url).searchParams.get("sessionId") || "");
@@ -215,7 +238,7 @@ export function computeOverlapLabels(pile) {
 
 // Calls the narrator endpoint behavior inline (rather than HTTP-self-fetching)
 // to write a one-line description of the overlap.
-async function narratePileOverlap(env, { myName, partnerName, acts }) {
+async function narratePileOverlap(env, { myName, partnerName, acts, locale = "en" }) {
   if (!env.LLM_BASE_URL || !env.LLM_API_KEY || !acts?.length) return "";
   try {
     const generated = await narrateMatch(env, {
@@ -223,7 +246,8 @@ async function narratePileOverlap(env, { myName, partnerName, acts }) {
       partner: partnerName,
       acts,
       timing: "Tonight",
-      filming: false
+      filming: false,
+      locale,
     }, {
       feature: "pile-narration",
       routeFlag: "LLM_ENABLE_PILE_NARRATION",
@@ -268,7 +292,7 @@ export async function readPileSessions(env, workspaceId) {
 // Sprint 0.8 — leaking the partner's count before reveal creates implicit
 // pressure ("they've dropped 5, I've dropped 0"). Each partner sees only
 // their own count until the reveal moment, when both counts surface together.
-export function publicPile(pile, viewerEmail) {
+export function publicPile(pile, viewerEmail, locale = "en") {
   if (!pile) return null;
   const me = normalizeEmail(viewerEmail);
   const isRevealed = pileIsRevealed(pile);
@@ -344,7 +368,7 @@ export function publicPile(pile, viewerEmail) {
     overlap: isRevealed ? overlapLabels : null,
     onlyMine: isRevealed ? onlyMineLabels : null,
     onlyTheirs: isRevealed ? onlyTheirsLabels : null,
-    revealNarration: isRevealed ? (pile.revealNarration || "") : "",
+    revealNarration: isRevealed ? narrationForLocale(pile, locale) : "",
   };
   if (isEncrypted) {
     out.encryptedMine = encryptedEntriesForValues(pile, mine, me);
@@ -375,9 +399,10 @@ const NARRATION_INFLIGHT = new Set();
 // immediately with empty narration, generate in the background, and CAS-patch
 // ONLY revealNarration onto the fresh record (no write if the pile is gone,
 // re-rolled, or already narrated).
-function schedulePileNarration(context, env, ws, actorEmail, actorName) {
-  if (NARRATION_INFLIGHT.has(ws.id)) return;
-  NARRATION_INFLIGHT.add(ws.id);
+function schedulePileNarration(context, env, ws, actorEmail, actorName, locale) {
+  const inflightKey = `${ws.id}:active:${locale}`;
+  if (NARRATION_INFLIGHT.has(inflightKey)) return;
+  NARRATION_INFLIGHT.add(inflightKey);
   const task = (async () => {
     try {
       const narrationLimit = await checkRateLimit(env, {
@@ -388,44 +413,106 @@ function schedulePileNarration(context, env, ws, actorEmail, actorName) {
       });
       if (!narrationLimit.ok) return;
       const fresh = await readPile(env, ws.id);
-      if (!fresh || fresh.roomE2ee || !pileIsRevealed(fresh) || fresh.revealNarration) return;
+      if (!fresh || fresh.roomE2ee || !pileIsRevealed(fresh) || narrationForLocale(fresh, locale)) return;
       const overlapLabels = computeOverlapLabels(fresh);
       if (!overlapLabels.length) return;
       const startedAt = fresh.startedAt;
       const members = (ws.members || []).filter((m) => m.status === "active");
       const me      = members.find((m) => normalizeEmail(m.email) === actorEmail);
       const partner = members.find((m) => normalizeEmail(m.email) !== actorEmail);
-      const myName       = me?.displayName?.split(" ")[0]      || actorName?.split(" ")[0] || "You";
-      const partnerName  = partner?.displayName?.split(" ")[0] || "Partner";
+      const myName       = me?.displayName?.split(" ")[0]      || actorName?.split(" ")[0] || (locale === "ru" ? "Вы" : "You");
+      const partnerName  = partner?.displayName?.split(" ")[0] || (locale === "ru" ? "Партнёр" : "Partner");
       const narration = await narratePileOverlap(env, {
         myName, partnerName,
         acts: overlapLabels,
+        locale,
       });
       if (!narration) return;
       await mutateKey(env, STORE_NAME, pileKey(ws.id), (cur) => {
         // Patch only if it is still the SAME revealed, un-narrated pile.
-        if (!cur || cur.roomE2ee || !pileIsRevealed(cur) || cur.revealNarration) return { write: false, result: null };
+        if (!cur || cur.roomE2ee || !pileIsRevealed(cur) || narrationForLocale(cur, locale)) return { write: false, result: null };
         if (cur.startedAt !== startedAt) return { write: false, result: null };
-        return { value: { ...cur, revealNarration: narration }, result: null };
+        return { value: {
+          ...cur,
+          revealNarrations: { ...cur.revealNarrations, [locale]: narration },
+          ...(locale === "en" ? { revealNarration: narration } : {}),
+        }, result: null };
       });
     } catch {} finally {
-      NARRATION_INFLIGHT.delete(ws.id);
+      NARRATION_INFLIGHT.delete(inflightKey);
+    }
+  })();
+  if (typeof context?.waitUntil === "function") context.waitUntil(task);
+}
+
+// Saved sessions use the same language-aware narration cache. Patch the
+// existing session by ID only, so deleted history never reappears and a
+// concurrent lock/removal of a different session survives.
+function scheduleSessionNarration(context, env, ws, actorEmail, actorName, session, locale) {
+  const inflightKey = `${ws.id}:session:${session.id}:${locale}`;
+  if (NARRATION_INFLIGHT.has(inflightKey)) return;
+  NARRATION_INFLIGHT.add(inflightKey);
+  const task = (async () => {
+    try {
+      const sessions = await readPileSessions(env, ws.id);
+      const fresh = sessions.find((entry) => entry.id === session.id);
+      if (!fresh || fresh.roomE2ee || fresh.encryptedActs?.length || narrationForLocale(fresh, locale)) return;
+      const acts = Array.isArray(fresh.acts) ? fresh.acts : fresh.overlap;
+      if (!acts?.length) return;
+      const limited = await checkRateLimit(env, {
+        bucket: "ai-pile-narration",
+        key: `${actorEmail}:${ws.id}`,
+        limit: 10,
+        windowSeconds: 60 * 60,
+      });
+      if (!limited.ok) return;
+      const members = (ws.members || []).filter((member) => member.status === "active");
+      const me = members.find((member) => normalizeEmail(member.email) === actorEmail);
+      const partner = members.find((member) => normalizeEmail(member.email) !== actorEmail);
+      const narration = await narratePileOverlap(env, {
+        myName: me?.displayName?.split(" ")[0] || actorName?.split(" ")[0] || (locale === "ru" ? "Вы" : "You"),
+        partnerName: partner?.displayName?.split(" ")[0] || (locale === "ru" ? "Партнёр" : "Partner"),
+        acts,
+        locale,
+      });
+      if (!narration) return;
+      await mutateKey(env, STORE_NAME, pileSessionsKey(ws.id), (current) => {
+        const entries = Array.isArray(current) ? current : [];
+        const index = entries.findIndex((entry) => entry.id === session.id);
+        const target = entries[index];
+        if (!target || target.roomE2ee || target.encryptedActs?.length || narrationForLocale(target, locale)) return { write: false, result: null };
+        const next = entries.slice();
+        next[index] = {
+          ...target,
+          revealNarrations: { ...target.revealNarrations, [locale]: narration },
+          ...(locale === "en" ? { revealNarration: narration } : {}),
+        };
+        return { value: next, result: null };
+      });
+    } catch {} finally {
+      NARRATION_INFLIGHT.delete(inflightKey);
     }
   })();
   if (typeof context?.waitUntil === "function") context.waitUntil(task);
 }
 
 export async function readPileResponse(env, ws, actorEmail, actorName = "", options = {}) {
+  const locale = narrationLocale(options.context?.request, options.locale);
   const [pile, sessions] = await Promise.all([
     readPile(env, ws.id),
     readPileSessions(env, ws.id)
   ]);
-  if (pile && !pile.roomE2ee && pileIsRevealed(pile) && !pile.revealNarration) {
-    schedulePileNarration(options.context, env, ws, actorEmail, actorName);
+  if (pile && !pile.roomE2ee && pileIsRevealed(pile) && !narrationForLocale(pile, locale)) {
+    schedulePileNarration(options.context, env, ws, actorEmail, actorName, locale);
+  }
+  for (const session of sessions) {
+    if (!session.roomE2ee && !session.encryptedActs?.length && !narrationForLocale(session, locale)) {
+      scheduleSessionNarration(options.context, env, ws, actorEmail, actorName, session, locale);
+    }
   }
   return {
-    pile: publicPile(pile, actorEmail),
-    sessions
+    pile: publicPile(pile, actorEmail, locale),
+    sessions: publicPileSessions(sessions, locale)
   };
 }
 
@@ -434,6 +521,7 @@ export async function onRequest(context) {
   if (!identity.ok) return identity.response;
   const env = context.env;
   const request = context.request;
+  const locale = narrationLocale(request);
   const method = request.method.toUpperCase();
 
   let payload = {};
@@ -499,8 +587,8 @@ export async function onRequest(context) {
     });
     const activePile = await readPile(env, ws.id);
     return jsonResponse(200, {
-      pile: publicPile(activePile, actorEmail),
-      sessions: nextSessions
+      pile: publicPile(activePile, actorEmail, locale),
+      sessions: publicPileSessions(nextSessions, locale)
     });
   }
 
@@ -544,8 +632,8 @@ export async function onRequest(context) {
     }
     if (startOutcome.replay) {
       return jsonResponse(200, {
-        pile: publicPile(startOutcome.pile, actorEmail),
-        sessions: await readPileSessions(env, ws.id)
+        pile: publicPile(startOutcome.pile, actorEmail, locale),
+        sessions: publicPileSessions(await readPileSessions(env, ws.id), locale)
       });
     }
     await appendAudit(env, ws.id, {
@@ -569,7 +657,7 @@ export async function onRequest(context) {
       tag: "pile-started",
       url: "/"
     }).catch(() => {});
-    return jsonResponse(200, { pile: publicPile(next, actorEmail) });
+    return jsonResponse(200, { pile: publicPile(next, actorEmail, locale) });
   }
 
   if (action === "end" || method === "DELETE") {
@@ -591,7 +679,7 @@ export async function onRequest(context) {
     });
     return jsonResponse(200, {
       pile: null,
-      sessions: await readPileSessions(env, ws.id)
+      sessions: publicPileSessions(await readPileSessions(env, ws.id), locale)
     });
   }
 
@@ -620,7 +708,7 @@ export async function onRequest(context) {
     });
     return jsonResponse(200, {
       pile: null,
-      sessions: await readPileSessions(env, ws.id)
+      sessions: publicPileSessions(await readPileSessions(env, ws.id), locale)
     });
   }
 
@@ -665,6 +753,7 @@ export async function onRequest(context) {
         lockedByEmail: claim.byEmail,
         lockedByName: claim.byName,
         revealNarration: fresh.roomE2ee ? "" : fresh.revealNarration || "",
+        ...(!fresh.roomE2ee && fresh.revealNarrations ? { revealNarrations: { ...fresh.revealNarrations } } : {}),
       };
       if (fresh.roomE2ee) {
         session.encryptedActs = encryptedOverlap;
@@ -721,7 +810,7 @@ export async function onRequest(context) {
       actorEmail,
       actorName,
     });
-    return jsonResponse(200, { pile: null, session, sessions });
+    return jsonResponse(200, { pile: null, session: publicPileSession(session, locale), sessions: publicPileSessions(sessions, locale) });
   }
 
   if (action === "update-time") {
@@ -750,7 +839,7 @@ export async function onRequest(context) {
       actorEmail,
       actorName,
     });
-    return jsonResponse(200, { pile: publicPile(updated, actorEmail) });
+    return jsonResponse(200, { pile: publicPile(updated, actorEmail, locale) });
   }
 
   if (action === "drop") {
@@ -836,7 +925,7 @@ export async function onRequest(context) {
         actorName,
       });
     }
-    return jsonResponse(200, { pile: publicPile(outcome.pile, actorEmail) });
+    return jsonResponse(200, { pile: publicPile(outcome.pile, actorEmail, locale) });
   }
 
   if (action === "undrop") {
@@ -873,7 +962,7 @@ export async function onRequest(context) {
         actorName,
       });
     }
-    return jsonResponse(200, { pile: publicPile(outcome.pile, actorEmail) });
+    return jsonResponse(200, { pile: publicPile(outcome.pile, actorEmail, locale) });
   }
 
   return jsonResponse(400, { error: "Unknown action." });

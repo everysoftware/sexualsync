@@ -1,4 +1,7 @@
 "use client";
+import { translate as tr } from "@/lib/locale-string";
+import { useLocale } from "@/lib/locale";
+
 
 import { FormEvent, Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -29,6 +32,7 @@ type LoadState =
     };
 
 export default function SharePage() {
+  const { t } = useLocale();
   return (
     <Suspense fallback={<ShareShell><SkeletonList count={2} /></ShareShell>}>
       <SharePageInner />
@@ -37,6 +41,7 @@ export default function SharePage() {
 }
 
 function SharePageInner() {
+  const { t } = useLocale();
   const searchParams = useSearchParams();
   const router = useRouter();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -102,7 +107,7 @@ function SharePageInner() {
       if (navigator.vibrate) navigator.vibrate([6, 16, 8]);
       router.replace("/inspiration/shelf?shared=1");
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Couldn't save this.");
+      setSaveError(error instanceof Error ? error.message : tr("Couldn't save this."));
     } finally {
       setSaving(false);
     }
@@ -113,19 +118,19 @@ function SharePageInner() {
       {state.kind === "loading" && <SkeletonList count={2} />}
       {state.kind === "unauthorized" && (
         <ErrorState
-          title="Session expired"
-          body="Sign in again to save this."
-          action={<Link href={`/api/auth/google?returnTo=${encodeURIComponent(returnTo)}`} className="btn-ghost">Sign in</Link>}
+          title={t("Session expired")}
+          body={t("Sign in again to save this.")}
+          action={<Link href={`/api/auth/google?returnTo=${encodeURIComponent(returnTo)}`} className="btn-ghost">{t("Sign in")}</Link>}
         />
       )}
       {state.kind === "no-workspace" && (
         <EmptyState
-          title="Set up your room"
-          body="You're signed in, but you don't have a partner-paired room yet."
-          action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+          title={t("Set up your room")}
+          body={t("You're signed in, but you don't have a partner-paired room yet.")}
+          action={<Link href="/space" className="btn-ghost">{t("Open Us")}</Link>}
         />
       )}
-      {state.kind === "error" && <ErrorState title="Couldn't open Share" body={state.message} />}
+      {state.kind === "error" && <ErrorState title={t("Couldn't open Share")} body={t(state.message)} />}
       {state.kind === "ready" && (
         <div className="shelf-stage">
           <form className="shelf-compose-form shelf-compose-wide" onSubmit={submit}>
@@ -134,8 +139,8 @@ function SharePageInner() {
                 className="input"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="Title"
-                aria-label="Title"
+                placeholder={t("Title")}
+                aria-label={t("Title")}
                 maxLength={180}
                 autoCapitalize="sentences"
                 autoCorrect="on"
@@ -146,8 +151,8 @@ function SharePageInner() {
                 className="input min-h-[132px] resize-none"
                 value={content}
                 onChange={(event) => setContent(event.target.value)}
-                placeholder="Paste a link or passage"
-                aria-label="Link or passage"
+                placeholder={t("Paste a link or passage")}
+                aria-label={t("Link or passage")}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -156,7 +161,7 @@ function SharePageInner() {
             </div>
             {saveError && <p className="text-sm" role="alert" aria-live="assertive" style={{ color: "rgb(var(--no-rgb))" }}>{saveError}</p>}
             <button type="submit" className="btn-primary shelf-save-btn" disabled={!content.trim() || saving}>
-              {saving ? "Saving" : "Save to Shelf"}
+              {saving ? t("Saving") : t("Save to Shelf")}
             </button>
           </form>
         </div>
@@ -166,13 +171,14 @@ function SharePageInner() {
 }
 
 function ShareShell({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
   return (
     <AppShell>
       <ScreenHeader
         variant="bar"
         barClassName="shelf-header"
-        title="Save to Shelf"
-        done={{ href: "/inspiration/shelf", ariaLabel: "Done, back to the Shelf" }}
+        title={t("Save to Shelf")}
+        done={{ href: "/inspiration/shelf", ariaLabel: tr("Done, back to the Shelf") }}
       />
       {children}
     </AppShell>

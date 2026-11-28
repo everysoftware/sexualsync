@@ -1,3 +1,5 @@
+import { translate as tr } from "./locale-string";
+
 // Green Lights — the comfort & agreements questionnaire deck.
 //
 // Sibling to the Sex Quiz, but a different axis: not "does this turn me on"
@@ -68,43 +70,43 @@ export interface GreenLightCard {
 // Shared option sets — ordered most-positive → most-negative.
 export const SHARED_SCALE_OPTIONS: Record<"comfort" | "agree" | "want" | "matters", GreenLightOption[]> = {
   comfort: [
-    { id: "good", label: "I'm good" },
-    { id: "depends", label: "Depends" },
-    { id: "no", label: "No" },
+    { id: "good", get label() { return tr("I'm good"); } },
+    { id: "depends", get label() { return tr("Depends"); } },
+    { id: "no", get label() { return tr("No"); } },
   ],
   agree: [
-    { id: "agree", label: "Agree" },
-    { id: "depends", label: "It depends" },
-    { id: "disagree", label: "Disagree" },
+    { id: "agree", get label() { return tr("Agree"); } },
+    { id: "depends", get label() { return tr("It depends"); } },
+    { id: "disagree", get label() { return tr("Disagree"); } },
   ],
   want: [
-    { id: "yes", label: "Yes, want this" },
-    { id: "open", label: "Open to it" },
-    { id: "good-without", label: "I'm good without" },
+    { id: "yes", get label() { return tr("Yes, want this"); } },
+    { id: "open", get label() { return tr("Open to it"); } },
+    { id: "good-without", get label() { return tr("I'm good without"); } },
   ],
   matters: [
-    { id: "a-lot", label: "A lot" },
-    { id: "somewhat", label: "Somewhat" },
-    { id: "not-really", label: "Not really" },
+    { id: "a-lot", get label() { return tr("A lot"); } },
+    { id: "somewhat", get label() { return tr("Somewhat"); } },
+    { id: "not-really", get label() { return tr("Not really"); } },
   ],
 };
 
 // Cadence (frequency) options, ordered low → high; the reveal measures the gap
 // as the distance between picks.
 export const CADENCE_FREQUENCY_OPTIONS: GreenLightOption[] = [
-  { id: "whenever", label: "When it happens" },
-  { id: "monthly", label: "A few times a month" },
-  { id: "weekly", label: "About weekly" },
-  { id: "few-week", label: "A few times a week" },
-  { id: "daily", label: "Most days" },
+  { id: "whenever", get label() { return tr("When it happens"); } },
+  { id: "monthly", get label() { return tr("A few times a month"); } },
+  { id: "weekly", get label() { return tr("About weekly"); } },
+  { id: "few-week", get label() { return tr("A few times a week"); } },
+  { id: "daily", get label() { return tr("Most days"); } },
 ];
 
 // Two-pole preference options (generic ids; per-card labels live on the card).
 function prefer(poleA: string, poleB: string): GreenLightOption[] {
   return [
-    { id: "a", label: poleA },
-    { id: "either", label: "Either way" },
-    { id: "b", label: poleB },
+    { id: "a", get label() { return tr(poleA); } },
+    { id: "either", get label() { return tr("Either way"); } },
+    { id: "b", get label() { return tr(poleB); } },
   ];
 }
 
@@ -112,8 +114,8 @@ function prefer(poleA: string, poleB: string): GreenLightOption[] {
 // ("yes" / "pass") are what the server's overlap filter checks.
 function words(yesLabel: string): GreenLightOption[] {
   return [
-    { id: "yes", label: yesLabel },
-    { id: "pass", label: "Pass" },
+    { id: "yes", get label() { return tr(yesLabel); } },
+    { id: "pass", get label() { return tr("Pass"); } },
   ];
 }
 const CALL_ME = words("Yes, call me that");
@@ -125,178 +127,178 @@ export interface GreenLightCategory {
 }
 
 export const GREEN_LIGHT_CATEGORIES: GreenLightCategory[] = [
-  { id: "amount", title: "Amount & cadence" },
-  { id: "pleasure", title: "Pleasure & balance" },
-  { id: "turnons", title: "Turn-ons & turn-offs" },
-  { id: "initiation", title: "Initiation" },
-  { id: "affection", title: "Affection beyond sex" },
-  { id: "talking", title: "Talking about sex" },
-  { id: "novelty", title: "Novelty & growth" },
-  { id: "confidence", title: "Confidence & being desired" },
-  { id: "solo", title: "Solo & autonomy" },
-  { id: "timing", title: "Timing & life" },
-  { id: "health", title: "Health & care" },
-  { id: "digital", title: "Attention elsewhere" },
-  { id: "trust", title: "Telling & trust" },
-  { id: "others", title: "Physical with others" },
-  { id: "sharing", title: "Sharing & compersion" },
-  { id: "words", title: "Words I like" },
+  { id: "amount", get title() { return tr("Amount & cadence"); } },
+  { id: "pleasure", get title() { return tr("Pleasure & balance"); } },
+  { id: "turnons", get title() { return tr("Turn-ons & turn-offs"); } },
+  { id: "initiation", get title() { return tr("Initiation"); } },
+  { id: "affection", get title() { return tr("Affection beyond sex"); } },
+  { id: "talking", get title() { return tr("Talking about sex"); } },
+  { id: "novelty", get title() { return tr("Novelty & growth"); } },
+  { id: "confidence", get title() { return tr("Confidence & being desired"); } },
+  { id: "solo", get title() { return tr("Solo & autonomy"); } },
+  { id: "timing", get title() { return tr("Timing & life"); } },
+  { id: "health", get title() { return tr("Health & care"); } },
+  { id: "digital", get title() { return tr("Attention elsewhere"); } },
+  { id: "trust", get title() { return tr("Telling & trust"); } },
+  { id: "others", get title() { return tr("Physical with others"); } },
+  { id: "sharing", get title() { return tr("Sharing & compersion"); } },
+  { id: "words", get title() { return tr("Words I like"); } },
 ];
 
 export const GREEN_LIGHT_DECK: GreenLightCard[] = [
   // Amount & cadence
-  { id: "am-ideal-freq", category: "amount", label: "Ideally, how often would we have sex?", heavy: false, scale: "cadence", options: CADENCE_FREQUENCY_OPTIONS },
-  { id: "am-happy", category: "amount", label: "I'm happy with how often we have sex right now", heavy: false, scale: "agree" },
-  { id: "am-more", category: "amount", label: "I'd like sex more often than we do", heavy: false, scale: "want" },
-  { id: "am-quality", category: "amount", label: "Quality matters more to me than quantity", heavy: false, scale: "agree" },
-  { id: "am-dryspell", category: "amount", label: "A dry spell doesn't mean something's wrong", heavy: false, scale: "agree" },
-  { id: "am-maintenance", category: "amount", label: "Sex when I'm not fully in the mood, just to stay connected, is okay", heavy: false, scale: "comfort" },
-  { id: "am-schedule", category: "amount", label: "Scheduling sex is okay", heavy: false, scale: "comfort" },
-  { id: "am-quickvslong", category: "amount", label: "Quick & frequent, or long & occasional?", heavy: false, scale: "prefer", options: prefer("Quick & frequent", "Long & occasional") },
-  { id: "am-spontaneous", category: "amount", label: "Spontaneous, or planned?", heavy: false, scale: "prefer", options: prefer("Spontaneous", "Planned") },
+  { id: "am-ideal-freq", category: "amount", get label() { return tr("Ideally, how often would we have sex?"); }, heavy: false, scale: "cadence", options: CADENCE_FREQUENCY_OPTIONS },
+  { id: "am-happy", category: "amount", get label() { return tr("I'm happy with how often we have sex right now"); }, heavy: false, scale: "agree" },
+  { id: "am-more", category: "amount", get label() { return tr("I'd like sex more often than we do"); }, heavy: false, scale: "want" },
+  { id: "am-quality", category: "amount", get label() { return tr("Quality matters more to me than quantity"); }, heavy: false, scale: "agree" },
+  { id: "am-dryspell", category: "amount", get label() { return tr("A dry spell doesn't mean something's wrong"); }, heavy: false, scale: "agree" },
+  { id: "am-maintenance", category: "amount", get label() { return tr("Sex when I'm not fully in the mood, just to stay connected, is okay"); }, heavy: false, scale: "comfort" },
+  { id: "am-schedule", category: "amount", get label() { return tr("Scheduling sex is okay"); }, heavy: false, scale: "comfort" },
+  { id: "am-quickvslong", category: "amount", get label() { return tr("Quick & frequent, or long & occasional?"); }, heavy: false, scale: "prefer", options: prefer("Quick & frequent", "Long & occasional") },
+  { id: "am-spontaneous", category: "amount", get label() { return tr("Spontaneous, or planned?"); }, heavy: false, scale: "prefer", options: prefer("Spontaneous", "Planned") },
 
   // Desire & libido — different drives are normal; a lower one isn't "broken"
-  { id: "li-less-love", category: "amount", label: "Wanting sex less often doesn't mean wanting you any less", heavy: false, scale: "agree" },
-  { id: "li-fluctuates", category: "amount", label: "My drive rises and falls with stress, sleep, and life", heavy: false, scale: "agree" },
-  { id: "li-not-owed", category: "amount", label: "Sex should never feel like something we owe each other", heavy: false, scale: "agree" },
+  { id: "li-less-love", category: "amount", get label() { return tr("Wanting sex less often doesn't mean wanting you any less"); }, heavy: false, scale: "agree" },
+  { id: "li-fluctuates", category: "amount", get label() { return tr("My drive rises and falls with stress, sleep, and life"); }, heavy: false, scale: "agree" },
+  { id: "li-not-owed", category: "amount", get label() { return tr("Sex should never feel like something we owe each other"); }, heavy: false, scale: "agree" },
 
   // Her pleasure & balance
-  { id: "pl-orgasm-equity", category: "pleasure", label: "Both our orgasms matter equally", heavy: false, scale: "agree" },
-  { id: "pl-her-session", category: "pleasure", label: "A whole session just on getting one of us off is fair game", heavy: false, scale: "agree" },
-  { id: "pl-buildup", category: "pleasure", label: "I want more build-up before we get to penetration", heavy: false, scale: "want" },
-  { id: "pl-okay-nofinish", category: "pleasure", label: "Not finishing sometimes is okay — sex is still good without it", heavy: false, scale: "agree" },
-  { id: "pl-pressure", category: "pleasure", label: "I feel pressure to orgasm, or to make you orgasm", heavy: false, scale: "agree", valence: "concern" },
+  { id: "pl-orgasm-equity", category: "pleasure", get label() { return tr("Both our orgasms matter equally"); }, heavy: false, scale: "agree" },
+  { id: "pl-her-session", category: "pleasure", get label() { return tr("A whole session just on getting one of us off is fair game"); }, heavy: false, scale: "agree" },
+  { id: "pl-buildup", category: "pleasure", get label() { return tr("I want more build-up before we get to penetration"); }, heavy: false, scale: "want" },
+  { id: "pl-okay-nofinish", category: "pleasure", get label() { return tr("Not finishing sometimes is okay — sex is still good without it"); }, heavy: false, scale: "agree" },
+  { id: "pl-pressure", category: "pleasure", get label() { return tr("I feel pressure to orgasm, or to make you orgasm"); }, heavy: false, scale: "agree", valence: "concern" },
 
   // Turn-ons & turn-offs — what switches desire on, and what slams the brakes
-  { id: "tn-wanted", category: "turnons", label: "Feeling wanted by you is my biggest turn-on", heavy: false, scale: "agree" },
-  { id: "tn-filthy-words", category: "turnons", label: "Explicit, filthy words turn me on", heavy: false, scale: "agree" },
-  { id: "tn-unrushed", category: "turnons", label: "I need to feel unrushed to get there", heavy: false, scale: "agree" },
-  { id: "tn-clean", category: "turnons", label: "I need to feel clean before sex", heavy: false, scale: "agree" },
-  { id: "tn-mess", category: "turnons", label: "A messy house or a long to-do list kills my mood", heavy: false, scale: "agree", valence: "concern" },
+  { id: "tn-wanted", category: "turnons", get label() { return tr("Feeling wanted by you is my biggest turn-on"); }, heavy: false, scale: "agree" },
+  { id: "tn-filthy-words", category: "turnons", get label() { return tr("Explicit, filthy words turn me on"); }, heavy: false, scale: "agree" },
+  { id: "tn-unrushed", category: "turnons", get label() { return tr("I need to feel unrushed to get there"); }, heavy: false, scale: "agree" },
+  { id: "tn-clean", category: "turnons", get label() { return tr("I need to feel clean before sex"); }, heavy: false, scale: "agree" },
+  { id: "tn-mess", category: "turnons", get label() { return tr("A messy house or a long to-do list kills my mood"); }, heavy: false, scale: "agree", valence: "concern" },
 
   // Initiation
-  { id: "in-initiate", category: "initiation", label: "I'm comfortable being the one to initiate", heavy: false, scale: "comfort" },
-  { id: "in-wantmore", category: "initiation", label: "I want my partner to initiate more", heavy: false, scale: "want" },
-  { id: "in-anytime", category: "initiation", label: "Either of us can initiate anytime", heavy: false, scale: "agree" },
-  { id: "in-notonight", category: "initiation", label: "\"Not tonight\" isn't rejection", heavy: false, scale: "agree" },
-  { id: "in-raincheck", category: "initiation", label: "A rain check is fine, as long as it actually happens", heavy: false, scale: "comfort" },
-  { id: "in-how-initiated", category: "initiation", label: "I most like being initiated with — a touch, or words?", heavy: false, scale: "prefer", options: prefer("A touch", "Words") },
+  { id: "in-initiate", category: "initiation", get label() { return tr("I'm comfortable being the one to initiate"); }, heavy: false, scale: "comfort" },
+  { id: "in-wantmore", category: "initiation", get label() { return tr("I want my partner to initiate more"); }, heavy: false, scale: "want" },
+  { id: "in-anytime", category: "initiation", get label() { return tr("Either of us can initiate anytime"); }, heavy: false, scale: "agree" },
+  { id: "in-notonight", category: "initiation", get label() { return tr("\"Not tonight\" isn't rejection"); }, heavy: false, scale: "agree" },
+  { id: "in-raincheck", category: "initiation", get label() { return tr("A rain check is fine, as long as it actually happens"); }, heavy: false, scale: "comfort" },
+  { id: "in-how-initiated", category: "initiation", get label() { return tr("I most like being initiated with — a touch, or words?"); }, heavy: false, scale: "prefer", options: prefer("A touch", "Words") },
 
   // Affection beyond sex
-  { id: "af-daily", category: "affection", label: "Daily kissing & cuddling", heavy: false, scale: "matters" },
-  { id: "af-nonsexual", category: "affection", label: "Non-sexual touch that doesn't have to lead to sex", heavy: false, scale: "want" },
-  { id: "af-sleep", category: "affection", label: "Falling asleep tangled up", heavy: false, scale: "want" },
-  { id: "af-public", category: "affection", label: "Affection in public", heavy: false, scale: "comfort" },
-  { id: "af-after", category: "affection", label: "After sex: cuddle, or clean up and sleep?", heavy: false, scale: "prefer", options: prefer("Cuddle", "Clean up and sleep") },
+  { id: "af-daily", category: "affection", get label() { return tr("Daily kissing & cuddling"); }, heavy: false, scale: "matters" },
+  { id: "af-nonsexual", category: "affection", get label() { return tr("Non-sexual touch that doesn't have to lead to sex"); }, heavy: false, scale: "want" },
+  { id: "af-sleep", category: "affection", get label() { return tr("Falling asleep tangled up"); }, heavy: false, scale: "want" },
+  { id: "af-public", category: "affection", get label() { return tr("Affection in public"); }, heavy: false, scale: "comfort" },
+  { id: "af-after", category: "affection", get label() { return tr("After sex: cuddle, or clean up and sleep?"); }, heavy: false, scale: "prefer", options: prefer("Cuddle", "Clean up and sleep") },
 
   // Talking about sex
-  { id: "tk-inmoment", category: "talking", label: "I'm comfortable saying what I want mid-sex", heavy: false, scale: "comfort" },
-  { id: "tk-feedback", category: "talking", label: "More direction / feedback during", heavy: false, scale: "want" },
-  { id: "tk-laugh", category: "talking", label: "We can laugh when it gets awkward", heavy: false, scale: "agree" },
-  { id: "tk-notworking", category: "talking", label: "I can say what's not working without it becoming a fight", heavy: false, scale: "agree" },
-  { id: "tk-outside", category: "talking", label: "Talking about sex outside the bedroom isn't weird", heavy: false, scale: "comfort" },
-  { id: "tk-embarrass", category: "talking", label: "I'd share a fantasy even if it feels embarrassing to say", heavy: false, scale: "want" },
+  { id: "tk-inmoment", category: "talking", get label() { return tr("I'm comfortable saying what I want mid-sex"); }, heavy: false, scale: "comfort" },
+  { id: "tk-feedback", category: "talking", get label() { return tr("More direction / feedback during"); }, heavy: false, scale: "want" },
+  { id: "tk-laugh", category: "talking", get label() { return tr("We can laugh when it gets awkward"); }, heavy: false, scale: "agree" },
+  { id: "tk-notworking", category: "talking", get label() { return tr("I can say what's not working without it becoming a fight"); }, heavy: false, scale: "agree" },
+  { id: "tk-outside", category: "talking", get label() { return tr("Talking about sex outside the bedroom isn't weird"); }, heavy: false, scale: "comfort" },
+  { id: "tk-embarrass", category: "talking", get label() { return tr("I'd share a fantasy even if it feels embarrassing to say"); }, heavy: false, scale: "want" },
 
   // Novelty & growth
-  { id: "nv-new", category: "novelty", label: "Keep trying new things together", heavy: false, scale: "want" },
-  { id: "nv-greatesthits", category: "novelty", label: "I'm happy with our greatest hits — novelty optional", heavy: false, scale: "agree" },
-  { id: "nv-toys", category: "novelty", label: "More toys / props in the mix", heavy: false, scale: "want" },
-  { id: "nv-trip", category: "novelty", label: "A night or trip just for sex", heavy: false, scale: "want" },
-  { id: "nv-learn", category: "novelty", label: "Learning together (porn, guides) to get better", heavy: false, scale: "want" },
-  { id: "nv-record", category: "novelty", label: "Recording ourselves is fine — it stays with us", heavy: false, scale: "comfort" },
-  { id: "nv-power-dynamic", category: "novelty", label: "I'm curious to explore a power dynamic — one leading, one following", heavy: false, scale: "want" },
-  { id: "nv-bdsm", category: "novelty", label: "I'd like to try some light BDSM together (restraints, blindfold, impact)", heavy: false, scale: "want" },
-  { id: "nv-roleplay", category: "novelty", label: "Open to acting out a roleplay or character together", heavy: false, scale: "want" },
+  { id: "nv-new", category: "novelty", get label() { return tr("Keep trying new things together"); }, heavy: false, scale: "want" },
+  { id: "nv-greatesthits", category: "novelty", get label() { return tr("I'm happy with our greatest hits — novelty optional"); }, heavy: false, scale: "agree" },
+  { id: "nv-toys", category: "novelty", get label() { return tr("More toys / props in the mix"); }, heavy: false, scale: "want" },
+  { id: "nv-trip", category: "novelty", get label() { return tr("A night or trip just for sex"); }, heavy: false, scale: "want" },
+  { id: "nv-learn", category: "novelty", get label() { return tr("Learning together (porn, guides) to get better"); }, heavy: false, scale: "want" },
+  { id: "nv-record", category: "novelty", get label() { return tr("Recording ourselves is fine — it stays with us"); }, heavy: false, scale: "comfort" },
+  { id: "nv-power-dynamic", category: "novelty", get label() { return tr("I'm curious to explore a power dynamic — one leading, one following"); }, heavy: false, scale: "want" },
+  { id: "nv-bdsm", category: "novelty", get label() { return tr("I'd like to try some light BDSM together (restraints, blindfold, impact)"); }, heavy: false, scale: "want" },
+  { id: "nv-roleplay", category: "novelty", get label() { return tr("Open to acting out a roleplay or character together"); }, heavy: false, scale: "want" },
 
   // Confidence & being desired
-  { id: "cf-lightson", category: "confidence", label: "Lights on, fully seen, is fine", heavy: false, scale: "comfort" },
-  { id: "cf-reassure", category: "confidence", label: "Reassurance when I feel self-conscious", heavy: false, scale: "want" },
-  { id: "cf-praise", category: "confidence", label: "Praise during sex", heavy: false, scale: "matters" },
-  { id: "cf-wanted", category: "confidence", label: "Feeling wanted, not just available", heavy: false, scale: "matters" },
-  { id: "cf-bodyconscious", category: "confidence", label: "I sometimes feel self-conscious about my body during sex", heavy: false, scale: "agree", valence: "concern" },
-  { id: "cf-bodychange", category: "confidence", label: "My body has changed and I'm still getting used to it in bed", heavy: false, scale: "agree", valence: "concern" },
+  { id: "cf-lightson", category: "confidence", get label() { return tr("Lights on, fully seen, is fine"); }, heavy: false, scale: "comfort" },
+  { id: "cf-reassure", category: "confidence", get label() { return tr("Reassurance when I feel self-conscious"); }, heavy: false, scale: "want" },
+  { id: "cf-praise", category: "confidence", get label() { return tr("Praise during sex"); }, heavy: false, scale: "matters" },
+  { id: "cf-wanted", category: "confidence", get label() { return tr("Feeling wanted, not just available"); }, heavy: false, scale: "matters" },
+  { id: "cf-bodyconscious", category: "confidence", get label() { return tr("I sometimes feel self-conscious about my body during sex"); }, heavy: false, scale: "agree", valence: "concern" },
+  { id: "cf-bodychange", category: "confidence", get label() { return tr("My body has changed and I'm still getting used to it in bed"); }, heavy: false, scale: "agree", valence: "concern" },
 
   // Solo & autonomy
-  { id: "sl-masturbate", category: "solo", label: "My partner masturbating whenever", heavy: false, scale: "comfort" },
-  { id: "sl-porn", category: "solo", label: "My partner watching porn", heavy: false, scale: "comfort" },
-  { id: "sl-toys", category: "solo", label: "My partner using toys solo", heavy: false, scale: "comfort" },
-  { id: "sl-fantasize", category: "solo", label: "My partner getting off thinking about someone else", heavy: false, scale: "comfort" },
-  { id: "sl-private", category: "solo", label: "Keeping a few fantasies private", heavy: false, scale: "comfort" },
-  { id: "sl-show-howto", category: "solo", label: "I'd show you exactly how I get myself off", heavy: false, scale: "want" },
+  { id: "sl-masturbate", category: "solo", get label() { return tr("My partner masturbating whenever"); }, heavy: false, scale: "comfort" },
+  { id: "sl-porn", category: "solo", get label() { return tr("My partner watching porn"); }, heavy: false, scale: "comfort" },
+  { id: "sl-toys", category: "solo", get label() { return tr("My partner using toys solo"); }, heavy: false, scale: "comfort" },
+  { id: "sl-fantasize", category: "solo", get label() { return tr("My partner getting off thinking about someone else"); }, heavy: false, scale: "comfort" },
+  { id: "sl-private", category: "solo", get label() { return tr("Keeping a few fantasies private"); }, heavy: false, scale: "comfort" },
+  { id: "sl-show-howto", category: "solo", get label() { return tr("I'd show you exactly how I get myself off"); }, heavy: false, scale: "want" },
   // Solo pleasure is healthy — guilt-free, takes nothing from us
-  { id: "sl-healthy", category: "solo", label: "Masturbation is healthy and normal, even when we're happy and active", heavy: false, scale: "agree" },
+  { id: "sl-healthy", category: "solo", get label() { return tr("Masturbation is healthy and normal, even when we're happy and active"); }, heavy: false, scale: "agree" },
   // Getting off side by side — casual, no big deal, totally normal
-  { id: "sl-sidebyside", category: "solo", label: "Getting myself off next to you — while you read or scroll — should be totally normal", heavy: false, scale: "agree" },
+  { id: "sl-sidebyside", category: "solo", get label() { return tr("Getting myself off next to you — while you read or scroll — should be totally normal"); }, heavy: false, scale: "agree" },
   // Solo disclosure — a preference, never an obligation (pairs with "keep some private")
-  { id: "sl-horny-reach", category: "solo", label: "When I'm horny: reach for you first, or handle it solo?", heavy: false, scale: "prefer", options: prefer("Reach for you", "Handle it solo") },
-  { id: "sl-tell-after", category: "solo", label: "After you get yourself off: tell me, or no need?", heavy: false, scale: "prefer", options: prefer("Tell me", "No need") },
-  { id: "sl-cam", category: "solo", label: "My partner watching cam models or paying for OnlyFans", heavy: false, scale: "comfort" },
+  { id: "sl-horny-reach", category: "solo", get label() { return tr("When I'm horny: reach for you first, or handle it solo?"); }, heavy: false, scale: "prefer", options: prefer("Reach for you", "Handle it solo") },
+  { id: "sl-tell-after", category: "solo", get label() { return tr("After you get yourself off: tell me, or no need?"); }, heavy: false, scale: "prefer", options: prefer("Tell me", "No need") },
+  { id: "sl-cam", category: "solo", get label() { return tr("My partner watching cam models or paying for OnlyFans"); }, heavy: false, scale: "comfort" },
 
   // Timing & life
-  { id: "tm-drinking", category: "timing", label: "Sex while drinking / a little high", heavy: false, scale: "comfort" },
-  { id: "tm-stressed", category: "timing", label: "Sex when we're stressed or tired", heavy: false, scale: "comfort" },
-  { id: "tm-period", category: "timing", label: "Period sex", heavy: false, scale: "comfort" },
-  { id: "tm-home", category: "timing", label: "Sex with kids or roommates home", heavy: false, scale: "comfort" },
-  { id: "tm-apart", category: "timing", label: "Keeping it going when we're apart (phone / video)", heavy: false, scale: "want" },
-  { id: "tm-morning", category: "timing", label: "More in the mood: morning, or night?", heavy: false, scale: "prefer", options: prefer("Morning", "Night") },
-  { id: "tm-makeup", category: "timing", label: "Make-up sex after a fight", heavy: false, scale: "comfort" },
-  { id: "tm-tension", category: "timing", label: "I can't get in the mood when something's unresolved between us", heavy: false, scale: "agree", valence: "concern" },
+  { id: "tm-drinking", category: "timing", get label() { return tr("Sex while drinking / a little high"); }, heavy: false, scale: "comfort" },
+  { id: "tm-stressed", category: "timing", get label() { return tr("Sex when we're stressed or tired"); }, heavy: false, scale: "comfort" },
+  { id: "tm-period", category: "timing", get label() { return tr("Period sex"); }, heavy: false, scale: "comfort" },
+  { id: "tm-home", category: "timing", get label() { return tr("Sex with kids or roommates home"); }, heavy: false, scale: "comfort" },
+  { id: "tm-apart", category: "timing", get label() { return tr("Keeping it going when we're apart (phone / video)"); }, heavy: false, scale: "want" },
+  { id: "tm-morning", category: "timing", get label() { return tr("More in the mood: morning, or night?"); }, heavy: false, scale: "prefer", options: prefer("Morning", "Night") },
+  { id: "tm-makeup", category: "timing", get label() { return tr("Make-up sex after a fight"); }, heavy: false, scale: "comfort" },
+  { id: "tm-tension", category: "timing", get label() { return tr("I can't get in the mood when something's unresolved between us"); }, heavy: false, scale: "agree", valence: "concern" },
 
   // Health & care
-  { id: "hl-protection", category: "health", label: "We're aligned on protection / birth control", heavy: false, scale: "agree" },
-  { id: "hl-testing", category: "health", label: "Regular STI testing matters to me", heavy: true, scale: "agree" },
-  { id: "hl-aftercare", category: "health", label: "We check in and take care of each other after intense stuff", heavy: false, scale: "agree" },
-  { id: "hl-safeword", category: "health", label: "We have a safeword", heavy: false, scale: "agree" },
-  { id: "hl-safeword-stops", category: "health", label: "When the safeword is said, everything stops. No questions.", heavy: false, scale: "agree" },
-  { id: "hl-stopanytime", category: "health", label: "Either of us can stop mid-sex for any reason, no hurt feelings", heavy: false, scale: "agree" },
-  { id: "hl-hurts-stop", category: "health", label: "If something hurts, I'll say so right away", heavy: false, scale: "agree" },
-  { id: "hl-meds", category: "health", label: "If my drive drops because of health or meds, I'll tell you", heavy: false, scale: "agree" },
-  { id: "hl-showered", category: "health", label: "Freshly showered, or come-as-you-are?", heavy: false, scale: "prefer", options: prefer("Freshly showered", "Come-as-you-are") },
-  { id: "hl-grooming", category: "health", label: "We're aligned on grooming / shaving preferences", heavy: false, scale: "agree" },
-  { id: "hl-lube", category: "health", label: "Reaching for lube is normal, not a sign anything's wrong", heavy: false, scale: "agree" },
+  { id: "hl-protection", category: "health", get label() { return tr("We're aligned on protection / birth control"); }, heavy: false, scale: "agree" },
+  { id: "hl-testing", category: "health", get label() { return tr("Regular STI testing matters to me"); }, heavy: true, scale: "agree" },
+  { id: "hl-aftercare", category: "health", get label() { return tr("We check in and take care of each other after intense stuff"); }, heavy: false, scale: "agree" },
+  { id: "hl-safeword", category: "health", get label() { return tr("We have a safeword"); }, heavy: false, scale: "agree" },
+  { id: "hl-safeword-stops", category: "health", get label() { return tr("When the safeword is said, everything stops. No questions."); }, heavy: false, scale: "agree" },
+  { id: "hl-stopanytime", category: "health", get label() { return tr("Either of us can stop mid-sex for any reason, no hurt feelings"); }, heavy: false, scale: "agree" },
+  { id: "hl-hurts-stop", category: "health", get label() { return tr("If something hurts, I'll say so right away"); }, heavy: false, scale: "agree" },
+  { id: "hl-meds", category: "health", get label() { return tr("If my drive drops because of health or meds, I'll tell you"); }, heavy: false, scale: "agree" },
+  { id: "hl-showered", category: "health", get label() { return tr("Freshly showered, or come-as-you-are?"); }, heavy: false, scale: "prefer", options: prefer("Freshly showered", "Come-as-you-are") },
+  { id: "hl-grooming", category: "health", get label() { return tr("We're aligned on grooming / shaving preferences"); }, heavy: false, scale: "agree" },
+  { id: "hl-lube", category: "health", get label() { return tr("Reaching for lube is normal, not a sign anything's wrong"); }, heavy: false, scale: "agree" },
 
   // Eyes on others
-  { id: "ey-attractive", category: "digital", label: "My partner finding others attractive — and saying so", heavy: false, scale: "comfort" },
-  { id: "ey-flirt", category: "digital", label: "My partner harmlessly flirting", heavy: false, scale: "comfort" },
-  { id: "ey-closefriend", category: "digital", label: "A close friendship with someone they're attracted to", heavy: false, scale: "comfort" },
+  { id: "ey-attractive", category: "digital", get label() { return tr("My partner finding others attractive — and saying so"); }, heavy: false, scale: "comfort" },
+  { id: "ey-flirt", category: "digital", get label() { return tr("My partner harmlessly flirting"); }, heavy: false, scale: "comfort" },
+  { id: "ey-closefriend", category: "digital", get label() { return tr("A close friendship with someone they're attracted to"); }, heavy: false, scale: "comfort" },
 
   // Digital
-  { id: "dg-sext", category: "digital", label: "My partner sexting or trading nudes with someone else", heavy: true, scale: "comfort" },
-  { id: "dg-ex", category: "digital", label: "My partner texting an ex", heavy: false, scale: "comfort" },
-  { id: "dg-apps", category: "digital", label: "My partner on dating apps \"just to look\"", heavy: true, scale: "comfort" },
-  { id: "dg-onlyfans", category: "digital", label: "An OnlyFans / posting content", heavy: true, scale: "comfort" },
-  { id: "dg-ourvids", category: "digital", label: "Our videos only ever staying between us", heavy: false, scale: "agree" },
-  { id: "dg-phones", category: "digital", label: "Phones: kept private, or open to each other?", heavy: false, scale: "prefer", options: prefer("Kept private", "Open to each other") },
+  { id: "dg-sext", category: "digital", get label() { return tr("My partner sexting or trading nudes with someone else"); }, heavy: true, scale: "comfort" },
+  { id: "dg-ex", category: "digital", get label() { return tr("My partner texting an ex"); }, heavy: false, scale: "comfort" },
+  { id: "dg-apps", category: "digital", get label() { return tr("My partner on dating apps \"just to look\""); }, heavy: true, scale: "comfort" },
+  { id: "dg-onlyfans", category: "digital", get label() { return tr("An OnlyFans / posting content"); }, heavy: true, scale: "comfort" },
+  { id: "dg-ourvids", category: "digital", get label() { return tr("Our videos only ever staying between us"); }, heavy: false, scale: "agree" },
+  { id: "dg-phones", category: "digital", get label() { return tr("Phones: kept private, or open to each other?"); }, heavy: false, scale: "prefer", options: prefer("Kept private", "Open to each other") },
 
   // Telling & trust
-  { id: "tr-tellbefore", category: "trust", label: "Tell me before anything happens with someone else", heavy: false, scale: "agree" },
-  { id: "tr-dadt", category: "trust", label: "I'd rather not know the details (don't ask, don't tell)", heavy: true, scale: "agree" },
-  { id: "tr-honesty", category: "trust", label: "Full honesty even when it's hard", heavy: false, scale: "agree" },
-  { id: "tr-jealousy", category: "trust", label: "Jealousy is something we talk through, not bottle up", heavy: false, scale: "agree" },
-  { id: "tr-whitelie", category: "trust", label: "A small white lie to spare feelings is okay", heavy: false, scale: "agree" },
-  { id: "tr-define-cheat", category: "trust", label: "We've actually talked about what counts as cheating for us", heavy: false, scale: "agree" },
-  { id: "tr-friends", category: "trust", label: "What we do in bed stays between us, not our friends", heavy: false, scale: "agree" },
-  { id: "tr-pastpartners", category: "trust", label: "Talking about past partners is fine", heavy: false, scale: "comfort" },
-  { id: "tr-emotional-affair", category: "trust", label: "An emotional affair would hurt me as much as a physical one", heavy: false, scale: "agree" },
+  { id: "tr-tellbefore", category: "trust", get label() { return tr("Tell me before anything happens with someone else"); }, heavy: false, scale: "agree" },
+  { id: "tr-dadt", category: "trust", get label() { return tr("I'd rather not know the details (don't ask, don't tell)"); }, heavy: true, scale: "agree" },
+  { id: "tr-honesty", category: "trust", get label() { return tr("Full honesty even when it's hard"); }, heavy: false, scale: "agree" },
+  { id: "tr-jealousy", category: "trust", get label() { return tr("Jealousy is something we talk through, not bottle up"); }, heavy: false, scale: "agree" },
+  { id: "tr-whitelie", category: "trust", get label() { return tr("A small white lie to spare feelings is okay"); }, heavy: false, scale: "agree" },
+  { id: "tr-define-cheat", category: "trust", get label() { return tr("We've actually talked about what counts as cheating for us"); }, heavy: false, scale: "agree" },
+  { id: "tr-friends", category: "trust", get label() { return tr("What we do in bed stays between us, not our friends"); }, heavy: false, scale: "agree" },
+  { id: "tr-pastpartners", category: "trust", get label() { return tr("Talking about past partners is fine"); }, heavy: false, scale: "comfort" },
+  { id: "tr-emotional-affair", category: "trust", get label() { return tr("An emotional affair would hurt me as much as a physical one"); }, heavy: false, scale: "agree" },
 
   // Physical with others
-  { id: "ot-kiss", category: "others", label: "My partner kissing someone else", heavy: true, scale: "comfort" },
-  { id: "ot-sex-noemo", category: "others", label: "Sex with someone else — no emotional connection", heavy: true, scale: "comfort" },
-  { id: "ot-sex-emo", category: "others", label: "Sex with someone else — feelings allowed", heavy: true, scale: "comfort" },
-  { id: "ot-threesome", category: "others", label: "A threesome we both choose", heavy: true, scale: "comfort" },
-  { id: "ot-open", category: "others", label: "An open / non-monogamous arrangement", heavy: true, scale: "comfort" },
-  { id: "ot-watch", category: "others", label: "Watching my partner with someone else", heavy: true, scale: "comfort" },
+  { id: "ot-kiss", category: "others", get label() { return tr("My partner kissing someone else"); }, heavy: true, scale: "comfort" },
+  { id: "ot-sex-noemo", category: "others", get label() { return tr("Sex with someone else — no emotional connection"); }, heavy: true, scale: "comfort" },
+  { id: "ot-sex-emo", category: "others", get label() { return tr("Sex with someone else — feelings allowed"); }, heavy: true, scale: "comfort" },
+  { id: "ot-threesome", category: "others", get label() { return tr("A threesome we both choose"); }, heavy: true, scale: "comfort" },
+  { id: "ot-open", category: "others", get label() { return tr("An open / non-monogamous arrangement"); }, heavy: true, scale: "comfort" },
+  { id: "ot-watch", category: "others", get label() { return tr("Watching my partner with someone else"); }, heavy: true, scale: "comfort" },
 
   // Sharing & compersion (fantasy + taking joy in your partner's pleasure)
-  { id: "sh-imagine-you", category: "sharing", label: "I like imagining you with someone else, with no plan to act on it", heavy: true, scale: "agree" },
-  { id: "sh-stays-talk", category: "sharing", label: "Fantasy talk about others stays just talk unless we both choose more", heavy: true, scale: "agree" },
-  { id: "sh-past-hot", category: "sharing", label: "Hearing about a past experience of yours can be hot, not threatening", heavy: true, scale: "agree" },
-  { id: "sh-freepass-impact", category: "sharing", label: "Sex with someone else — even a one-time free pass — would change things between us", heavy: true, scale: "agree" },
-  { id: "sh-together-only", category: "sharing", label: "If we ever bring someone else in, it's only ever together — never apart", heavy: true, scale: "agree" },
-  { id: "sh-wish-experience", category: "sharing", label: "Part of me wishes you could experience other people too", heavy: true, scale: "want" },
-  { id: "sh-pleasure-mine", category: "sharing", label: "Your pleasure turns me on as much as my own", heavy: false, scale: "agree" },
-  { id: "sh-pleasure-others", category: "sharing", label: "Your pleasure — even with someone else — would turn me on more than make me jealous", heavy: true, scale: "agree" },
-  { id: "sh-watch-me", category: "sharing", label: "The thought of you watching me with someone else turns me on", heavy: true, scale: "agree" },
+  { id: "sh-imagine-you", category: "sharing", get label() { return tr("I like imagining you with someone else, with no plan to act on it"); }, heavy: true, scale: "agree" },
+  { id: "sh-stays-talk", category: "sharing", get label() { return tr("Fantasy talk about others stays just talk unless we both choose more"); }, heavy: true, scale: "agree" },
+  { id: "sh-past-hot", category: "sharing", get label() { return tr("Hearing about a past experience of yours can be hot, not threatening"); }, heavy: true, scale: "agree" },
+  { id: "sh-freepass-impact", category: "sharing", get label() { return tr("Sex with someone else — even a one-time free pass — would change things between us"); }, heavy: true, scale: "agree" },
+  { id: "sh-together-only", category: "sharing", get label() { return tr("If we ever bring someone else in, it's only ever together — never apart"); }, heavy: true, scale: "agree" },
+  { id: "sh-wish-experience", category: "sharing", get label() { return tr("Part of me wishes you could experience other people too"); }, heavy: true, scale: "want" },
+  { id: "sh-pleasure-mine", category: "sharing", get label() { return tr("Your pleasure turns me on as much as my own"); }, heavy: false, scale: "agree" },
+  { id: "sh-pleasure-others", category: "sharing", get label() { return tr("Your pleasure — even with someone else — would turn me on more than make me jealous"); }, heavy: true, scale: "agree" },
+  { id: "sh-watch-me", category: "sharing", get label() { return tr("The thought of you watching me with someone else turns me on"); }, heavy: true, scale: "agree" },
   // Compersion, the gentle end — taking joy in your partner's own (solo) pleasure
   // What they picture while solo (you / others)
 
@@ -304,18 +306,18 @@ export const GREEN_LIGHT_DECK: GreenLightCard[] = [
   // Each person picks the words for themselves; only shared yeses ever show.
   // Self-chosen labels are the version that can feel empowering rather than
   // demeaning (Galinsky et al. 2013), so nothing here is applied by default.
-  { id: "wd-call-baby", category: "words", label: "Being called \u201cbaby\u201d", heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
-  { id: "wd-call-gorgeous", category: "words", label: "Being called \u201cgorgeous\u201d", heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
-  { id: "wd-call-dirty", category: "words", label: "Being called \u201cdirty\u201d or \u201cfilthy\u201d", heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
-  { id: "wd-call-slut", category: "words", label: "Being called a \u201cslut\u201d", heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
-  { id: "wd-call-good", category: "words", label: "Being called a \u201cgood girl\u201d or \u201cgood boy\u201d", heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
-  { id: "wd-call-mine", category: "words", label: "Being told \u201cyou're mine\u201d", heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
-  { id: "wd-call-toy", category: "words", label: "Being called your \u201ctoy\u201d", heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
-  { id: "wd-use-praise", category: "words", label: "Telling you how good you feel, in detail", heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
-  { id: "wd-use-explicit", category: "words", label: "Saying the explicit words out loud", heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
-  { id: "wd-use-beg", category: "words", label: "Begging you for it", heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
-  { id: "wd-use-names", category: "words", label: "Calling you dirty names in bed", heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
-  { id: "wd-use-orders", category: "words", label: "Telling you exactly what to do", heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
+  { id: "wd-call-baby", category: "words", get label() { return tr("Being called “baby”"); }, heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
+  { id: "wd-call-gorgeous", category: "words", get label() { return tr("Being called “gorgeous”"); }, heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
+  { id: "wd-call-dirty", category: "words", get label() { return tr("Being called “dirty” or “filthy”"); }, heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
+  { id: "wd-call-slut", category: "words", get label() { return tr("Being called a “slut”"); }, heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
+  { id: "wd-call-good", category: "words", get label() { return tr("Being called a “good girl” or “good boy”"); }, heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
+  { id: "wd-call-mine", category: "words", get label() { return tr("Being told “you're mine”"); }, heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
+  { id: "wd-call-toy", category: "words", get label() { return tr("Being called your “toy”"); }, heavy: false, scale: "words", options: CALL_ME, overlapOnly: true },
+  { id: "wd-use-praise", category: "words", get label() { return tr("Telling you how good you feel, in detail"); }, heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
+  { id: "wd-use-explicit", category: "words", get label() { return tr("Saying the explicit words out loud"); }, heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
+  { id: "wd-use-beg", category: "words", get label() { return tr("Begging you for it"); }, heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
+  { id: "wd-use-names", category: "words", get label() { return tr("Calling you dirty names in bed"); }, heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
+  { id: "wd-use-orders", category: "words", get label() { return tr("Telling you exactly what to do"); }, heavy: false, scale: "words", options: USE_IT, overlapOnly: true },
 ];
 
 export const GREEN_LIGHT_BY_ID: Record<string, GreenLightCard> = Object.fromEntries(
@@ -381,9 +383,9 @@ export function valueTone(card: GreenLightCard, value: string): GreenLightTone {
 
 // Kept for back-compat (comfort scale only).
 export const GREEN_LIGHT_VALUE_LABEL: Record<GreenLightValue, string> = {
-  good: "I'm good",
-  depends: "Depends",
-  no: "No",
+  get good() { return tr("I'm good"); },
+  get depends() { return tr("Depends"); },
+  get no() { return tr("No"); },
 };
 
 // ---------- Reveal engine (runs client-side; the deck is the source of truth) ----------
@@ -439,15 +441,15 @@ export function actionableGreenLights(items: GreenLightRevealItem[]): GreenLight
 
 function gentleOpener(card: GreenLightCard, ia: number, ib: number): string {
   if (card.scale === "prefer") {
-    return "You lean different ways here — share what each of you likes about your side. No wrong answer.";
+    return tr("You lean different ways here — share what each of you likes about your side. No wrong answer.");
   }
   const lo = Math.min(ia, ib);
   const hi = Math.max(ia, ib);
-  if (lo === 0 && hi === 2) return "One of you is in, one's a clear no — start by asking what's behind the no, with zero pressure to land anywhere.";
-  if (lo === 0 && hi === 1) return "Almost aligned — one's in, one's on the fence. Ask what would tip the maybe to a yes.";
-  if (lo === 1 && hi === 2) return "One's out, one's on the fence — worth finding where the line is, and why.";
-  if (lo === 1 && hi === 1) return "You're both somewhere in the middle — lay your conditions side by side and see if they meet.";
-  return "Worth a gentle conversation — share the why behind each answer.";
+  if (lo === 0 && hi === 2) return tr("One of you is in, one's a clear no — start by asking what's behind the no, with zero pressure to land anywhere.");
+  if (lo === 0 && hi === 1) return tr("Almost aligned — one's in, one's on the fence. Ask what would tip the maybe to a yes.");
+  if (lo === 1 && hi === 2) return tr("One's out, one's on the fence — worth finding where the line is, and why.");
+  if (lo === 1 && hi === 1) return tr("You're both somewhere in the middle — lay your conditions side by side and see if they meet.");
+  return tr("Worth a gentle conversation — share the why behind each answer.");
 }
 
 export function computeGreenLightsReveal(

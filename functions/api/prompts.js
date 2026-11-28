@@ -168,21 +168,21 @@ function isClean(s) {
 
 // ---------- Pool plumbing ------------------------------------------------
 
-function poolKey(workspaceId, kind) {
-  return `${POOL_PREFIX}${workspaceId}:${kind}`;
+function poolKey(workspaceId, kind, locale = "en") {
+  return `${POOL_PREFIX}${workspaceId}:${kind}${locale === "ru" ? ":ru" : ""}`;
 }
 
-async function readPool(env, workspaceId, kind) {
+async function readPool(env, workspaceId, kind, locale = "en") {
   try {
-    const data = await getStore(env, CACHE_STORE).get(poolKey(workspaceId, kind), { type: "json" });
+    const data = await getStore(env, CACHE_STORE).get(poolKey(workspaceId, kind, locale), { type: "json" });
     if (!data || !Array.isArray(data.items)) return null;
     return data;
   } catch { return null; }
 }
 
-async function writePool(env, workspaceId, kind, pool) {
+async function writePool(env, workspaceId, kind, pool, locale = "en") {
   await getStore(env, CACHE_STORE).setJSON(
-    poolKey(workspaceId, kind),
+    poolKey(workspaceId, kind, locale),
     pool,
     { expirationTtl: POOL_TTL_S }
   );
@@ -198,10 +198,10 @@ function buildSystemPrompt(kind, partnerName) {
 // Batch call — asks the LLM for N prompts in one round trip. This is what
 // populates the pool. It's slower than a single call (~10-30s) but happens
 // in background via waitUntil, so the user never waits for it.
-async function callLLMBatch(env, { kind, partnerName, n = POOL_SIZE }) {
+async function callLLMBatch(env, { kind, partnerName, locale = "en", n = POOL_SIZE }) {
   if (!env.LLM_BASE_URL || !env.LLM_API_KEY) throw new Error("LLM not configured.");
 
-  const system = buildSystemPrompt(kind, partnerName) + `
+  const system = buildSystemPrompt(kind, partnerName) + (locale === "ru" ? "\nWrite every prompt in natural Russian. Do not output English. Keep names unchanged." : "") + `
 
 NOW WRITE A BATCH.
 
@@ -287,12 +287,12 @@ function parseBatchOutput(raw) {
 
 // Generate a fresh batch and APPEND it to the pool (keeping any unused
 // remnants). Trims to POOL_SIZE if the pool overflows.
-async function refillPool(env, workspaceId, kind, partnerName) {
+async function refillPool(env, workspaceId, kind, partnerName, locale = "en") {
   if (!llmRouteIsUsable(env, { flag: "LLM_ENABLE_PROMPTS", defaultEnabled: true })) return;
   try {
-    const fresh = await callLLMBatch(env, { kind, partnerName, n: POOL_SIZE });
+    const fresh = await callLLMBatch(env, { kind, partnerName, locale, n: POOL_SIZE });
     if (!fresh.length) return;
-    const existing = await readPool(env, workspaceId, kind);
+    const existing = await readPool(env, workspaceId, kind, locale);
     const remaining = existing ? existing.items.slice(existing.nextIndex || 0) : [];
     // Combine unused remnants + fresh, dedupe, cap at POOL_SIZE.
     const seen = new Set();
@@ -310,7 +310,7 @@ async function refillPool(env, workspaceId, kind, partnerName) {
       generatedAt: new Date().toISOString(),
       partnerName: partnerName || null,
       kind,
-    });
+    }, locale);
   } catch (err) {
     // Swallow — the next request will try again.
     console.warn("refillPool failed:", err.message || err);
@@ -329,6 +329,7 @@ export async function onRequest(context) {
 
   const url   = new URL(context.request.url);
   const kind  = (url.searchParams.get("kind") || "confidence").toLowerCase();
+  const locale = url.searchParams.get("locale") === "ru" ? "ru" : "en";
   const force = url.searchParams.get("refresh") === "1";
   if (!Object.prototype.hasOwnProperty.call(SYSTEM_PROMPTS, kind)) return jsonResponse(400, { error: "Unknown kind." });
 
@@ -354,26 +355,26 @@ export async function onRequest(context) {
   // FORCE refresh: drop the pool and trigger a fresh batch synchronously.
   if (force) {
     try {
-      const items = await callLLMBatch(context.env, { kind, partnerName, n: POOL_SIZE });
+      const items = await callLLMBatch(context.env, { kind, partnerName, locale, n: POOL_SIZE });
       if (items.length) {
         await writePool(context.env, ws.id, kind, {
           items, nextIndex: 1, generatedAt: new Date().toISOString(), partnerName, kind,
-        });
+        }, locale);
         return jsonResponse(200, { text: items[0], source: "llm-batch-fresh", remaining: items.length - 1 });
       }
     } catch {}
   }
 
-  const pool = await readPool(context.env, ws.id, kind);
+  const pool = await readPool(context.env, ws.id, kind, locale);
   if (pool && Array.isArray(pool.items) && pool.nextIndex < pool.items.length) {
     const text = pool.items[pool.nextIndex];
     const nextIndex = pool.nextIndex + 1;
     const remaining = pool.items.length - nextIndex;
     // Persist the bump.
-    context.waitUntil(writePool(context.env, ws.id, kind, { ...pool, nextIndex }));
+    context.waitUntil(writePool(context.env, ws.id, kind, { ...pool, nextIndex }, locale));
     // Background refill if we're running low.
     if (remaining < REFILL_THRESHOLD) {
-      context.waitUntil(refillPool(context.env, ws.id, kind, partnerName));
+      context.waitUntil(refillPool(context.env, ws.id, kind, partnerName, locale));
     }
     return jsonResponse(200, { text, source: "pool", remaining });
   }
@@ -382,8 +383,17 @@ export async function onRequest(context) {
   // the background when AI is explicitly enabled. This keeps launch spikes off
   // the LLM host.
   const canRefill = llmRouteIsUsable(context.env, { flag: "LLM_ENABLE_PROMPTS", defaultEnabled: true });
-  if (canRefill) context.waitUntil(refillPool(context.env, ws.id, kind, partnerName));
-  const list = FALLBACKS[kind] || FALLBACKS.confidence;
+  if (canRefill) context.waitUntil(refillPool(context.env, ws.id, kind, partnerName, locale));
+  const russian = [
+    "О какой фантазии вам хотелось бы рассказать друг другу?",
+    "Какое желание вы пока не решались обсудить?",
+    "Что вам хотелось бы узнать о желаниях друг друга?",
+    "Какая мысль о партнёре возвращается к вам снова и снова?",
+    "О чём вы хотели бы попросить, если бы точно знали, что вас поймут?",
+    "Какая фантазия стала бы легче, если бы вы узнали, что она общая?",
+    "Назовите одно желание, о котором пока никто не знает.",
+  ];
+  const list = locale === "ru" ? russian : FALLBACKS[kind] || FALLBACKS.confidence;
   const text = list[Math.floor(Math.random() * list.length)];
   return jsonResponse(200, {
     text,

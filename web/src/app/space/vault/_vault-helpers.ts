@@ -1,3 +1,4 @@
+import { translate as tr } from "@/lib/locale-string";
 /**
  * Pure utility helpers for the Vault route. Co-located with page.tsx and
  * the split-out _VaultComposer / _VaultCard / _VaultClipLightbox files so
@@ -26,20 +27,20 @@ export const VAULT_VIDEO_TYPES_BY_EXTENSION: Record<string, string> = {
 
 export function relativeAge(value: string) {
   const time = new Date(value).getTime();
-  if (!Number.isFinite(time)) return "recently";
+  if (!Number.isFinite(time)) return tr("recently");
   const diff = Date.now() - time;
   const minutes = Math.max(1, Math.round(diff / 60000));
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return tr("{count}m ago", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return tr("{count}h ago", { count: hours });
   const days = Math.round(hours / 24);
-  return `${days}d ago`;
+  return tr("{count}d ago", { count: days });
 }
 
 export function sizeLabel(bytes: number) {
-  if (!bytes) return "encrypted";
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(bytes > 10 * 1024 * 1024 ? 0 : 1)} MB`;
+  if (!bytes) return tr("encrypted");
+  if (bytes < 1024 * 1024) return tr("{count} KB", { count: Math.max(1, Math.round(bytes / 1024)) });
+  return tr("{count} MB", { count: (bytes / (1024 * 1024)).toFixed(bytes > 10 * 1024 * 1024 ? 0 : 1) });
 }
 
 export async function vaultMediaTypeForFile(file: File) {
@@ -159,11 +160,12 @@ export async function frameFromVideo(video: HTMLVideoElement) {
 export function reactionCaption(option: ShelfReactionOption, name: string) {
   const displayName = String(name || "You").trim().split(/\s+/)[0] || "You";
   if (displayName.toLowerCase() === "you") {
-    return option.caption
+    const source = option.caption
       .replace(/\{name\} says/g, "You say")
       .replace(/\{name\} is/g, "You are")
       .replace(/\{name\} wants/g, "You want")
       .replace(/Not \{name\}'s vibe/g, "Not your vibe");
+    return tr(source);
   }
-  return option.caption.replace(/\{name\}/g, displayName);
+  return tr(option.caption, { name: displayName });
 }
