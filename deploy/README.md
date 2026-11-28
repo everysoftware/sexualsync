@@ -1,0 +1,61 @@
+# Homelab deployment
+
+Production: https://sexualsync.evsoft.dev, SSH: `ssh homelab` (`root@159.195.33.231`).
+The fork runs in `/opt/sexualsync` using `compose.yml`. Existing nginx terminates HTTPS with the Cloudflare Origin certificate, and Cloudflare proxies the DNS record. Port 8788 is bound only to loopback.
+
+## Configuration and data
+
+- `/opt/sexualsync/.env.selfhost`: Google/Resend credentials, public origin, open signup and OpenAI configuration. Mode 0600; never commit or include in a Docker build.
+- `/opt/sexualsync/.env.deploy`: selected immutable image and host port.
+- Docker volume `sexualsync_fork_data`: new filesystem database (`kv/`), uploads (`media/`) and persistent `session-secret`. Keep the secret with backups; losing it makes encrypted data unreadable.
+- The previous upstream container `sexualsync-selfhost`, volume `sexualsync_sexualsync-data` and `docker-compose.upstream.yml.backup` are retained for rollback. Their data is not imported.
+
+No Ollama runs in this deployment. No dependency upgrades are part of this migration.
+
+## Finish OpenAI setup
+
+Edit the server configuration with `ssh -t homelab 'nano /opt/sexualsync/.env.selfhost'` and set `OPENAI_API_KEY` there. Do not put the key in Git, chat or command arguments. The existing OpenAI adapter supplies the default model (`gpt-5.4-mini`) and endpoint. Only the relationship prompt pool is enabled; missing credentials leave the existing curated prompts available.
+
+Apply environment changes (a plain restart does not reload Compose env files):
+
+```sh
+ssh homelab 'cd /opt/sexualsync && docker compose --env-file .env.deploy -f compose.yml up -d --force-recreate sexualsync'
+```
+
+Google OAuth client settings must include the origin `https://sexualsync.evsoft.dev` and redirect URI `https://sexualsync.evsoft.dev/api/auth/google/callback`. Existing localhost entries may remain for local development.
+
+## CI and deployment
+
+`self-host` verifies root/web/self-host tests, lint, translation coverage, production build, HTTP/WebSocket smoke checks, and Docker health. A successful main run triggers `docker image`: it builds amd64/arm64 images, publishes an immutable `sha-<full commit>` tag, checks the published image, then promotes `main` and `latest` and deploys the same commit to homelab.
+
+GitHub repository secrets: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`. Repository variable: `DEPLOY_ENABLED=true`. Set it to `false` to pause automatic deployment.
+
+The dedicated SSH key uses a root-owned forced command accepting only `deploy sha-<40 hex characters>`. It cannot open a shell, forward ports or upload files. The workflow sends its short-lived GHCR read token over encrypted stdin; the server removes temporary registry credentials after the update. Application credentials remain on the server.
+
+`update.sh` pulls the exact image before changing the service, serializes deployments, waits for Docker health and restores the previous fork image if startup fails. It never replaces the data volume. An image rollback does not restore data; take a consistent volume backup before any future database migration.
+
+To roll back manually to a previously pulled image:
+
+```sh
+ssh homelab '/opt/sexualsync/update.sh ghcr.io/everysoftware/sexualsync:sha-<previous-full-commit>'
+```
+
+For a private GHCR package, manual invocation of `update.sh` requires registry login, even if the image is cached, because the script always pulls first; CI supplies temporary credentials automatically. To update deployment scripts/Compose/nginx themselves, upload reviewed files separately: CI updates only the application image.
+
+## Checks
+
+```sh
+curl --fail https://sexualsync.evsoft.dev/api/health
+curl --fail 'https://sexualsync.evsoft.dev/api/health?probe=1'
+ssh homelab 'cd /opt/sexualsync && docker compose --env-file .env.deploy -f compose.yml ps'
+```
+
+## Restore the retained upstream application
+
+This switches back to the old application and old data, keeping the new volume intact:
+
+```sh
+ssh homelab 'cd /opt/sexualsync && docker compose --env-file .env.deploy -f compose.yml stop sexualsync && docker start sexualsync-selfhost'
+```
+
+The nginx domain will then point to the old instance on port 8788. Restore the fork with `docker stop sexualsync-selfhost` followed by the fork Compose `up -d` command.
