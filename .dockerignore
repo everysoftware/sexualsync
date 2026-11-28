@@ -30,3 +30,9 @@ playwright-report
 artifacts
 *.log
 .DS_Store
+
+# Production secrets and IDE metadata
+deploy/.env.selfhost
+deploy/.env.deploy
+deploy/.env.deploy.*
+.idea
