@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { updateProfileSettings } from "@/lib/api";
 import { getProfileCached } from "@/lib/profile-cache";
 import { readSpice, readVoice, type ExplicitVoice, type SpiceCeiling } from "@/lib/desire-voice";
+import { useLocale } from "@/lib/locale";
 import "./desire-settings.css";
 
 const SPICE_OPTIONS: Array<{ id: SpiceCeiling; label: string }> = [
@@ -26,6 +27,7 @@ const VOICE_OPTIONS: Array<{ id: ExplicitVoice; label: string }> = [
 ];
 
 export default function DesireVoiceSettings() {
+  const { t } = useLocale();
   const [spice, setSpice] = useState<SpiceCeiling | null>(null);
   const [voice, setVoice] = useState<ExplicitVoice | null>(null);
   const [error, setError] = useState("");
@@ -50,7 +52,7 @@ export default function DesireVoiceSettings() {
       await updateProfileSettings(next);
     } catch {
       revert();
-      setError("Couldn't save that. Try again.");
+      setError(t("Couldn't save that. Try again."));
     }
   }
 
@@ -70,21 +72,21 @@ export default function DesireVoiceSettings() {
 
   return (
     <section className="settings-section" aria-labelledby="settings-voice">
-      <h3 id="settings-voice" className="eyebrow">Your voice</h3>
+      <h3 id="settings-voice" className="eyebrow">{t("Your voice")}</h3>
       <div className="settings-card desire-settings-card">
         <Segmented
-          title="How spicy prompts get"
-          sub="Prompts start gentle and climb to this. Only you see this setting."
-          name="Prompt spice"
+          title={t("How spicy prompts get")}
+          sub={t("Prompts start gentle and climb to this. Only you see this setting.")}
+          name={t("Prompt spice")}
           options={SPICE_OPTIONS}
           value={spice}
           onChange={pickSpice}
           testId="desire-spice"
         />
         <Segmented
-          title="Explicit language"
-          sub="How the app talks to you. Your partner's setting is their own."
-          name="Explicit language"
+          title={t("Explicit language")}
+          sub={t("How the app talks to you. Your partner's setting is their own.")}
+          name={t("Explicit language")}
           options={VOICE_OPTIONS}
           value={voice}
           onChange={pickVoice}
@@ -113,6 +115,7 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
   testId: string;
 }) {
+  const { t } = useLocale();
   return (
     <div className="desire-seg-row">
       <span className="settings-row-title">{title}</span>
@@ -128,7 +131,7 @@ function Segmented<T extends string>({
             className={`desire-seg-option pressable ${value === option.id ? "is-active" : ""}`}
             onClick={() => onChange(option.id)}
           >
-            {option.label}
+            {t(option.label)}
           </button>
         ))}
       </div>

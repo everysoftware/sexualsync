@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getActiveRoomKdfVersion, recoverRoomE2eeFromServerData, updateWorkspaceSettings } from "@/lib/api";
 import { getProfileCached } from "@/lib/profile-cache";
+import { useLocale } from "@/lib/locale";
 import {
   createRoomE2eeVerifier,
   disableRoomE2ee,
@@ -42,6 +43,7 @@ function readVerifier(value: unknown): RoomEncryptedBox | undefined {
 }
 
 export default function RoomEncryptionPanel() {
+  const { t } = useLocale();
   const [state, setState] = useState<PanelState>(emptyState);
   const [passphrase, setPassphrase] = useState("");
   const [status, setStatus] = useState("");
@@ -90,7 +92,7 @@ export default function RoomEncryptionPanel() {
         );
       })
       .catch(() => {
-        if (!cancelled) setStatus("Sign in and choose a room first.");
+        if (!cancelled) setStatus(t("Sign in and choose a room first."));
       });
 
     function onChange(event: Event) {
@@ -147,10 +149,10 @@ export default function RoomEncryptionPanel() {
         profileVerifier || nextVerifier,
       );
       setStatus(recovered
-        ? `Recovered Room Encryption (${recovered} encrypted checks matched). This device stays unlocked for ${ROOM_E2EE_DEVICE_UNLOCK_DAYS} days unless you lock it.`
-        : `Room Encryption is on. This device stays unlocked for ${ROOM_E2EE_DEVICE_UNLOCK_DAYS} days unless you lock it.`);
+        ? t("Recovered Room Encryption ({count} encrypted checks matched). This device stays unlocked for {days} days unless you lock it.").replace("{count}", String(recovered)).replace("{days}", String(ROOM_E2EE_DEVICE_UNLOCK_DAYS))
+        : t("Room Encryption is on. This device stays unlocked for {days} days unless you lock it.").replace("{days}", String(ROOM_E2EE_DEVICE_UNLOCK_DAYS)));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Couldn't unlock Room Encryption.");
+      setStatus(error instanceof Error ? t(error.message) : t("Couldn't unlock Room Encryption."));
     } finally {
       setBusy(false);
     }
@@ -160,7 +162,7 @@ export default function RoomEncryptionPanel() {
     if (!state.workspaceId) return;
     lockRoomE2ee(state.workspaceId);
     refresh();
-    setStatus("Room Encryption locked on this device.");
+    setStatus(t("Room Encryption locked on this device."));
   }
 
   function suggestPassphrase() {
@@ -196,9 +198,9 @@ export default function RoomEncryptionPanel() {
         true,
         profileVerifier || nextVerifier,
       );
-      setStatus(`Recovered Room Encryption with your old passphrase (${result.verified} encrypted checks matched). Refresh the data page.`);
+      setStatus(t("Recovered Room Encryption with your old passphrase ({count} encrypted checks matched). Refresh the data page.").replace("{count}", String(result.verified)));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Couldn't recover encrypted room data.");
+      setStatus(error instanceof Error ? t(error.message) : t("Couldn't recover encrypted room data."));
     } finally {
       setBusy(false);
     }
@@ -227,9 +229,9 @@ export default function RoomEncryptionPanel() {
         false,
         profileVerifier || state.verifier,
       );
-      setStatus("Room Encryption is off for new writes. Existing encrypted items still need the passphrase.");
+      setStatus(t("Room Encryption is off for new writes. Existing encrypted items still need the passphrase."));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Couldn't turn off Room Encryption.");
+      setStatus(error instanceof Error ? t(error.message) : t("Couldn't turn off Room Encryption."));
     } finally {
       setBusy(false);
     }
@@ -254,22 +256,22 @@ export default function RoomEncryptionPanel() {
 
   const subText = state.enabled
     ? state.unlocked
-      ? `On · unlocked on this device for ${ROOM_E2EE_DEVICE_UNLOCK_DAYS} days.`
-      : "On · locked on this device."
-    : "End-to-end encrypt new room writes. Only the passphrase can read them — not us.";
+      ? t("On · unlocked on this device for {days} days.").replace("{days}", String(ROOM_E2EE_DEVICE_UNLOCK_DAYS))
+      : t("On · locked on this device.")
+    : t("End-to-end encrypt new room writes. Only the passphrase can read them — not us.");
 
   return (
     <div className={`settings-card room-encryption-card ${state.enabled ? "is-enabled" : ""} ${state.unlocked ? "is-unlocked" : ""}`}>
       <div className="settings-row room-encryption-row">
         <span>
-          <span className="settings-row-title">Room Encryption</span>
+          <span className="settings-row-title">{t("Room Encryption")}</span>
           <span className="settings-row-sub">{subText}</span>
         </span>
         <button
           type="button"
           role="switch"
           aria-checked={switchOn}
-          aria-label="Room Encryption"
+          aria-label={t("Room Encryption")}
           className={`switch pressable ${switchOn ? "is-on" : ""}`}
           disabled={busy || !state.workspaceId}
           onClick={onToggle}
@@ -282,10 +284,10 @@ export default function RoomEncryptionPanel() {
         <div className="room-encryption-reveal">
           <p className="room-encryption-hint">
             {state.enabled
-              ? "Enter the room passphrase to unlock it on this device."
+              ? t("Enter the room passphrase to unlock it on this device.")
               : state.verifier
-                ? "Enter the existing room passphrase to turn Room Encryption back on."
-              : "Pick a passphrase. Every device in the room enters the same one — we never see it."}
+                ? t("Enter the existing room passphrase to turn Room Encryption back on.")
+              : t("Pick a passphrase. Every device in the room enters the same one — we never see it.")}
           </p>
           <div className="room-encryption-form">
             <input
@@ -293,14 +295,14 @@ export default function RoomEncryptionPanel() {
               type="password"
               value={passphrase}
               onChange={(event) => setPassphrase(event.target.value)}
-              placeholder={state.enabled || state.verifier ? "Room passphrase" : "Create room passphrase"}
+              placeholder={t(state.enabled || state.verifier ? "Room passphrase" : "Create room passphrase")}
               autoCapitalize="none"
               autoCorrect="off"
               autoComplete="off"
               spellCheck={false}
             />
             <button type="button" className="btn-primary pressable room-encryption-primary" disabled={!passphrase.trim() || busy || !state.workspaceId} onClick={unlock}>
-              {state.enabled ? "Unlock" : "Turn on"}
+              {t(state.enabled ? "Unlock" : "Turn on")}
             </button>
           </div>
           {!state.enabled && !state.verifier && (
@@ -310,7 +312,7 @@ export default function RoomEncryptionPanel() {
               disabled={busy || !state.workspaceId}
               onClick={suggestPassphrase}
             >
-              Suggest a strong passphrase
+              {t("Suggest a strong passphrase")}
             </button>
           )}
         </div>
@@ -320,7 +322,7 @@ export default function RoomEncryptionPanel() {
         <div className="room-encryption-reveal">
           {state.enabled && state.unlocked && (
             <button type="button" className="btn-ghost pressable room-encryption-lock" disabled={busy} onClick={lock}>
-              Lock this device
+              {t("Lock this device")}
             </button>
           )}
           <button
@@ -332,12 +334,12 @@ export default function RoomEncryptionPanel() {
               setStatus("");
             }}
           >
-            Recover old encrypted data
+            {t("Recover old encrypted data")}
           </button>
           {recoverExpanded && (
             <>
               <p className="room-encryption-hint">
-                Use this if old items still say &quot;Encrypted - unlock in Privacy.&quot; Your passphrase stays in this browser and repairs the room verifier.
+                {t("Use this if old items still say ‘Encrypted - unlock in Privacy.’ Your passphrase stays in this browser and repairs the room verifier.")}
               </p>
               <div className="room-encryption-form">
                 <input
@@ -345,7 +347,7 @@ export default function RoomEncryptionPanel() {
                   type="password"
                   value={recoveryPassphrase}
                   onChange={(event) => setRecoveryPassphrase(event.target.value)}
-                  placeholder="Old room passphrase"
+                  placeholder={t("Old room passphrase")}
                   autoCapitalize="none"
                   autoCorrect="off"
                   autoComplete="off"
@@ -357,7 +359,7 @@ export default function RoomEncryptionPanel() {
                   disabled={!recoveryPassphrase.trim() || busy || !state.workspaceId}
                   onClick={recoverOldData}
                 >
-                  Recover
+                  {t("Recover")}
                 </button>
               </div>
             </>

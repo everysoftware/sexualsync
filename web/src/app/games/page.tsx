@@ -22,6 +22,7 @@ import { partnerOf } from "@/lib/workspace";
 import { getCachedResource, setCachedResource, useColdStart } from "@/lib/resource-cache";
 import { useRecoverOnReconnect } from "@/lib/network-status";
 import { useLiveRoomReload } from "@/lib/use-live-room";
+import { useLocale } from "@/lib/locale";
 import type {
   AuthInfo,
   BlindReveal,
@@ -49,6 +50,7 @@ type LoadState =
     };
 
 export default function GamesPage() {
+  const { t } = useLocale();
   const [state, setState] = useState<LoadState>(() => getCachedResource<LoadState>("games") ?? { kind: "loading" });
   useColdStart("games", setState);
   useEffect(() => { if (state.kind === "ready") setCachedResource("games", state); }, [state]);
@@ -115,8 +117,8 @@ export default function GamesPage() {
     <AppShell>
       <ScreenHeader
         showBrand={false}
-        title="Play"
-        subtitle="Nobody has to go first. You each answer in private, and only what you're both into comes back."
+        title={t("Play")}
+        subtitle={t("Nobody has to go first. You each answer in private, and only what you're both into comes back.")}
       />
       <Body state={state} onRetry={load} />
       {state.kind === "ready" && <InspirationEntries />}
@@ -125,25 +127,26 @@ export default function GamesPage() {
 }
 
 function Body({ state, onRetry }: { state: LoadState; onRetry: () => unknown }) {
+  const { t } = useLocale();
   if (state.kind === "loading") return <GameTilesSkeleton />;
   if (state.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Session expired"
-        body="Sign in again to play."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={t("Session expired")}
+        body={t("Sign in again to play.")}
+        action={<Link href="/" className="btn-ghost">{t("Back to sign-in")}</Link>}
       />
     );
   }
   if (state.kind === "error") {
-    return <LoadErrorState what="Play" error={state.error ?? state.message} onRetry={onRetry} />;
+    return <LoadErrorState what={t("Play")} error={state.error ?? t(state.message)} onRetry={onRetry} />;
   }
   if (state.kind === "no-workspace") {
     return (
       <ErrorState
-        title="No partner space yet"
-        body="You need a shared room with your partner before anything here can open."
-        action={<Link href="/space" className="btn-ghost">Open Us</Link>}
+        title={t("No partner space yet")}
+        body={t("You need a shared room with your partner before anything here can open.")}
+        action={<Link href="/space" className="btn-ghost">{t("Open Us")}</Link>}
       />
     );
   }
@@ -170,13 +173,13 @@ function Body({ state, onRetry }: { state: LoadState; onRetry: () => unknown }) 
           featured={featured}
           href="/games/sex-quiz"
           tone="quiz"
-          status={quiz.label}
+          status={t(quiz.label)}
           statusActive={quiz.active}
-          title="Sex Quiz"
-          body="Rate every desire in private — the filthy ones especially. Your matches and top turn-ons open only once you've both finished."
-          short="Rate every desire in private. Matches open when you both finish."
-          meta={quizMeta(state.quiz, partnerName)}
-          cta={quiz.cta}
+          title={t("Sex Quiz")}
+          body={t("Rate every desire in private — the filthy ones especially. Your matches and top turn-ons open only once you've both finished.")}
+          short={t("Rate every desire in private. Matches open when you both finish.")}
+          meta={t(quizMeta(state.quiz, partnerName))}
+          cta={t(quiz.cta)}
         />
       ),
     },
@@ -189,13 +192,13 @@ function Body({ state, onRetry }: { state: LoadState; onRetry: () => unknown }) 
           featured={featured}
           href="/games/green-lights"
           tone="greenlights"
-          status={greenLights.label}
+          status={t(greenLights.label)}
           statusActive={greenLights.active}
-          title="Green Lights"
-          body="Where you each stand on sex, autonomy, and limits. Answer in private; see what you're aligned on and what's worth a talk."
-          short="Where you each stand on sex, autonomy, and limits."
-          meta={greenLightsMeta(state.greenLights, partnerName)}
-          cta={greenLights.cta}
+          title={t("Green Lights")}
+          body={t("Where you each stand on sex, autonomy, and limits. Answer in private; see what you're aligned on and what's worth a talk.")}
+          short={t("Where you each stand on sex, autonomy, and limits.")}
+          meta={t(greenLightsMeta(state.greenLights, partnerName))}
+          cta={t(greenLights.cta)}
         />
       ),
     },
@@ -208,13 +211,13 @@ function Body({ state, onRetry }: { state: LoadState; onRetry: () => unknown }) 
           featured={featured}
           href="/games/pile"
           tone="pile"
-          status={pileStatus(pile, partnerName)}
+          status={t(pileStatus(pile, partnerName))}
           statusActive={pileStatusActive(pile)}
-          title="The Pile"
-          body="Both drop what you're craving, in private. Whatever you both want survives the reveal — everything else vanishes."
-          short="Both drop what you're craving. Only the overlap survives."
-          meta={pileMeta(pile)}
-          cta={pile ? (pile.isRevealed ? "Open" : "Continue") : "Start"}
+          title={t("The Pile")}
+          body={t("Both drop what you're craving, in private. Whatever you both want survives the reveal — everything else vanishes.")}
+          short={t("Both drop what you're craving. Only the overlap survives.")}
+          meta={t(pileMeta(pile))}
+          cta={t(pile ? (pile.isRevealed ? "Open" : "Continue") : "Start")}
         />
       ),
     },
@@ -227,13 +230,13 @@ function Body({ state, onRetry }: { state: LoadState; onRetry: () => unknown }) 
           featured={featured}
           href="/games/blind-reveal"
           tone="reveal"
-          status={blindStatus(reveal, partnerName)}
+          status={t(blindStatus(reveal, partnerName))}
           statusActive={blindStatusActive(reveal)}
-          title="Blind Reveal"
-          body="One question, two honest answers — neither opens till you've both locked in. Finally say the quiet part."
-          short="One question, two answers, opened together."
-          meta={blindMeta(reveal)}
-          cta={reveal ? "Open" : "Start"}
+          title={t("Blind Reveal")}
+          body={t("One question, two honest answers — neither opens till you've both locked in. Finally say the quiet part.")}
+          short={t("One question, two answers, opened together.")}
+          meta={t(blindMeta(reveal))}
+          cta={t(reveal ? "Open" : "Start")}
         />
       ),
     },
@@ -253,9 +256,9 @@ function Body({ state, onRetry }: { state: LoadState; onRetry: () => unknown }) 
     <div className="games-stage play-stage">
       <section className="play-section" aria-labelledby="play-reveals-heading">
         <div className="play-section-head">
-          <h2 id="play-reveals-heading" className="play-section-title">Reveals</h2>
+          <h2 id="play-reveals-heading" className="play-section-title">{t("Reveals")}</h2>
           {yourTurn.length > 0 && (
-            <span className="play-section-note">{yourTurn.length === 1 ? "1 waiting on you" : `${yourTurn.length} waiting on you`}</span>
+            <span className="play-section-note">{yourTurn.length === 1 ? t("1 waiting on you") : t("{count} waiting on you").replace("{count}", String(yourTurn.length))}</span>
           )}
         </div>
         {featured.length > 0 && (
@@ -305,6 +308,7 @@ function useInspirationUnread() {
  * so this section adds no request of its own.
  */
 function InspirationEntries() {
+  const { t } = useLocale();
   const unread = useInspirationUnread();
   const [snapshot, setSnapshot] = useState<{ prompt: string; shared: number | null }>({ prompt: "", shared: null });
   useEffect(() => {
@@ -318,27 +322,27 @@ function InspirationEntries() {
   }, []);
 
   const kinksSub = unread.kinks
-    ? `${unread.kinks} new since you last looked`
+    ? t("{count} new since you last looked").replace("{count}", String(unread.kinks))
     : snapshot.shared !== null
-      ? `${snapshot.shared} shared · see what lands`
-      : "Share one and see what lands";
+      ? t("{count} shared · see what lands").replace("{count}", String(snapshot.shared))
+      : t("Share one and see what lands");
 
   return (
     <section className="play-stage play-inspo" aria-labelledby="play-inspo-heading">
       <div className="play-section-head">
-        <h2 id="play-inspo-heading" className="play-section-title">Inspiration</h2>
+        <h2 id="play-inspo-heading" className="play-section-title">{t("Inspiration")}</h2>
       </div>
       <Link href="/inspiration#kink-compose" className="play-prompt pressable">
-        <span className="play-prompt-label">Today&apos;s prompt</span>
-        <span className="play-prompt-text">{snapshot.prompt || " "}</span>
-        <span className="play-prompt-cta">Write yours <span aria-hidden="true">→</span></span>
+        <span className="play-prompt-label">{t("Today's prompt")}</span>
+        <span className="play-prompt-text">{t(snapshot.prompt) || " "}</span>
+        <span className="play-prompt-cta">{t("Write yours")} <span aria-hidden="true">→</span></span>
       </Link>
       <ul className="play-list" role="list">
         <li>
           <PlayLink
             href="/inspiration?section=shared-kinks"
             mark="kinks"
-            title="Kinks, fantasies & confessions"
+            title={t("Kinks, fantasies & confessions")}
             sub={kinksSub}
             unread={unread.kinks}
           />
@@ -347,8 +351,8 @@ function InspirationEntries() {
           <PlayLink
             href="/inspiration/shelf"
             mark="shelf"
-            title="The Shelf"
-            sub={unread.shelf ? `${unread.shelf} new since you last looked` : "Saved clips, passages and ideas"}
+            title={t("The Shelf")}
+            sub={unread.shelf ? t("{count} new since you last looked").replace("{count}", String(unread.shelf)) : t("Saved clips, passages and ideas")}
             unread={unread.shelf}
           />
         </li>
@@ -356,8 +360,8 @@ function InspirationEntries() {
           <PlayLink
             href="/inspiration#sources"
             mark="sources"
-            title="Watch and read"
-            sub="Porn, erotica and your own clips"
+            title={t("Watch and read")}
+            sub={t("Porn, erotica and your own clips")}
           />
         </li>
       </ul>

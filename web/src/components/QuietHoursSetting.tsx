@@ -10,6 +10,7 @@ import {
   type QuietHours,
 } from "@/lib/quiet-hours";
 import "./quiet-hours.css";
+import { useLocale } from "@/lib/locale";
 
 /**
  * Quiet hours for this device (research rec #4: recipient-controlled, and the
@@ -19,6 +20,7 @@ import "./quiet-hours.css";
  * doesn't buzz this phone until the morning.
  */
 export default function QuietHoursSetting({ workspaceId }: { workspaceId: string }) {
+  const { t } = useLocale();
   const fromId = useId();
   const untilId = useId();
   // Only mounted once the Settings sheet is open (client-side, after a tap),
@@ -32,18 +34,18 @@ export default function QuietHoursSetting({ workspaceId }: { workspaceId: string
     setValue(next);
     storeQuietHours(next);
     if (typeof Notification === "undefined" || Notification.permission !== "granted" || !workspaceId) {
-      setStatus(next.enabled ? "Saved. It applies once notifications are on for this device." : "");
+      setStatus(next.enabled ? t("Saved. It applies once notifications are on for this device.") : "");
       return;
     }
-    setStatus("Saving…");
+    setStatus(t("Saving…"));
     ensurePushSubscription(workspaceId, readStoredPushPrefs(), { force: true })
-      .then(() => setStatus(next.enabled ? `Quiet from ${clockLabel(next.start)} to ${clockLabel(next.end)}.` : "Quiet hours are off."))
-      .catch(() => setStatus("Couldn't save quiet hours. Try again."));
+      .then(() => setStatus(next.enabled ? t("Quiet from {start} to {end}.").replace("{start}", clockLabel(next.start)).replace("{end}", clockLabel(next.end)) : t("Quiet hours are off.")))
+      .catch(() => setStatus(t("Couldn't save quiet hours. Try again.")));
   }
 
   const sub = value.enabled
-    ? `No buzzes from ${clockLabel(value.start)} to ${clockLabel(value.end)} on this device. Only you can see this.`
-    : "Hold notifications overnight on this device. Only you can see this.";
+    ? t("No buzzes from {start} to {end} on this device. Only you can see this.").replace("{start}", clockLabel(value.start)).replace("{end}", clockLabel(value.end))
+    : t("Hold notifications overnight on this device. Only you can see this.");
 
   return (
     <div className="settings-card quiet-hours" data-testid="quiet-hours">
@@ -56,7 +58,7 @@ export default function QuietHoursSetting({ workspaceId }: { workspaceId: string
         data-testid="quiet-hours-toggle"
       >
         <span>
-          <span className="settings-row-title">Quiet hours</span>
+          <span className="settings-row-title">{t("Quiet hours")}</span>
           <span className="settings-row-sub">{sub}</span>
         </span>
         <span className={`switch ${value.enabled ? "is-on" : ""}`} aria-hidden="true">
@@ -66,7 +68,7 @@ export default function QuietHoursSetting({ workspaceId }: { workspaceId: string
       {value.enabled && (
         <div className="quiet-hours-times">
           <label className="quiet-hours-field" htmlFor={fromId}>
-            <span className="quiet-hours-label">From</span>
+            <span className="quiet-hours-label">{t("From")}</span>
             <input
               id={fromId}
               type="time"
@@ -78,7 +80,7 @@ export default function QuietHoursSetting({ workspaceId }: { workspaceId: string
             />
           </label>
           <label className="quiet-hours-field" htmlFor={untilId}>
-            <span className="quiet-hours-label">Until</span>
+            <span className="quiet-hours-label">{t("Until")}</span>
             <input
               id={untilId}
               type="time"

@@ -165,7 +165,7 @@ function inviteErrorMessage(_error: unknown): string {
 }
 
 export default function SignInPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const { selfHost, googleAuthEnabled, emailAuthEnabled, localPasswordAuthEnabled } = useDeploymentConfig();
   const [mode, setMode] = useState<Mode>({ kind: "loading" });
@@ -472,25 +472,24 @@ export default function SignInPage() {
         </h1>
       ) : (
         <h1 className="cl-headline">
-          <span className="quiet">Some things are</span>
-          <br />
-          <em>easier</em> to type
-          <br />
-          <span className="quiet">than</span>{" "}
-          <span className="glow">say.</span>
+          {locale === "ru" ? (
+            <><span className="quiet">Иногда проще</span><br /><span className="glow">написать,</span><br /><span className="quiet">чем сказать вслух.</span></>
+          ) : (
+            <><span className="quiet">Some things are</span><br /><em>easier</em> to type<br /><span className="quiet">than</span>{" "}<span className="glow">say.</span></>
+          )}
         </h1>
       )}
 
       <p className="cl-sub">
         {isInviteHero
           ? t("Someone set up a private room and saved one seat for you. Sign in to see who.")
-          : "A room for two. No feed, no scroll — just the conversation."}
+          : t("A room for two. No feed, no scroll — just the conversation.")}
       </p>
 
       <div className="cl-actions">
         {!isInviteHero && (
           <p className="cl-tagline">
-            Get curious. <span className="glow">Get in sync.</span>
+            {t("Get curious. Get in sync.")}
           </p>
         )}
 
@@ -505,7 +504,7 @@ export default function SignInPage() {
             }}
           />
           <span>
-            I am 18+ and agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.
+            {t("I am 18+ and agree to the")} <a href="/terms.html">{t("Terms")}</a> {t("and")} <a href="/privacy.html">{t("Privacy Policy")}</a>.
           </span>
         </label>
 
@@ -514,7 +513,7 @@ export default function SignInPage() {
             <div
               className="local-auth-tabs"
               role="radiogroup"
-              aria-label="Local account mode"
+              aria-label={t("Local account mode")}
               onKeyDown={(event) => radioGroupKeyDown(event, LOCAL_MODES, localMode, (mode) => {
                 setLocalMode(mode);
                 setLocalError("");
@@ -572,7 +571,7 @@ export default function SignInPage() {
                 autoComplete="email"
                 autoCapitalize="none"
                 spellCheck={false}
-                placeholder="Email address"
+                placeholder={t("Email address")}
                 value={localEmail}
                 onChange={(event) => setLocalEmail(event.target.value)}
                 disabled={localBusy}
@@ -608,7 +607,7 @@ export default function SignInPage() {
             onClick={onGoogleSignIn}
           >
             <span className="pa-cta-glyph" aria-hidden="true">G</span>
-            {ctaLabel}
+            {t(ctaLabel)}
           </a>
         )}
 
@@ -624,7 +623,7 @@ export default function SignInPage() {
                   setEmailMessage("");
                 }}
               >
-                Use email instead
+                {t("Use email instead")}
               </button>
             ) : emailStage === "email" ? (
               <form className="email-auth-form" onSubmit={(event) => void onSendEmailCode(event, emailReturnTo)}>
@@ -637,14 +636,14 @@ export default function SignInPage() {
                   autoComplete="email"
                   autoCapitalize="none"
                   spellCheck={false}
-                  placeholder="Email address"
+                  placeholder={t("Email address")}
                   value={emailAddress}
                   onChange={(event) => setEmailAddress(event.target.value)}
                   disabled={emailBusy !== ""}
                   required
                 />
                 <button type="submit" className="email-auth-submit pressable" disabled={emailBusy !== "" || !legalAccepted}>
-                  {emailBusy === "send" ? "Sending..." : "Send code"}
+                  {emailBusy === "send" ? t("Sending...") : t("Send code")}
                 </button>
               </form>
             ) : (
@@ -658,14 +657,14 @@ export default function SignInPage() {
                   autoComplete="one-time-code"
                   autoCapitalize="none"
                   spellCheck={false}
-                  placeholder="6-digit code"
+                  placeholder={t("6-digit code")}
                   value={emailCode}
                   onChange={(event) => setEmailCode(event.target.value.replace(/\D+/g, "").slice(0, 6))}
                   disabled={emailBusy !== ""}
                   required
                 />
                 <button type="submit" className="email-auth-submit pressable" disabled={emailBusy !== "" || emailCode.length < 6}>
-                  {emailBusy === "verify" ? "Checking..." : "Confirm"}
+                  {emailBusy === "verify" ? t("Checking...") : t("Confirm")}
                 </button>
                 <button
                   type="button"
@@ -678,7 +677,7 @@ export default function SignInPage() {
                     setEmailError("");
                   }}
                 >
-                  Use a different email
+                  {t("Use a different email")}
                 </button>
               </form>
             )}
@@ -692,13 +691,13 @@ export default function SignInPage() {
           {!selfHost && (
             <>
               <span className="sep">·</span>
-              <span>Beta / early access</span>
+              <span>{t("Beta / early access")}</span>
             </>
           )}
           <span className="sep">·</span>
-          <a href="/privacy.html">Trust</a>
+          <a href="/privacy.html">{t("Trust")}</a>
           <span className="sep">·</span>
-          <a href="/terms.html">Terms</a>
+          <a href="/terms.html">{t("Terms")}</a>
         </p>
       </div>
 

@@ -521,7 +521,7 @@ function Body({
       </section>
 
       <section className="settings-section" aria-labelledby="us-privacy">
-        <h2 id="us-privacy" className="eyebrow">Privacy and help</h2>
+        <h2 id="us-privacy" className="eyebrow">{t("Privacy and help")}</h2>
         <div className="settings-card">
           <SettingsLink href="/space/privacy" title={t("Privacy & data")} sub={t("See what is stored, what stays here, and how deletion works")} />
           <SettingsLink href="/space/tutorial" title={t("Quick tour")} sub={t("A short map of Home, Play, Ask, Sext, and Us")} />
@@ -622,7 +622,7 @@ function SettingsSheet({
                 <div className="settings-row settings-row-stack">
                   <span>
                     <span className="settings-row-title">{t("This device")}</span>
-                    <span className="settings-row-sub" role="status">{pushStatus}</span>
+                    <span className="settings-row-sub" role="status">{t(pushStatus)}</span>
                   </span>
                   <span className="settings-actions">
                     <button type="button" className="btn-ghost pressable" onClick={onEnablePush}>{t("Enable")}</button>
@@ -645,8 +645,8 @@ function SettingsSheet({
                     >
                       <span className="us-preset-dot" aria-hidden="true" />
                       <span className="us-preset-copy">
-                        <span className="us-preset-title">{preset.title}</span>
-                        <span className="us-preset-sub">{preset.sub}</span>
+                        <span className="us-preset-title">{t(preset.title)}</span>
+                        <span className="us-preset-sub">{t(preset.sub)}</span>
                       </span>
                     </button>
                   );
@@ -667,8 +667,8 @@ function SettingsSheet({
                   {PUSH_PREF_LABELS.map((pref) => (
                     <SettingRow
                       key={pref.id}
-                      title={pref.title}
-                      sub={pref.sub}
+                      title={t(pref.title)}
+                      sub={t(pref.sub)}
                       checked={pushPrefs[pref.id] !== false}
                       onChange={(value) => onPushPref(pref.id, value)}
                       dataPushPref={pref.id}
@@ -717,13 +717,15 @@ function SettingsSheet({
                 <SettingsLink
                   href="/more"
                   title={t("Account and data")}
-                  sub={ready ? `Download or delete · ${ready.backlog.ideas.length} Kinks · ${ready.shelf.items.length} Shelf items` : "Download or delete your data"}
+                  sub={ready
+                    ? t("Download or delete · {kinks} Kinks · {shelf} Shelf items").replace("{kinks}", String(ready.backlog.ideas.length)).replace("{shelf}", String(ready.shelf.items.length))
+                    : t("Download or delete your data")}
                   arrow="→"
                 />
                 <a className="settings-link pressable" href="/api/auth/logout" onClick={prepareSignOut}>
                   <span>
                     {t("Sign out of this device")}
-                    <span className="settings-link-sub">{ready ? `Signed in as ${ready.auth.email}` : "Clears your Google session here."}</span>
+                    <span className="settings-link-sub">{ready ? t("Signed in as {email}").replace("{email}", ready.auth.email) : t("Clears your Google session here.")}</span>
                   </span>
                   <span className="settings-link-chev">→</span>
                 </a>
@@ -749,8 +751,8 @@ function SettingsSheet({
             >
               <span className="settings-coffee-mark" aria-hidden="true">k</span>
               <span className="settings-coffee-copy">
-                <span>Support Sexualsync on Ko-fi</span>
-                <small>Help keep the room cared for.</small>
+                <span>{t("Support Sexualsync on Ko-fi")}</span>
+                <small>{t("Help keep the room cared for.")}</small>
               </span>
             </a>
           </div>
@@ -761,6 +763,7 @@ function SettingsSheet({
 }
 
 function FeedbackSection({ workspaceId }: { workspaceId: string }) {
+  const { t } = useLocale();
   const [sentiment, setSentiment] = useState<FeedbackSentiment>("neutral");
   const [message, setMessage] = useState("");
   const [mayContact, setMayContact] = useState(false);
@@ -787,9 +790,9 @@ function FeedbackSection({ workspaceId }: { workspaceId: string }) {
       setMessage("");
       setMayContact(false);
       setSentiment("neutral");
-      setStatus("Thanks. Feedback sent.");
+      setStatus(t("Thanks. Feedback sent."));
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Couldn't send feedback.");
+      setError(submitError instanceof Error ? t(submitError.message) : t("Couldn't send feedback."));
     } finally {
       setSubmitting(false);
     }
@@ -797,13 +800,13 @@ function FeedbackSection({ workspaceId }: { workspaceId: string }) {
 
   return (
     <section className="settings-section settings-feedback-section">
-      <h3 className="eyebrow">Feedback</h3>
+      <h3 className="eyebrow">{t("Feedback")}</h3>
       <form className="settings-card settings-feedback" onSubmit={submit}>
         <div className="settings-feedback-head">
-          <span className="settings-row-title">What should feel better?</span>
-          <span className="settings-row-sub">Private to Sexualsync. Skip intimate details.</span>
+          <span className="settings-row-title">{t("What should feel better?")}</span>
+          <span className="settings-row-sub">{t("Private to Sexualsync. Skip intimate details.")}</span>
         </div>
-        <div className="settings-feedback-options" role="group" aria-label="Feedback type">
+        <div className="settings-feedback-options" role="group" aria-label={t("Feedback type")}>
           {FEEDBACK_OPTIONS.map((option) => (
             <button
               key={option.id}
@@ -812,7 +815,7 @@ function FeedbackSection({ workspaceId }: { workspaceId: string }) {
               onClick={() => setSentiment(option.id)}
               aria-pressed={sentiment === option.id}
             >
-              {option.label}
+              {t(option.label)}
             </button>
           ))}
         </div>
@@ -824,8 +827,8 @@ function FeedbackSection({ workspaceId }: { workspaceId: string }) {
             if (status) setStatus("");
             if (error) setError("");
           }}
-          placeholder="What should we fix, keep, or rethink?"
-          aria-label="Feedback"
+          placeholder={t("What should we fix, keep, or rethink?")}
+          aria-label={t("Feedback")}
           maxLength={1200}
           autoCapitalize="sentences"
           autoCorrect="on"
@@ -837,7 +840,7 @@ function FeedbackSection({ workspaceId }: { workspaceId: string }) {
             checked={mayContact}
             onChange={(event) => setMayContact(event.target.checked)}
           />
-          <span>You can follow up with me</span>
+          <span>{t("You can follow up with me")}</span>
         </label>
         <div className="settings-feedback-actions">
           {(status || error) && (
@@ -846,7 +849,7 @@ function FeedbackSection({ workspaceId }: { workspaceId: string }) {
             </p>
           )}
           <button type="submit" className="btn-primary pressable" disabled={!canSubmit}>
-            {submitting ? "Sending" : "Send"}
+            {submitting ? t("Sending") : t("Send")}
           </button>
         </div>
       </form>
