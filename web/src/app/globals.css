@@ -5315,6 +5315,10 @@ button.switch::before { inset: -8px -4px; }
   top: max(16px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
 }
+.app-shell-main > .locale-picker {
+  width: min(230px, calc(100% - 40px));
+  margin: 14px 20px 0 auto;
+}
 .us-settings-body > .settings-section:has(> .locale-picker) {
   padding: 12px 14px;
   border: 1px solid rgba(255,255,255,.1);

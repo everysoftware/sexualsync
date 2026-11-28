@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import ScreenHeader from "@/components/ScreenHeader";
+import LocalePicker from "@/components/LocalePicker";
 import { ErrorState, SkeletonList } from "@/components/States";
 import "./onboarding.css";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/lib/api";
 import { createRoomE2eeVerifier, generateRoomPassphrase, unlockRoomE2ee } from "@/lib/room-crypto";
 import type { Workspace } from "@/lib/types";
+import { useLocale } from "@/lib/locale";
 
 type Stage =
   | { kind: "loading" }
@@ -29,6 +31,7 @@ type Stage =
   | { kind: "share"; workspace: Workspace; inviteUrl: string; inviteId: string };
 
 export default function OnboardingPage() {
+  const { t } = useLocale();
   const router = useRouter();
   // Keep router in a ref so the bootstrap effect can use it without depending
   // on it. Some Next.js versions return a new router reference on every
@@ -262,15 +265,16 @@ export default function OnboardingPage() {
 
   return (
     <AppShell>
+      <LocalePicker />
       <ScreenHeader
         showBrand
-        eyebrow={stage.kind === "share" ? "Step 3 · of 3" : stage.kind === "encrypt" ? "Step 2 · of 3" : "Step 1 · of 3"}
-        title={stage.kind === "share" ? "Send them in." : stage.kind === "encrypt" ? "Lock it to you two." : "Set up your room."}
+        eyebrow={t(stage.kind === "share" ? "Step 3 · of 3" : stage.kind === "encrypt" ? "Step 2 · of 3" : "Step 1 · of 3")}
+        title={t(stage.kind === "share" ? "Send them in." : stage.kind === "encrypt" ? "Lock it to you two." : "Set up your room.")}
         subtitle={stage.kind === "share"
-          ? "Anyone with this link can claim the second seat — only the first person to open it."
+          ? t("Anyone with this link can claim the second seat — only the first person to open it.")
           : stage.kind === "encrypt"
-          ? "Pick a passphrase together. It encrypts everything end-to-end — even we can't read it."
-          : "A private space for two. Tell us who's in it — you can change anything later."}
+          ? t("Pick a passphrase together. It encrypts everything end-to-end — even we can't read it.")
+          : t("A private space for two. Tell us who's in it — you can change anything later.")}
       />
       <Body
         stage={stage}
@@ -325,18 +329,19 @@ function Body(props: {
   onGoToRoom: () => void;
 }) {
   const { stage } = props;
+  const { t } = useLocale();
   if (stage.kind === "loading") return <SkeletonList count={3} />;
   if (stage.kind === "unauthorized") {
     return (
       <ErrorState
-        title="Sign in to continue"
-        body="You need to sign in before you can set up a room."
-        action={<Link href="/" className="btn-ghost">Back to sign-in</Link>}
+        title={t("Sign in to continue")}
+        body={t("You need to sign in before you can set up a room.")}
+        action={<Link href="/" className="btn-ghost">{t("Back to sign-in")}</Link>}
       />
     );
   }
   if (stage.kind === "error") {
-    return <ErrorState title="Couldn't load onboarding" body={stage.message} />;
+    return <ErrorState title={t("Couldn't load onboarding")} body={t(stage.message)} />;
   }
 
   if (stage.kind === "create") {
@@ -344,13 +349,13 @@ function Body(props: {
       <div className="onboarding-stage">
         <form className="onboarding-form" onSubmit={(event) => { event.preventDefault(); void props.onSubmitCreate(); }}>
           <div className="field">
-            <label htmlFor="ob-owner">You go by</label>
+            <label htmlFor="ob-owner">{t("You go by")}</label>
             <input
               id="ob-owner"
               className="input"
               value={props.ownerName}
               onChange={(event) => props.onOwnerName(event.target.value)}
-              placeholder="Your first name"
+              placeholder={t("Your first name")}
               autoCapitalize="words"
               autoCorrect="off"
               spellCheck={false}
@@ -358,34 +363,34 @@ function Body(props: {
             />
           </div>
           <div className="field">
-            <label htmlFor="ob-partner">Partner&apos;s first name</label>
+            <label htmlFor="ob-partner">{t("Partner's first name")}</label>
             <input
               id="ob-partner"
               className="input"
               value={props.partnerName}
               onChange={(event) => props.onPartnerName(event.target.value)}
-              placeholder="What should we call them?"
+              placeholder={t("What should we call them?")}
               autoCapitalize="words"
               autoCorrect="off"
               spellCheck={false}
               maxLength={80}
             />
-            <p className="field-hint">Optional. Used in prompts.</p>
+            <p className="field-hint">{t("Optional. Used in prompts.")}</p>
           </div>
           <div className="field">
-            <label htmlFor="ob-room">Room name</label>
+            <label htmlFor="ob-room">{t("Room name")}</label>
             <input
               id="ob-room"
               className="input"
               value={props.roomName}
               onChange={(event) => props.onRoomName(event.target.value)}
-              placeholder={props.ownerName ? `${props.ownerName} & ___` : "Your room"}
+              placeholder={props.ownerName ? `${props.ownerName} & ___` : t("Your room")}
               autoCapitalize="words"
               autoCorrect="off"
               spellCheck={false}
               maxLength={80}
             />
-            <p className="field-hint">Optional. Only the two of you ever see it.</p>
+            <p className="field-hint">{t("Optional. Only the two of you ever see it.")}</p>
           </div>
           {props.submitError && (
             <p className="onboarding-error" role="alert">{props.submitError}</p>
@@ -395,9 +400,9 @@ function Body(props: {
             className="btn-primary onboarding-submit"
             disabled={!props.canSubmitCreate}
           >
-            {props.busy ? "Creating..." : "Create the room"}
+            {props.busy ? t("Creating...") : t("Create the room")}
           </button>
-          <p className="onboarding-foot">Next · a private link to share</p>
+          <p className="onboarding-foot">{t("Next · a private link to share")}</p>
         </form>
       </div>
     );
@@ -412,14 +417,14 @@ function Body(props: {
           onSubmit={(event) => { event.preventDefault(); void props.onSubmitPassphrase(ws); }}
         >
           <div className="field">
-            <label htmlFor="ob-pass">Room passphrase</label>
+            <label htmlFor="ob-pass">{t("Room passphrase")}</label>
             <input
               id="ob-pass"
               className="input"
               type="password"
               value={props.passphrase}
               onChange={(event) => props.onPassphrase(event.target.value)}
-              placeholder="At least 16 characters"
+              placeholder={t("At least 16 characters")}
               autoCapitalize="off"
               autoCorrect="off"
               autoComplete="new-password"
@@ -428,14 +433,14 @@ function Body(props: {
             />
           </div>
           <div className="field">
-            <label htmlFor="ob-pass2">Confirm passphrase</label>
+            <label htmlFor="ob-pass2">{t("Confirm passphrase")}</label>
             <input
               id="ob-pass2"
               className="input"
               type="password"
               value={props.confirmPass}
               onChange={(event) => props.onConfirmPass(event.target.value)}
-              placeholder="Type it again"
+              placeholder={t("Type it again")}
               autoCapitalize="off"
               autoCorrect="off"
               autoComplete="new-password"
@@ -443,7 +448,7 @@ function Body(props: {
               maxLength={200}
             />
             <p className="field-hint">
-              You and your partner share this one passphrase. It never leaves your devices — so if you both forget it, the room&rsquo;s contents can&rsquo;t be recovered by anyone, us included.
+              {t("You and your partner share this one passphrase. It never leaves your devices — so if you both forget it, the room’s contents can’t be recovered by anyone, us included.")}
             </p>
           </div>
           <button
@@ -452,15 +457,15 @@ function Body(props: {
             onClick={props.onGeneratePassphrase}
             disabled={props.busy}
           >
-            Suggest a strong passphrase
+            {t("Suggest a strong passphrase")}
           </button>
           {props.submitError && (
             <p className="onboarding-error" role="alert">{props.submitError}</p>
           )}
           <button type="submit" className="btn-primary onboarding-submit" disabled={props.busy}>
-            {props.busy ? "Encrypting…" : "Encrypt the room"}
+            {props.busy ? t("Encrypting…") : t("Encrypt the room")}
           </button>
-          <p className="onboarding-foot">Next · a private link to share</p>
+          <p className="onboarding-foot">{t("Next · a private link to share")}</p>
         </form>
       </div>
     );
@@ -473,7 +478,7 @@ function Body(props: {
   const partnerLabel =
     workspace.members?.find((member) => member.role === "partner" && member.status === "invited")?.displayName
     || props.partnerName.trim()
-    || "your partner";
+    || t("your partner");
   const url = stage.inviteUrl;
 
   return (
@@ -487,7 +492,7 @@ function Body(props: {
             onClick={() => void props.onCopy(url)}
             aria-live="polite"
           >
-            {props.copied ? "Copied" : "Copy"}
+            {props.copied ? t("Copied") : t("Copy")}
           </button>
         </div>
 
@@ -497,14 +502,14 @@ function Body(props: {
             href={`mailto:?subject=${encodeURIComponent("A private room for the two of us")}&body=${encodeURIComponent(`Join me in our private space on Sexualsync:\n\n${url}`)}`}
           >
             <span className="onboarding-share-icon" aria-hidden="true">✉</span>
-            Email
+            {t("Email")}
           </a>
           <a
             className="onboarding-share-btn"
             href={`sms:?&body=${encodeURIComponent(`Join me in our private space on Sexualsync: ${url}`)}`}
           >
             <span className="onboarding-share-icon" aria-hidden="true">💬</span>
-            Messages
+            {t("Messages")}
           </a>
           <button
             type="button"
@@ -512,7 +517,7 @@ function Body(props: {
             onClick={() => void props.onShare(url, partnerLabel)}
           >
             <span className="onboarding-share-icon" aria-hidden="true">…</span>
-            More
+            {t("More")}
           </button>
         </div>
 
@@ -522,7 +527,7 @@ function Body(props: {
 
         <div className="onboarding-share-actions">
           <button type="button" className="btn-primary onboarding-submit" onClick={props.onGoToRoom}>
-            Open the room
+            {t("Open the room")}
           </button>
           <button
             type="button"
@@ -530,16 +535,16 @@ function Body(props: {
             disabled={props.busy}
             onClick={() => void props.onRegenerate(workspace.id, stage.inviteId)}
           >
-            {props.busy ? "Regenerating..." : "Revoke & regenerate link"}
+            {props.busy ? t("Regenerating...") : t("Revoke & regenerate link")}
           </button>
         </div>
 
         <p className="onboarding-foot">
-          Tell {partnerLabel} the passphrase too — separately from this link. Without it, neither of you can open the room, and it can&rsquo;t be recovered.
+          {t("Tell {partner} the passphrase too — separately from this link. Without it, neither of you can open the room, and it can’t be recovered.").replace("{partner}", partnerLabel)}
         </p>
         <p className="onboarding-foot">
-          Expires in 14 days · only the first person to open the link claims the seat.<br />
-          Sent by accident? Regenerate above to void the old link.
+          {t("Expires in 14 days · only the first person to open the link claims the seat.")}<br />
+          {t("Sent by accident? Regenerate above to void the old link.")}
         </p>
       </div>
     </div>
