@@ -1,0 +1,32 @@
+web/src/lib/pwa-environment.ts
+  s_0c40d7f9f9872e::t_a19f48f056b9a2 1
+web/src/lib/__tests__/pwa-environment.test.ts
+  s_0c40d7f9f9872e::t_eed55cddbb2ff3 1-17
+web/src/app/chat/chat.css
+  s_0c40d7f9f9872e::t_a19f48f056b9a2 23
+web/src/app/globals.css
+  s_0c40d7f9f9872e::t_a19f48f056b9a2 5328-5345
+web/src/components/MobileAccessGate.tsx
+  s_0c40d7f9f9872e::t_a19f48f056b9a2 57,240-241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f310c57d1688229035291a50350682976a678e45",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
