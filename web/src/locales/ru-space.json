@@ -369,5 +369,15 @@
   "Not for me": "Не для меня",
   "Sign in again on each launch": "Повторный вход при запуске",
   "Shared room setting. When off, stay signed in until your session expires or you sign out. Room encryption is unchanged.": "Общая настройка комнаты. Если выключить, вход сохранится до истечения сессии или выхода из аккаунта. Шифрование комнаты не меняется.",
-  "Couldn't save sign-in preference. Try again.": "Не удалось сохранить настройку входа. Попробуйте ещё раз."
+  "Couldn't save sign-in preference. Try again.": "Не удалось сохранить настройку входа. Попробуйте ещё раз.",
+  "Stay signed in": "Сохранять вход",
+  "Re-ask every launch": "При каждом запуске",
+  "1 day": "1 день",
+  "2 days": "2 дня",
+  "1 week": "1 неделя",
+  "1 month": "1 месяц",
+  "Shared room setting. Applies when sign-in on launch is enabled. Room encryption and the 30-day session limit still apply.": "Общая настройка комнаты. Действует, когда включён повторный вход при запуске. Шифрование комнаты и срок сессии 30 дней сохраняются.",
+  "Saved — the app will re-check sign-in on every launch.": "Сохранено — срок сохранения входа отключён.",
+  "Saved.": "Сохранено.",
+  "Couldn't save that.": "Не удалось сохранить настройку."
 }
