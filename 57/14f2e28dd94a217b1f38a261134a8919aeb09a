@@ -1,0 +1,29 @@
+web/src/locales/ru-space.json
+  s_0c40d7f9f9872e::t_bb278126ed3def 369-372
+web/src/app/space/page.tsx
+  s_0c40d7f9f9872e::t_bb278126ed3def 10,693
+web/src/components/LaunchAuthSetting.tsx
+  s_0c40d7f9f9872e::t_bb278126ed3def 34,43-45,49
+  s_0c40d7f9f9872e::t_975a4d9d39bf5e 1-33,35-42,46-48,50-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5714f2e28dd94a217b1f38a261134a8919aeb09a",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
