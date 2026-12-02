@@ -7,6 +7,7 @@ import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import QuietHoursSetting from "@/components/QuietHoursSetting";
 import RoomEncryptionPanel from "@/components/RoomEncryptionPanel";
+import LaunchAuthSetting from "@/components/LaunchAuthSetting";
 import DesireVoiceSettings from "@/components/DesireVoiceSettings";
 import ScreenHeader from "@/components/ScreenHeader";
 import LocalePicker from "@/components/LocalePicker";
@@ -689,6 +690,7 @@ function SettingsSheet({
             <section className="settings-section" aria-labelledby="settings-privacy">
               <h3 id="settings-privacy" className="eyebrow">{t("Privacy")}</h3>
               <div className="settings-card">
+                {ready && <LaunchAuthSetting key={ready.workspace.id} workspace={ready.workspace} />}
                 <SettingRow
                   title={t("Blur the dirty stuff")}
                   sub={t("Thumbnails open clean. You decide what to reveal.")}

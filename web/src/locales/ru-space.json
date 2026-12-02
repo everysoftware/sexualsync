@@ -366,5 +366,8 @@
   "Hot": "Горячо",
   "Want this": "Хочу это",
   "Wrecked": "Без ума",
-  "Not for me": "Не для меня"
+  "Not for me": "Не для меня",
+  "Sign in again on each launch": "Повторный вход при запуске",
+  "Shared room setting. When off, stay signed in until your session expires or you sign out. Room encryption is unchanged.": "Общая настройка комнаты. Если выключить, вход сохранится до истечения сессии или выхода из аккаунта. Шифрование комнаты не меняется.",
+  "Couldn't save sign-in preference. Try again.": "Не удалось сохранить настройку входа. Попробуйте ещё раз."
 }
