@@ -5325,3 +5325,21 @@ button.switch::before { inset: -8px -4px; }
   border-radius: 18px;
   background: rgba(255,255,255,.035);
 }
+
+/* Desktop browsers use the same complete app and routes as phones. Keep
+   reading/forms bounded while giving navigation and conversations room. */
+@media (min-width: 900px) {
+  :root { --desktop-app-width: 960px; }
+  .app-shell.surface,
+  .tabbar-inner,
+  .app-shell.surface > .atmosphere {
+    width: min(100%, var(--desktop-app-width));
+    max-width: var(--desktop-app-width);
+  }
+  .app-shell-main { padding-inline: 32px; }
+  .sticky-action-inner { max-width: var(--desktop-app-width); padding-inline: 32px; }
+  .tabbar-inner { padding-inline: 32px; }
+  .tab { flex-direction: row; gap: 12px; }
+  .signin.surface { width: min(100%, 560px); max-width: 560px; }
+  .signin-stage { padding-inline: 48px; }
+}

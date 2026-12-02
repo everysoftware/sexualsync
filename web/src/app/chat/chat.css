@@ -20,7 +20,7 @@
   left: 0;
   right: 0;
   margin-inline: auto;
-  width: min(100%, 440px);
+  width: min(100%, var(--desktop-app-width, 440px));
   height: var(--chat-vh, 100svh);
   display: flex;
   flex-direction: column;

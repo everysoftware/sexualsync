@@ -1,4 +1,4 @@
-export type AccessBlockReason = "desktop" | "embedded" | "ios-browser";
+export type AccessBlockReason = "embedded" | "ios-browser";
 
 export interface PwaEnvironment {
   android: boolean;
@@ -60,7 +60,6 @@ export function getPwaEnvironment(): PwaEnvironment {
 }
 
 export function getAccessBlockReason(env: PwaEnvironment): AccessBlockReason | null {
-  if (!env.mobileLike) return "desktop";
   if (env.embedded) return "embedded";
   if (env.ios && !env.iosSafari && !env.standalone) return "ios-browser";
   return null;

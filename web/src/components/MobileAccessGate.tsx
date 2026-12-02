@@ -3,7 +3,6 @@ import { translate as tr } from "@/lib/locale-string";
 import { useLocale } from "@/lib/locale";
 
 
-import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   getAccessBlockReason,
@@ -22,14 +21,6 @@ import {
 // prerendered by the static export, so alias to useEffect off-window.
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const GITHUB_URL = "https://github.com/Aiml3ss/sexualsync";
-
-// Desktop visitors get the full product site instead of an install prompt.
-// Dynamically imported so the marketing page (and its CSS) never loads inside
-// the mobile app shell — phones only ever pay for the gate itself.
-const ProductSite = dynamic(() => import("@/components/ProductSite"), {
-  ssr: false,
-  loading: () => <div className="mobile-access-loading" aria-hidden="true" />,
-});
 
 function GithubMark() {
   const { t } = useLocale();
@@ -63,8 +54,7 @@ function copyTextFor(reason: AccessBlockReason) {
       body: tr("iPhone can add Sexualsync to the Home Screen from Safari. Open this link in Safari, then use the Share menu."),
     };
   }
-  // "embedded" — plus an unreachable fallback for the desktop reason, which
-  // renders the full ProductSite instead of this panel.
+  // Embedded browsers still need to open a full browser.
   return {
     eyebrow: tr("Open in browser"),
     title: tr("Open Sexualsync in Safari or Chrome."),
@@ -247,9 +237,8 @@ export default function MobileAccessGate({ children }: { children: ReactNode }) 
   if (!deployment.ready || state.status === "checking") {
     content = <div className="mobile-access-loading" aria-hidden="true" />;
   } else if (state.status === "blocked") {
-    // Desktop gets the full product site; in-app browsers and non-Safari iOS
-    // keep the compact install instructions.
-    content = state.reason === "desktop" ? <ProductSite /> : <MobileAccessPage reason={state.reason} />;
+    // Installation guidance applies only to restricted mobile browsers.
+    content = <MobileAccessPage reason={state.reason} />;
   } else {
     content = children;
   }
