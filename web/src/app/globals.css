@@ -5339,7 +5339,7 @@ button.switch::before { inset: -8px -4px; }
   .app-shell-main { padding-inline: 32px; }
   .sticky-action-inner { max-width: var(--desktop-app-width); padding-inline: 32px; }
   .tabbar-inner { padding-inline: 32px; }
-  .tab { flex-direction: row; gap: 12px; }
+  .tab:not(.tab-primary) { flex-direction: row; gap: 12px; }
   .signin.surface { width: min(100%, 560px); max-width: 560px; }
   .signin-stage { padding-inline: 48px; }
 }
