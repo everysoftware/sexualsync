@@ -1,0 +1,59 @@
+web/src/components/StaySignedInRow.tsx
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 1-69
+  s_0c40d7f9f9872e::t_2031e4aebc6175 70-71
+web/src/lib/api.ts
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 19,273,313-319,538,592,651,2086
+web/src/lib/types.ts
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 34
+web/src/components/RoomEncryptionGate.tsx
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 11,13,18-19,112-115,170-197
+web/src/components/PushReconnect.tsx
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 16-18,23,26,32-34,38-41,44,48-49,52-58
+web/src/lib/__tests__/push-reconnect.test.ts
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 1-94
+functions/api/_workspaces.js
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 144-148,285-289
+functions/api/_audit.js
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 32,61
+web/src/lib/launch-auth.ts
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 3-12,24-64,139-154
+web/src/app/pwa-reconnect/page.tsx
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 15,86
+web/src/lib/__tests__/stay-signed-in.test.ts
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 1-136
+web/src/lib/pwa-reconnect.ts
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 1-27
+tests/unit/stay-signed-in.test.mjs
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 1-112
+web/src/app/globals.css
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 2735-2746
+functions/api/profile.js
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 293-308,363-366
+web/src/lib/__tests__/pwa-reconnect.test.ts
+  s_0c40d7f9f9872e::t_8da12bd26bad9d 1-89
+web/src/app/space/page.tsx
+  s_0c40d7f9f9872e::t_0f89e3d2c05890 10,695
+web/src/locales/ru-space.json
+  s_0c40d7f9f9872e::t_c362a1ed01ad11 372-382
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "312b1e4fdb7050fea28411a85d440d70bca973d0",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
