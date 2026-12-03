@@ -1039,3 +1039,10 @@
 .chat-media-status button { pointer-events: auto; padding: 12px 20px; border-radius: 999px; background: var(--surface); border: 1px solid var(--hairline-strong); min-height: 44px; }
 .chat-gif-provider-row label { min-width: 0; }
 .chat-gif-panel { max-height: min(calc(var(--chat-vh, 100svh) * 0.45), 360px); overflow-y: auto; min-height: 0; flex-shrink: 1; }
+
+/* Sources and ordering share one compact, scrollable row below search. */
+.chat-gif-toolbar { display: flex; align-items: center; gap: 12px; margin: 10px 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.chat-gif-toolbar::-webkit-scrollbar { display: none; }
+.chat-gif-toolbar .chat-gif-source-switch { flex-shrink: 0; }
+.chat-gif-toolbar .chat-gif-chips { margin: 0; overflow: visible; flex-shrink: 0; }
+.chat-gif-toolbar .chat-gif-close { flex-shrink: 0; margin-left: auto; padding: 8px; color: var(--cream-muted); font-size: 13px; }

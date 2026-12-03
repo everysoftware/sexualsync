@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Preserve animated provider GIFs in static export. */
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { getConfig } from "@/lib/api";
 import { useLocale } from "@/lib/locale";
 import { generalGifSearchParams, generalGifRatingAllowed, safeGeneralGifUrl } from "@/lib/general-gifs";
@@ -8,7 +8,7 @@ import { generalGifSearchParams, generalGifRatingAllowed, safeGeneralGifUrl } fr
 const RATINGS = ["g", "pg", "pg-13", "r"] as const;
 
 type Gif = { id: string; title: string; url: string; preview: string };
-export default function GeneralGifPicker({ onSend, disabled, onClose }: { onSend: (text: string) => Promise<void>; disabled: boolean; onClose: () => void }) {
+export default function GeneralGifPicker({ onSend, disabled, onClose, controls }: { controls?: ReactNode; onSend: (text: string) => Promise<void>; disabled: boolean; onClose: () => void }) {
   const { locale } = useLocale();
   const ru = locale === "ru";
   const [ratings, setRatings] = useState<string[]>(() => {
@@ -73,6 +73,7 @@ export default function GeneralGifPicker({ onSend, disabled, onClose }: { onSend
   }
   return <div className="general-gif-inline">
       <input className="chat-gif-input" autoFocus value={query} onChange={e => { setItems([]); setStatus(""); setOffset(0); setHasMore(false); setQuery(e.target.value); }} placeholder={ru ? "Объятия, котики, радость…" : "Hugs, cats, happiness…"} aria-label={ru ? "Поиск обычных GIF" : "Search general GIFs"} />
+      {controls}
       <fieldset className="general-gif-ratings">
         <legend>{ru ? "Показывать рейтинги" : "Include ratings"}</legend>
         <div className="general-gif-rating-options">{RATINGS.map((value, index) => <label key={value} className="general-gif-rating-option">

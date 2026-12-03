@@ -61,7 +61,7 @@
   "{ok} ok · {errors} errors": "Успешно: {ok} · ошибок: {errors}",
   "Avg latency": "Среднее время ответа",
   "max {value}": "макс. {value}",
-  "Latest": "Последний вызов",
+  "Latest AI call": "Последний вызов ИИ",
   "none": "нет",
   "no calls recorded": "вызовы не зафиксированы",
   "Route gates": "Доступность функций",

@@ -288,7 +288,7 @@ function AIPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
         <Metric label={t("This hour")} value={formatNumber(hour.total)} sub={tr("{ok} ok · {blocked} blocked", { ok: hour.ok, blocked: hour.blocked })} tone={hour.error || hour.blocked ? "negative" : "neutral"} />
         <Metric label={t("Today")} value={formatNumber(today.total)} sub={tr("{ok} ok · {errors} errors", { ok: today.ok, errors: today.error })} tone={today.error ? "negative" : "neutral"} />
         <Metric label={t("Avg latency")} value={formatMs(hour.avgLatencyMs)} sub={tr("max {value}", { value: formatMs(hour.maxLatencyMs) })} />
-        <Metric label={t("Latest")} value={latest ? t(latest.outcome) : t("none")} sub={latest ? latestAiLabel(latest) : t("no calls recorded")} tone={latest?.outcome === "error" ? "negative" : "neutral"} />
+        <Metric label={t("Latest AI call")} value={latest ? t(latest.outcome) : t("none")} sub={latest ? latestAiLabel(latest) : t("no calls recorded")} tone={latest?.outcome === "error" ? "negative" : "neutral"} />
       </div>
       <div className="admin-analytics-grid">
         <article className="admin-analytics-card">

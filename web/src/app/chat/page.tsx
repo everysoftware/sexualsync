@@ -831,6 +831,18 @@ function ChatRoom({
     return (latest.reactions || []).some((r) => (r.by || "").toLowerCase() === myEmail) ? "" : latest.id;
   }, [sortedMessages, myEmail]);
 
+  const gifSourceSwitch = (
+    <div className="chat-gif-source-switch" role="radiogroup" aria-label={getActiveLocale() === "ru" ? "Источник GIF" : "GIF source"}>
+      {([...(gifSearchEnabled ? ["existing"] : []), "general"] as const).map(provider => <button
+        key={provider} type="button" role="radio" aria-checked={gifProvider === provider}
+        className={gifProvider === provider ? "is-selected" : ""}
+        onClick={() => setGifProvider(provider as "existing" | "general")}>
+        {provider === "general" ? (getActiveLocale() === "ru" ? "Обычные" : "General") : (getActiveLocale() === "ru" ? "Взрослые" : "Adult")}
+      </button>)}
+    </div>
+  );
+  const gifCloseButton = <button className="chat-gif-close" type="button" onClick={() => setShowGifSearch(false)}>{getActiveLocale() === "ru" ? "Закрыть" : "Close"}</button>;
+
   return (
     <AppShell>
       {/* A top-level tab: the serif headline like Home, Play and Us (compact,
@@ -967,18 +979,10 @@ function ChatRoom({
         )}
         {showGifSearch && (
           <div className="chat-gif-panel" role="group" aria-label={tr("Search GIFs")}>
-            <div className="chat-gif-provider-row">
-              <div className="chat-gif-source-switch" role="radiogroup" aria-label={getActiveLocale() === "ru" ? "Источник GIF" : "GIF source"}>
-                {([...(gifSearchEnabled ? ["existing"] : []), "general"] as const).map(provider => <button
-                  key={provider} type="button" role="radio" aria-checked={gifProvider === provider}
-                  className={gifProvider === provider ? "is-selected" : ""}
-                  onClick={() => setGifProvider(provider as "existing" | "general")}>
-                  {provider === "general" ? (getActiveLocale() === "ru" ? "Обычные" : "General") : (getActiveLocale() === "ru" ? "Взрослые" : "Adult")}
-                </button>)}
-              </div>
-              <button type="button" onClick={() => setShowGifSearch(false)}>{getActiveLocale() === "ru" ? "Закрыть" : "Close"}</button>
-            </div>
-            {gifProvider === "general" ? <GeneralGifPicker disabled={sending || !online} onSend={handleSend} onClose={() => setShowGifSearch(false)} /> : <>
+            {gifProvider === "general" ? <GeneralGifPicker
+              controls={<div className="chat-gif-toolbar">{gifSourceSwitch}{gifCloseButton}</div>}
+              disabled={sending || !online} onSend={handleSend} onClose={() => setShowGifSearch(false)}
+            /> : <>
             <input
               className="chat-gif-input"
               type="text"
@@ -988,6 +992,8 @@ function ChatRoom({
               aria-label={tr("Search GIFs")}
               autoFocus
             />
+            <div className="chat-gif-toolbar">
+              {gifSourceSwitch}
             <div className="chat-gif-chips" role="radiogroup" aria-label={tr("Sort GIFs")}>
               {GIF_ORDERS.map((opt) => (
                 <button
@@ -998,9 +1004,11 @@ function ChatRoom({
                   className={`chat-gif-chip pressable ${gifOrder === opt.key ? "is-on" : ""}`}
                   onClick={() => setGifOrder(opt.key)}
                 >
-                  {tr(opt.label)}
+                  {getActiveLocale() === "ru" ? ({ trending: "Популярное", top: "Лучшее", latest: "Новое" }[opt.key] || tr(opt.label)) : tr(opt.label)}
                 </button>
               ))}
+            </div>
+              {gifCloseButton}
             </div>
             <div
               className="chat-gif-grid"
