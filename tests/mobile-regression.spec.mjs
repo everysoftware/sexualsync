@@ -4410,7 +4410,7 @@ test("Sext keeps a half-typed draft across a reload and drops it once sent", asy
   await expect(page.getByPlaceholder(/Message Jordan/)).toHaveValue("");
 });
 
-for (const viewport of [{ width: 430, height: 480 }, { width: 1280, height: 800 }]) {
+for (const viewport of [{ width: 430, height: 900 }, { width: 430, height: 480 }, { width: 1280, height: 800 }]) {
   test(`GIF browser uses conversation space at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize({ width: 430, height: 900 });
     await mockApi(page);
@@ -4425,12 +4425,15 @@ for (const viewport of [{ width: 430, height: 480 }, { width: 1280, height: 800 
     await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
     await page.getByRole("radio", { name: "General GIFs — GIPHY" }).click();
     const search = page.getByRole("searchbox", { name: "Search general GIFs" });
+    await expect.poll(async () => (await page.locator(".chat-gif-panel").boundingBox()).height).toBeLessThan(180);
     await search.fill("cats");
     await expect(page.locator(".general-gif-grid button")).toHaveCount(30);
     await page.setViewportSize(viewport);
     const results = page.locator(".general-gif-results");
     await expect.poll(async () => (await results.boundingBox()).height).toBeGreaterThan(150);
-    await expect(page.locator(".chat-thread")).toBeHidden();
+    await expect(page.locator(".chat-thread")).toBeVisible();
+    await expect.poll(async () => (await page.locator(".chat-thread").boundingBox()).height).toBeGreaterThanOrEqual(48);
+    expect((await page.locator(".chat-gif-panel").boundingBox()).height).toBeLessThanOrEqual(420);
     await expect(page.getByRole("checkbox")).toHaveCount(0);
     await results.evaluate(element => { element.scrollTop = 300; });
     expect(await results.evaluate(element => element.scrollTop)).toBeGreaterThan(0);

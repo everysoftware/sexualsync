@@ -1067,9 +1067,9 @@
   .general-gif-source-actions .chat-gif-close::after { content: "×"; font-size: 23px; }
 }
 
-/* A GIF browser owns the conversation area until closed. Only results scroll. */
-.chat-stage.has-gif-picker .chat-thread { display: none; }
-.chat-stage.has-gif-picker .chat-gif-panel { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; max-height: none; overflow: hidden; }
+/* Keep conversation context above a bounded GIF browser. Only results scroll. */
+.chat-stage.has-gif-picker .chat-thread { flex: 1 1 0; min-height: 48px; }
+.chat-stage.has-gif-picker .chat-gif-panel { display: flex; flex-direction: column; flex: 0 1 clamp(260px, calc(var(--chat-vh, 100svh) * .48), 420px); min-height: 0; max-height: 420px; overflow: hidden; }
 .chat-stage.has-gif-picker .chat-composer { flex-shrink: 0; }
 .chat-gif-panel > .chat-gif-input, .chat-gif-panel > .chat-gif-toolbar { flex-shrink: 0; }
 .chat-gif-panel > .chat-gif-grid { flex: 1 1 0; min-height: 0; max-height: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -1087,5 +1087,9 @@
 .general-gif-inline > .general-gif-ratings small { display: none; }
 .general-gif-tools { overflow: visible; flex-wrap: nowrap; }
 .general-gif-credit { margin-top: 6px; font-size: 10px; }
-/* Reclaim the room heading while picking; keep the status-bar safe area. */
-.app-shell-main:has(.has-gif-picker) > .screen-header { display: none; }
+/* The keyboard needs more of the reduced viewport; keep a slice of history. */
+:root[data-chat-kb="1"] .app-shell-main:has(.has-gif-picker) > .screen-header { display: none; }
+:root[data-chat-kb="1"] .chat-stage.has-gif-picker .chat-gif-panel { flex-basis: min(320px, calc(var(--chat-vh, 100svh) * .66)); max-height: 320px; }
+.chat-stage.has-gif-picker .chat-gif-panel:has(.chat-gif-input:placeholder-shown) { flex-basis: 165px; max-height: 165px; }
+
+.chat-stage.has-gif-picker .chat-gif-panel:has(.chat-gif-input:placeholder-shown):has(.general-gif-settings[aria-expanded="true"]) { flex-basis: 230px; max-height: 230px; }
