@@ -989,9 +989,9 @@ function ChatRoom({
           </div>
         )}
         {showGifSearch && (
-          <div className="chat-gif-panel" role="group" aria-label={tr("Search GIFs")}>
+          <div key={gifProvider} className="chat-gif-panel" role="group" aria-label={tr("Search GIFs")}>
             {gifProvider === "general" ? <GeneralGifPicker
-              controls={<div className="chat-gif-toolbar">{gifCloseButton}{gifSourceSwitch}</div>}
+              controls={<>{gifCloseButton}{gifSourceSwitch}</>}
               disabled={sending || !online} onSend={handleSend} onClose={() => setShowGifSearch(false)}
             /> : <>
             <input

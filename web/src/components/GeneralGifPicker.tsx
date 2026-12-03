@@ -12,17 +12,15 @@ export default function GeneralGifPicker({ onSend, disabled, onClose, controls }
   const { locale } = useLocale();
   const ru = locale === "ru";
   const [ratings, setRatings] = useState<string[]>(() => {
-    if (typeof window === "undefined") return ["g"];
+    if (typeof window === "undefined") return [...RATINGS];
     try {
-      const saved = JSON.parse(localStorage.getItem("ss:giphy:ratings") || "null");
-      if (Array.isArray(saved)) return RATINGS.filter(r => saved.includes(r));
-      const previous = localStorage.getItem("ss:giphy:rating") || "g";
-      return previous === "all" ? [...RATINGS] : RATINGS.slice(0, Math.max(0, RATINGS.indexOf(previous as typeof RATINGS[number])) + 1);
-    } catch { return ["g"]; }
+      const saved = JSON.parse(localStorage.getItem("ss:giphy:ratings:v2") || "null");
+      return Array.isArray(saved) ? RATINGS.filter(r => saved.includes(r)) : [...RATINGS];
+    } catch { return [...RATINGS]; }
   });
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const rating = [...RATINGS].reverse().find(r => ratings.includes(r)) || "g";
+  const rating = ratings.length === RATINGS.length ? "all" : [...RATINGS].reverse().find(r => ratings.includes(r)) || "g";
   const selectedRatings = ratings.join(",");
   const [key, setKey] = useState("");
   const [query, setQuery] = useState("");
@@ -73,19 +71,21 @@ export default function GeneralGifPicker({ onSend, disabled, onClose, controls }
   }
   return <div className="general-gif-inline">
       <input className="chat-gif-input" autoFocus value={query} onChange={e => { setItems([]); setStatus(""); setOffset(0); setHasMore(false); setQuery(e.target.value); }} placeholder={ru ? "Объятия, котики, радость…" : "Hugs, cats, happiness…"} aria-label={ru ? "Поиск обычных GIF" : "Search general GIFs"} />
-      {controls}
+      <div className="general-gif-tools">
       <fieldset className="general-gif-ratings">
-        <legend>{ru ? "Показывать рейтинги" : "Include ratings"}</legend>
-        <div className="general-gif-rating-options">{RATINGS.map((value, index) => <label key={value} className="general-gif-rating-option">
+        <legend className="sr-only">{ru ? "Показывать рейтинги" : "Include ratings"}</legend>
+        <div className="general-gif-rating-options">{RATINGS.map((value, index) => <label key={value} className="general-gif-rating-option" title={(ru ? ["Для всех", "Мягкие темы", "От 13 лет", "Взрослые темы"] : ["All ages", "Parental guidance", "Ages 13+", "Mature themes"])[index]}>
           <input type="checkbox" checked={ratings.includes(value)} onChange={() => {
             const next = RATINGS.filter(r => r === value ? !ratings.includes(r) : ratings.includes(r));
             setRatings(next); setOffset(0); setItems([]); setStatus(""); setHasMore(false);
-            try { localStorage.setItem("ss:giphy:ratings", JSON.stringify(next)); } catch { /* Optional device preference. */ }
+            try { localStorage.setItem("ss:giphy:ratings:v2", JSON.stringify(next)); } catch { /* Optional device preference. */ }
           }} />
           <span className="general-gif-rating-check" aria-hidden="true">✓</span>
           <span><strong>{value.toUpperCase()}</strong><small>{(ru ? ["Для всех", "Мягкие темы", "От 13 лет", "Взрослые темы"] : ["All ages", "Parental guidance", "Ages 13+", "Mature themes"])[index]}</small></span>
         </label>)}</div>
       </fieldset>
+      <div className="general-gif-source-actions">{controls}</div>
+      </div>
       <p className="chat-gif-hint" role="status">{!ratings.length ? (ru ? "Выберите хотя бы один рейтинг." : "Select at least one rating.") : status || (!query.trim() ? (ru ? "Что хотите отправить?" : "What would you like to send?") : "")}</p>
       <div className="general-gif-grid">{items.map(g => <button type="button" disabled={disabled || sending} key={g.id} onClick={() => void send(g.url)} aria-label={g.title || "GIF"}><img src={g.preview} alt={g.title || "GIF"} loading="lazy" referrerPolicy="no-referrer" /></button>)}</div>
       {hasMore && <button className="general-gif-more" type="button" disabled={status === (ru ? "Поиск…" : "Searching…")} onClick={() => setOffset(n => n + 50)}>{ru ? "Показать ещё" : "Show more"}</button>}

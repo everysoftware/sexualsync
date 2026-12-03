@@ -1048,3 +1048,13 @@
 .chat-gif-toolbar .chat-gif-close { flex-shrink: 0; margin-left: auto; padding: 8px; color: var(--cream-muted); font-size: 13px; }
 
 .chat-gif-source-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Keep ordinary GIF filters beside their source controls, with no empty header row. */
+.general-gif-tools { display: flex; align-items: center; gap: 12px; margin: 10px 0; overflow-x: auto; scrollbar-width: none; }
+.general-gif-tools::-webkit-scrollbar { display: none; }
+.general-gif-tools .general-gif-ratings { margin: 0; flex-shrink: 0; }
+.general-gif-tools .general-gif-rating-options { display: flex; gap: 6px; }
+.general-gif-tools .general-gif-rating-option { gap: 6px; padding: 8px 10px; min-height: 44px; border-radius: 999px; }
+.general-gif-tools .general-gif-rating-option small { display: none; }
+.general-gif-source-actions { display: flex; align-items: center; flex-shrink: 0; gap: 12px; margin-left: auto; }
+.general-gif-source-actions .chat-gif-close { padding: 8px; color: var(--cream-muted); font-size: 13px; }
