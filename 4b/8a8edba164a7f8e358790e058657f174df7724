@@ -1,0 +1,40 @@
+web/src/lib/__tests__/dashboard-locale.test.ts
+  s_0c40d7f9f9872e::t_b555b7f8ded4b1 1-5
+  s_0c40d7f9f9872e::t_f3919b327dc8ca 22
+  s_0c40d7f9f9872e::t_ef8d711cd687ea 6-21,23-26
+web/src/app/sexboard/_sexboard-body.tsx
+  s_0c40d7f9f9872e::t_505a9740d58d26 947,968,977,1038
+web/src/app/sexboard/_sexboard-helpers.ts
+  s_0c40d7f9f9872e::t_9c93776fe1cbff 20,54,170-173
+web/src/components/LiveActivityToast.tsx
+  s_0c40d7f9f9872e::t_0cca031e727877 14,447
+web/src/lib/act-label.ts
+  s_0c40d7f9f9872e::t_e184547e665d6d 30
+web/src/lib/activity.ts
+  s_0c40d7f9f9872e::t_285d7610be804c 342-346
+web/src/locales/ru-common.json
+  s_0c40d7f9f9872e::t_1429b059e28cac 651-652
+web/src/locales/ru-home-chat.json
+  s_0c40d7f9f9872e::t_d71dccd2bef05e 678
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4b8a8edba164a7f8e358790e058657f174df7724",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
