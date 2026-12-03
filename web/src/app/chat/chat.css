@@ -1063,8 +1063,8 @@
   .general-gif-tools .general-gif-rating-options { display: grid; grid-template-columns: repeat(2, 1fr); }
   .general-gif-tools .general-gif-rating-option { padding: 6px 8px; gap: 5px; }
   .general-gif-source-actions { gap: 4px; }
-  .general-gif-source-actions .chat-gif-close { font-size: 0; padding: 4px; }
-  .general-gif-source-actions .chat-gif-close::after { content: "×"; font-size: 23px; }
+  .general-gif-source-actions .chat-gif-close span { display: none; }
+
 }
 
 /* Keep conversation context above a bounded GIF browser. Only results scroll. */
@@ -1089,7 +1089,18 @@
 .general-gif-credit { margin-top: 6px; font-size: 10px; }
 /* The keyboard needs more of the reduced viewport; keep a slice of history. */
 :root[data-chat-kb="1"] .app-shell-main:has(.has-gif-picker) > .screen-header { display: none; }
-:root[data-chat-kb="1"] .chat-stage.has-gif-picker .chat-gif-panel { flex-basis: min(320px, calc(var(--chat-vh, 100svh) * .66)); max-height: 320px; }
-.chat-stage.has-gif-picker .chat-gif-panel:has(.chat-gif-input:placeholder-shown) { flex-basis: 165px; max-height: 165px; }
+:root[data-chat-kb="1"] .chat-stage.has-gif-picker .chat-gif-panel:not(.is-expanded) { flex-basis: min(320px, calc(var(--chat-vh, 100svh) * .66)); max-height: 320px; }
+.chat-stage.has-gif-picker .chat-gif-panel:not(.is-expanded):has(.chat-gif-input:placeholder-shown) { flex-basis: 165px; max-height: 165px; }
 
-.chat-stage.has-gif-picker .chat-gif-panel:has(.chat-gif-input:placeholder-shown):has(.general-gif-settings[aria-expanded="true"]) { flex-basis: 230px; max-height: 230px; }
+.chat-stage.has-gif-picker .chat-gif-panel:not(.is-expanded):has(.chat-gif-input:placeholder-shown):has(.general-gif-settings[aria-expanded="true"]) { flex-basis: 230px; max-height: 230px; }
+
+/* Hide rather than unmount the composer, preserving its draft and selection. */
+.chat-stage.has-gif-picker .chat-composer { display: none; }
+.chat-gif-close { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; }
+.chat-gif-expand { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; color: var(--cream-muted); border: 1px solid var(--hairline-strong); border-radius: 50%; }
+.chat-gif-expand[aria-expanded="true"] { color: var(--accent); background: var(--accent-mist); }
+.chat-gif-expand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chat-stage.has-gif-picker.is-gif-expanded .chat-thread { display: none; }
+.chat-stage.has-gif-picker.is-gif-expanded .chat-gif-panel { flex: 1 1 0; max-height: none; }
+.app-shell-main:has(.is-gif-expanded) > .screen-header { display: none; }
+@media (max-width: 520px) { .chat-gif-close span { display: none; } .chat-gif-close { min-width: 36px; } }

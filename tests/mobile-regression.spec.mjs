@@ -4422,6 +4422,7 @@ for (const viewport of [{ width: 430, height: 900 }, { width: 430, height: 480 }
     } }));
     await page.route("https://media.giphy.com/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"><rect width="200" height="160" fill="#d39ba9"/></svg>' }));
     await page.goto("/chat");
+    await page.getByPlaceholder(/Message Jordan/).fill("Unsent draft");
     await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
     await page.getByRole("radio", { name: "General GIFs — GIPHY" }).click();
     const search = page.getByRole("searchbox", { name: "Search general GIFs" });
@@ -4439,7 +4440,7 @@ for (const viewport of [{ width: 430, height: 900 }, { width: 430, height: 480 }
     expect(await results.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
     expect(await page.locator(".chat-gif-panel").evaluate(element => element.scrollTop)).toBe(0);
     await expect(search).toBeInViewport();
-    await expect(page.locator(".chat-composer")).toBeInViewport();
+    await expect(page.locator(".chat-composer")).toBeHidden();
     const settings = page.getByRole("button", { name: "GIF settings" });
     await settings.click();
     await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(4);
@@ -4448,7 +4449,15 @@ for (const viewport of [{ width: 430, height: 900 }, { width: 430, height: 480 }
     await search.focus();
     await search.press("Enter");
     await expect(search).not.toBeFocused();
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    const boundedHeight = (await page.locator(".chat-gif-panel").boundingBox()).height;
+    await page.getByRole("button", { name: "Expand GIF search", exact: true }).click();
+    await expect(page.locator(".chat-thread")).toBeHidden();
+    expect((await page.locator(".chat-gif-panel").boundingBox()).height).toBeGreaterThan(boundedHeight + 30);
+    await page.getByRole("button", { name: "Collapse GIF search", exact: true }).click();
+    await expect(page.locator(".chat-thread")).toBeVisible();
+    await page.getByRole("button", { name: "Back to messages", exact: true }).click();
+    await expect(page.locator(".chat-composer")).toBeVisible();
+    await expect(page.getByPlaceholder(/Message Jordan/)).toHaveValue("Unsent draft");
     await expect(page.locator(".chat-thread")).toBeVisible();
   });
 }

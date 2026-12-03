@@ -275,6 +275,7 @@ function ChatRoom({
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showGifSearch, setShowGifSearch] = useState(false);
+  const [gifExpanded, setGifExpanded] = useState(false);
   const [gifProvider, setGifProvider] = useState<"existing" | "general">("existing");
   const [gifSearchEnabled, setGifSearchEnabled] = useState(false);
   const [gifQuery, setGifQuery] = useState("");
@@ -851,7 +852,20 @@ function ChatRoom({
       </button>)}
     </div>
   );
-  const gifCloseButton = <button className="chat-gif-close" aria-label={getActiveLocale() === "ru" ? "Закрыть" : "Close"} type="button" onClick={() => setShowGifSearch(false)}>{getActiveLocale() === "ru" ? "Закрыть" : "Close"}</button>;
+  const closeGifSearch = () => { setShowGifSearch(false); setGifExpanded(false); };
+  const gifBackLabel = getActiveLocale() === "ru" ? "Назад к переписке" : "Back to messages";
+  const gifCloseButton = <button className="chat-gif-close" aria-label={gifBackLabel} title={gifBackLabel} type="button" onClick={closeGifSearch}>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6M8 12h12" /></svg>
+    <span>{getActiveLocale() === "ru" ? "Назад" : "Back"}</span>
+  </button>;
+  const gifExpandLabel = gifExpanded
+    ? (getActiveLocale() === "ru" ? "Свернуть поиск GIF" : "Collapse GIF search")
+    : (getActiveLocale() === "ru" ? "Развернуть поиск GIF" : "Expand GIF search");
+  const gifExpandButton = <button type="button" className="chat-gif-expand" onClick={() => setGifExpanded(v => !v)} aria-label={gifExpandLabel} title={gifExpandLabel} aria-expanded={gifExpanded}>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={gifExpanded ? "M4 9h5V4m11 11h-5v5M9 9 3 3m12 12 6 6" : "M9 3H3v6m12 12h6v-6M3 3l6 6m12 12-6-6"} />
+    </svg>
+  </button>;
 
   return (
     <AppShell>
@@ -868,7 +882,7 @@ function ChatRoom({
           : tr("Presence unavailable")}
       />
       {!showGifSearch && <PartnerTurnOns workspaceId={workspace.id} variant="strip" />}
-      <div className={`chat-stage${showGifSearch ? " has-gif-picker" : ""}`}>
+      <div className={`chat-stage${showGifSearch ? " has-gif-picker" : ""}${showGifSearch && gifExpanded ? " is-gif-expanded" : ""}`}>
         <div className="chat-thread" role="log" aria-label={tr("Messages")} ref={threadRef}>
           {/* column-reverse: the DOM-first child renders at the visual BOTTOM, so
               the typing row sits just under the newest message, and the groups are
@@ -988,10 +1002,10 @@ function ChatRoom({
           </div>
         )}
         {showGifSearch && (
-          <div key={gifProvider} className="chat-gif-panel" role="group" aria-label={tr("Search GIFs")}>
+          <div key={gifProvider} className={`chat-gif-panel${gifExpanded ? " is-expanded" : ""}`} role="group" aria-label={tr("Search GIFs")}>
             {gifProvider === "general" ? <GeneralGifPicker
-              controls={<>{gifCloseButton}{gifSourceSwitch}</>}
-              disabled={sending || !online} onSend={handleSend} onClose={() => setShowGifSearch(false)}
+              controls={<>{gifCloseButton}{gifExpandButton}{gifSourceSwitch}</>}
+              disabled={sending || !online} onSend={handleSend} onClose={closeGifSearch}
             /> : <>
             <input
               className="chat-gif-input"
@@ -1020,6 +1034,7 @@ function ChatRoom({
               ))}
             </div>
               {gifCloseButton}
+              {gifExpandButton}
               {gifSourceSwitch}
             </div>
             <div
@@ -1136,7 +1151,7 @@ function ChatRoom({
                   aria-label={online ? tr("Search GIFs") : tr("Search GIFs (needs a connection)")}
                   aria-pressed={showGifSearch}
                   disabled={!online}
-                  onClick={() => { if (!gifSearchEnabled) setGifProvider("general"); setShowGifSearch((v) => !v); setShowEmoji(false); setShowPrompts(false); }}
+                  onClick={() => { if (!gifSearchEnabled) setGifProvider("general"); setGifExpanded(false); setShowGifSearch((v) => !v); setShowEmoji(false); setShowPrompts(false); }}
                 >{tr("GIF")} </button>
               )}
             </>
