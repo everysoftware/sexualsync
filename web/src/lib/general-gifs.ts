@@ -7,3 +7,9 @@ export function safeGeneralGifUrl(value: string): string {
       && u.pathname.startsWith("/media/") && /\.gif$/i.test(u.pathname) ? u.href : "";
   } catch { return ""; }
 }
+
+export function generalGifSearchParams(key: string, query: string, language: string, rating: string): URLSearchParams {
+  const params = new URLSearchParams({ api_key: key, q: query, limit: "20", lang: language });
+  if (rating !== "all") params.set("rating", ["g", "pg", "pg-13", "r"].includes(rating) ? rating : "g");
+  return params;
+}

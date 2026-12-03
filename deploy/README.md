@@ -62,7 +62,7 @@ The nginx domain will then point to the old instance on port 8788. Restore the f
 
 ## Ordinary GIF search, email language and feedback
 
-The optional smile-button picker uses the GIPHY client Search API with rating G. Set `GIPHY_PUBLIC_API_KEY` in server `.env.selfhost`, then recreate the Compose service. This is intentionally a public browser API key; never put an unrelated secret in this variable. No provider request happens until the user opens ordinary search and enters a query. Existing GIF search remains separate. Beta GIPHY quotas apply.
+The single inline GIF picker offers the existing provider and ordinary GIPHY search. GIPHY defaults to rating G, with a device-local selector for G/PG/PG-13/R/all ratings. Set `GIPHY_PUBLIC_API_KEY` in server `.env.selfhost`, then recreate the Compose service. This is intentionally a public browser API key; never put an unrelated secret in this variable. No provider request happens until the user opens ordinary search and enters a query. Existing GIF search remains separate. Beta GIPHY quotas apply.
 
 Email templates default to Russian. Set `EMAIL_LOCALE=en` for English. The application does not send feedback to upstream: records stay in the encrypted filesystem store and are visible in `/admin` to the account specified by `SEXUALSYNC_ADMIN_EMAIL`. Configure that variable deliberately for the intended administrator. Feedback is limited to 200 records per workspace and pruned after 180 days on new submissions; it is not automatically emailed.
 

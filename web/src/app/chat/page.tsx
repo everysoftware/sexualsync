@@ -275,6 +275,7 @@ function ChatRoom({
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [showEmoji, setShowEmoji] = useState(false);
   const [showGifSearch, setShowGifSearch] = useState(false);
+  const [gifProvider, setGifProvider] = useState<"existing" | "general">("existing");
   const [gifSearchEnabled, setGifSearchEnabled] = useState(false);
   const [gifQuery, setGifQuery] = useState("");
   const [gifResults, setGifResults] = useState<RedgifsSearchResult[]>([]);
@@ -505,7 +506,7 @@ function ChatRoom({
   // Opening the picker (or an empty box) loads the default seed; an in-flight
   // request is aborted when the query changes or the picker closes.
   useEffect(() => {
-    if (!showGifSearch) return;
+    if (!showGifSearch || gifProvider !== "existing") return;
     const query = gifQuery.trim();
     // Nothing until the user actually searches — no default feed on open.
     // An empty box shows nothing; the render derives that, so no state to clear.
@@ -529,7 +530,7 @@ function ChatRoom({
       });
     }, 280);
     return () => { cancelled = true; controller.abort(); window.clearTimeout(timer); };
-  }, [showGifSearch, gifQuery, gifOrder]);
+  }, [showGifSearch, gifQuery, gifOrder, gifProvider]);
 
   const gifLoading = Boolean(gifQuery.trim()) && gifResultsKey !== `${gifQuery.trim()}|${gifOrder}`;
 
@@ -966,6 +967,16 @@ function ChatRoom({
         )}
         {showGifSearch && (
           <div className="chat-gif-panel" role="group" aria-label={tr("Search GIFs")}>
+            <div className="chat-gif-provider-row">
+              <label>{getActiveLocale() === "ru" ? "Источник" : "Source"}
+                <select value={gifProvider} onChange={e => setGifProvider(e.target.value as "existing" | "general")}>
+                  {gifSearchEnabled && <option value="existing">{getActiveLocale() === "ru" ? "Взрослые" : "Adult"}</option>}
+                  <option value="general">{getActiveLocale() === "ru" ? "Обычные — GIPHY" : "General — GIPHY"}</option>
+                </select>
+              </label>
+              <button type="button" onClick={() => setShowGifSearch(false)}>{getActiveLocale() === "ru" ? "Закрыть" : "Close"}</button>
+            </div>
+            {gifProvider === "general" ? <GeneralGifPicker disabled={sending || !online} onSend={handleSend} onClose={() => setShowGifSearch(false)} /> : <>
             <input
               className="chat-gif-input"
               type="text"
@@ -1018,6 +1029,7 @@ function ChatRoom({
                 ))
               )}
             </div>
+            </>}
           </div>
         )}
         {showPrompts && !editingId && sextPrompts.length > 0 && (
@@ -1095,19 +1107,18 @@ function ChatRoom({
               >
                 😈
               </button>
-              {gifSearchEnabled && (
+              {(
                 <button
                   type="button"
                   className={`chat-attach chat-gif-toggle pressable ${showGifSearch ? "is-on" : ""}`}
                   aria-label={online ? tr("Search GIFs") : tr("Search GIFs (needs a connection)")}
                   aria-pressed={showGifSearch}
                   disabled={!online}
-                  onClick={() => { setShowGifSearch((v) => !v); setShowEmoji(false); }}
+                  onClick={() => { if (!gifSearchEnabled) setGifProvider("general"); setShowGifSearch((v) => !v); setShowEmoji(false); }}
                 >{tr("GIF")} </button>
               )}
             </>
           )}
-          {!editingId && <GeneralGifPicker disabled={sending || !online} onSend={handleSend} />}
           <Composer
             ref={composerRef}
             workspaceId={workspace.id}
