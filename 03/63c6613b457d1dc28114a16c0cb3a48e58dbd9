@@ -1,0 +1,90 @@
+functions/api/_llm.js
+  s_0c40d7f9f9872e::t_591c42f8e77a54 191-194
+tests/unit/deploy-update.test.mjs
+  s_0c40d7f9f9872e::t_4763b71babfb18 1-9,11-17,19-51,60
+  s_0c40d7f9f9872e::t_a2a5a2a5792e1e 10,18,52-59
+selfhost/lib/env-bindings.mjs
+  s_0c40d7f9f9872e::t_0ecf95dcff47ec 16,111-118,129
+  s_0c40d7f9f9872e::t_ab8ffe0cbbf13b 10-11
+  s_0c40d7f9f9872e::t_d6f938bc64c890 37-41,105
+selfhost/server.mjs
+  s_0c40d7f9f9872e::t_0ecf95dcff47ec 193-196,312-316
+deploy/dispatch.sh
+  s_0c40d7f9f9872e::t_d0ffa0f73fb828 19
+scripts/build.mjs
+  s_0c40d7f9f9872e::t_9cc08b290c3388 19-27
+  s_0c40d7f9f9872e::t_e7891acea4edd5 14-18
+web/src/app/admin/page.tsx
+  s_0c40d7f9f9872e::t_bf67d15d5562d6 2,196,229,235-236,240,258,276-277,282-283,288-291,340,364,386-387,439,512,544,557,588-589,595-598,645,651,662
+  s_0c40d7f9f9872e::t_a59dc5c58a44c4 256,284
+selfhost/test/postgres-kv.test.mjs
+  s_0c40d7f9f9872e::t_9f43515507e3cd 1-14,33-60,62-92
+  s_0c40d7f9f9872e::t_860b0f9b71cc9d 15-28,30-32,61
+  s_0c40d7f9f9872e::t_aad758014bde33 29
+tests/unit/admin-status.test.mjs
+  s_0c40d7f9f9872e::t_ca990213fd8e69 31-32,36
+  s_0c40d7f9f9872e::t_b28336fbd99557 33
+  s_0c40d7f9f9872e::t_a59dc5c58a44c4 1-30,34-35,37-49
+Dockerfile
+  s_0c40d7f9f9872e::t_d6f938bc64c890 17,31-32
+  s_0c40d7f9f9872e::t_e9e573b1e67bef 18
+deploy/update.sh
+  s_0c40d7f9f9872e::t_d0ffa0f73fb828 9-31,34,39-41
+deploy/compose.yml
+  s_0c40d7f9f9872e::t_f6389243cb19be 16-18,28-32
+functions/api/admin/dashboard.js
+  s_0c40d7f9f9872e::t_ca990213fd8e69 36-45,177-185
+  s_0c40d7f9f9872e::t_591c42f8e77a54 136-138,141,143,147-148,150,157,167,175-176,186,213,217,257,262,264,275,279
+functions/api/_state.js
+  s_0c40d7f9f9872e::t_ab8ffe0cbbf13b 110,184,255,257
+  s_0c40d7f9f9872e::t_0ecf95dcff47ec 19,41,191-193,254,256
+  s_0c40d7f9f9872e::t_05cd325eb31798 258
+selfhost/adapters/kv-postgres.mjs
+  s_0c40d7f9f9872e::t_860b0f9b71cc9d 56,88
+  s_0c40d7f9f9872e::t_0ecf95dcff47ec 1-55,57-87,89-96
+selfhost/scripts/postgres-store.mjs
+  s_0c40d7f9f9872e::t_8121cbdf7e185c 85-101,124
+  s_0c40d7f9f9872e::t_591c42f8e77a54 1-84,102-123,125-138
+functions/api/_kv.js
+  s_0c40d7f9f9872e::t_0ecf95dcff47ec 113-114,129-130
+deploy/backup.sh
+  s_0c40d7f9f9872e::t_d6f938bc64c890 1-23
+web/src/locales/ru-admin.json
+  s_0c40d7f9f9872e::t_a59dc5c58a44c4 166-178
+  s_0c40d7f9f9872e::t_c81eedae2c897a 1-165,179
+selfhost/test/session-secret.test.mjs
+  s_0c40d7f9f9872e::t_49a4b582d5da40 62,65-68
+.env.selfhost.example
+  s_0c40d7f9f9872e::t_8fbe0b82f8acea 10-11,154,156-159
+.github/workflows/docker-publish.yml
+  s_0c40d7f9f9872e::t_3818d5f53fba4d 33,59-60,81-92,94,106
+deploy/README.md
+  s_0c40d7f9f9872e::t_6e74b67e1d5c06 35-36,72-81
+package-lock.json
+  s_0c40d7f9f9872e::t_58fc18c09023cd 11-12,1714-1859
+package.json
+  s_0c40d7f9f9872e::t_a7065bb2544900 24-25
+web/src/lib/locale-string.ts
+  s_0c40d7f9f9872e::t_30c84a3ccbbdd4 1,11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0363c6613b457d1dc28114a16c0cb3a48e58dbd9",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
