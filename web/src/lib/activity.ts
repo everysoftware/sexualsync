@@ -339,3 +339,8 @@ function compactLabel(item: ActivityItem, count: number) {
   }
   return item.label;
 }
+
+/** Derive known event text from stable identifiers, including older stored labels. */
+export function activityDisplayLabel(item: Pick<ActivityItem, "resource" | "action" | "actorName" | "label">): string {
+  return textForActivityEvent(item.resource, item.action, item.actorName) || tr(item.label);
+}

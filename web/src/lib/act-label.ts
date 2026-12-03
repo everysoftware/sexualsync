@@ -27,8 +27,7 @@ function consumeEmojiSuffix(chars: string[], index: number) {
 }
 
 function isEmojiish(char?: string) {
-  const code = char?.codePointAt(0) || 0;
-  return code > 255;
+  return Boolean(char && /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(char));
 }
 
 function isEmojiModifier(char?: string) {

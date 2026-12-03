@@ -944,7 +944,7 @@ function buildHandoffs({
         href,
         eyebrow: tr("{p0} sent an Ask", { p0: request.requesterName || partnerName }),
         title,
-        body: tr("{p0} · waiting for your yes, no, or counter.", { p0: timingLabel }),
+        body: tr("{p0} · waiting for your yes, no, or counter.", { p0: tr(timingLabel) }),
         action: "Reply",
       });
       return;
@@ -965,7 +965,7 @@ function buildHandoffs({
           title,
           body: decideNow
             ? tr("Still a maybe from earlier — yes or no?")
-            : tr("Maybe · decide closer to {p0}.", { p0: timingLabel.toLowerCase() }),
+            : tr("Maybe · decide closer to {p0}.", { p0: tr(timingLabel.toLowerCase()) }),
           action: decideNow ? tr("Decide") : tr("Decide now"),
         });
       } else {
@@ -974,7 +974,7 @@ function buildHandoffs({
           href,
           eyebrow: tr("You sent an Ask"),
           title,
-          body: tr("{p0} said maybe · deciding by {p1}.", { p0: partnerName, p1: timingLabel.toLowerCase() }),
+          body: tr("{p0} said maybe · deciding by {p1}.", { p0: partnerName, p1: tr(timingLabel.toLowerCase()) }),
           action: "Nudge",
         });
       }
@@ -1035,7 +1035,7 @@ function buildHandoffs({
           ? approvedRequestBody(request)
           : request.status === "reviewed" && pendingCounter
           ? tr("Counter offered.")
-          : `${askStatusLabel(request, { mine: false, partnerName }).label} · ${timingLabel}`,
+          : `${askStatusLabel(request, { mine: false, partnerName }).label} · ${tr(timingLabel)}`,
         action,
         actionGlow: approvedSexAct && request.status === "on_deck",
         morph: approvedSexAct,

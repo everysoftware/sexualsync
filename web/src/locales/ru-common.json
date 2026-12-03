@@ -648,5 +648,6 @@
   "sexualsync.evsoft.dev is a private instance of this fork. You can run your own instance from the public code.": "sexualsync.evsoft.dev — частный экземпляр этого форка. Вы можете запустить собственный экземпляр из открытого исходного кода.",
   "Loading media…": "Загрузка вложения…",
   "Retry playback": "Повторить воспроизведение",
-  "Play media": "Воспроизвести"
+  "Play media": "Воспроизвести",
+  "Open source under the PolyForm Noncommercial license — free to run for the two of you, not to resell. sexualsync.evsoft.dev is a private instance of this fork. You can run your own instance from the public code.": "Открытый код по лицензии PolyForm Noncommercial: можно бесплатно запустить для своей пары, но не перепродавать. sexualsync.evsoft.dev — частный экземпляр этого форка. Вы можете запустить свой экземпляр из открытого кода."
 }

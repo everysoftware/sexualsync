@@ -17,6 +17,7 @@ import type {
   Workspace,
 } from "@/lib/types";
 import { currentTimingLabel as currentRequestTimingLabel } from "@/lib/request-state";
+import { splitActLabel } from "@/lib/act-label";
 import { normalizeEmail } from "@/lib/workspace";
 
 export {
@@ -50,7 +51,7 @@ export function hasJoinedPartner(workspace: Workspace, myEmail: string): boolean
 }
 
 export function approvedRequestBody(request: RequestRecord): string {
-  return tr("Approved for {p0}.", { p0: currentRequestTimingLabel(request).toLowerCase() });
+  return tr("Approved for {p0}.", { p0: tr(currentRequestTimingLabel(request).toLowerCase()) });
 }
 
 export function blindRevealHasTwoAnswers(reveal: BlindReveal): boolean {
@@ -166,6 +167,8 @@ export function compactScheduledLabel(label: string) {
 
 export function requestTitle(request: RequestRecord): string {
   if (request.categories.length === 0) return tr("Ask");
-  if (request.categories.length === 1) return request.categories[0];
-  return `${request.categories[0]} +${request.categories.length - 1}`;
+  const { emoji, text } = splitActLabel(request.categories[0]);
+  const label = [emoji, text].filter(Boolean).join(" ");
+  if (request.categories.length === 1) return label;
+  return `${label} +${request.categories.length - 1}`;
 }

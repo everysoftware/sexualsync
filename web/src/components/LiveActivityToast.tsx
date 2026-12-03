@@ -11,6 +11,7 @@ import { getProfileCached } from "@/lib/profile-cache";
 import type { ActivityItem, ActivityResource, ActivityResponse } from "@/lib/types";
 import MoodRibbonMark from "@/components/MoodRibbonMark";
 import {
+  activityDisplayLabel,
   ACTIVITY_RESOURCE_GLYPHS,
   MOOD_MATCH_HREF,
   moodMatchCopy,
@@ -443,7 +444,7 @@ function ActivityRow({
     ? tr("Both of you")
     : actorless ? ""
     : sameEmail(item.actorEmail, myEmail) ? tr("You") : (firstName(item.actorName) || fallbackActorName || tr("Partner"));
-  const title = mood ? moodMatchCopy(item.action) : item.label;
+  const title = mood ? moodMatchCopy(item.action) : activityDisplayLabel(item);
   const meta = mood ? tr("Horny")
     : item.groupedCount && item.groupedCount > 1
     ? tr("{p0} updates - {p1}", { p0: item.groupedCount, p1: tr(item.resourceLabel) })
