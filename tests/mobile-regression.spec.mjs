@@ -4461,3 +4461,64 @@ for (const viewport of [{ width: 430, height: 900 }, { width: 430, height: 480 }
     await expect(page.locator(".chat-thread")).toBeVisible();
   });
 }
+
+test("GIF providers preserve the query and keep ordering under settings", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  await page.addInitScript(() => localStorage.setItem("sexualsync:locale", "en"));
+  await page.route("**/api/config", route => route.fulfill({ json: { appVersion: "test", gifSearch: true, giphyPublicApiKey: "fixture" } }));
+  await page.route("https://api.giphy.com/**", route => route.fulfill({ json: { data: [], pagination: { total_count: 0 } } }));
+  await page.route("**/api/redgifs?**", route => route.fulfill({ json: { results: [], pages: 1 } }));
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
+  await page.getByRole("radio", { name: "General GIFs — GIPHY" }).click();
+  await page.getByRole("searchbox", { name: "Search general GIFs" }).fill("cats & hugs");
+  await page.getByRole("radio", { name: "Adult GIFs — 18+" }).click();
+  await expect(page.getByRole("searchbox", { name: "Search GIFs", exact: true })).toHaveValue("cats & hugs");
+  await expect(page.getByRole("radiogroup", { name: "Sort GIFs" })).toHaveCount(0);
+  expect(await page.locator(".chat-gif-toolbar").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole("button", { name: "GIF settings" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Sort GIFs" })).toBeVisible();
+  await page.getByRole("radio", { name: "Latest", exact: true }).click();
+  await page.getByRole("button", { name: "GIF settings" }).click();
+  await page.getByRole("radio", { name: "General GIFs — GIPHY" }).click();
+  await expect(page.getByRole("searchbox", { name: "Search general GIFs" })).toHaveValue("cats & hugs");
+});
+
+test("Video previews bound decoder work and expose blocked autoplay", async ({ page }) => {
+  await page.setViewportSize({ width: 430, height: 900 });
+  await mockApi(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("sexualsync:locale", "en");
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException("Autoplay denied", "NotAllowedError")); };
+    HTMLMediaElement.prototype.load = function () {};
+  });
+  await page.route("**/api/config", route => route.fulfill({ json: { appVersion: "test", gifSearch: true } }));
+  await page.route("**/api/redgifs?**", route => route.fulfill({ json: { results: Array.from({ length: 30 }, (_, i) => ({ id: String(i), poster: `https://media.example.test/${i}.svg`, sd: `https://media.example.test/${i}-sd.mp4`, hd: `https://media.example.test/${i}-hd.mp4` })), pages: 1 } }));
+  await page.route("https://media.example.test/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"><rect width="200" height="160" fill="#d39ba9"/></svg>' }));
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search GIFs", exact: true }).fill("cats");
+  await expect(page.locator(".chat-gif-tile")).toHaveCount(30);
+  await expect(page.getByRole("button", { name: "Play preview" }).first()).toBeVisible();
+  expect(await page.locator(".chat-gif-tile video[src]").count()).toBeLessThanOrEqual(4);
+  expect(await page.locator(".chat-gif-tile video[src]").evaluateAll(videos => videos.every(v => v.getAttribute("src").endsWith("-sd.mp4") && v.muted && v.defaultMuted))).toBe(true);
+  await page.locator(".chat-gif-grid").evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect.poll(async () => page.locator(".chat-gif-tile video[src]").count()).toBeLessThanOrEqual(4);
+});
+
+test("Touch devices prefer the compact video in message history", async ({ page }) => {
+  await mockApi(page, { chatMessages: [{ ...chatSeedMessages[0], text: "https://www.redgifs.com/watch/HappyGentleMock" }] });
+  await page.addInitScript(() => {
+    localStorage.setItem("sexualsync:locale", "en");
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = query => query === "(pointer: coarse)" ? { ...match(query), matches: true } : match(query);
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException("Autoplay denied", "NotAllowedError")); };
+    HTMLMediaElement.prototype.load = function () {};
+  });
+  await page.route("**/api/redgifs?**", route => route.fulfill({ json: { ok: true, sd: "https://media.example.test/small.mp4", hd: "https://media.example.test/large.mp4", poster: "" } }));
+  await page.goto("/chat");
+  await page.locator('button[aria-label="Reveal GIF"]').click();
+  await expect(page.locator(".chat-gif-video")).toHaveAttribute("src", "https://media.example.test/small.mp4");
+  await expect(page.getByRole("button", { name: "Play media", exact: true })).toBeVisible();
+});

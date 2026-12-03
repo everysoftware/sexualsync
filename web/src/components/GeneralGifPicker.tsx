@@ -8,7 +8,7 @@ import { generalGifSearchParams, generalGifRatingAllowed, safeGeneralGifUrl } fr
 const RATINGS = ["g", "pg", "pg-13", "r"] as const;
 
 type Gif = { id: string; title: string; url: string; preview: string };
-export default function GeneralGifPicker({ onSend, disabled, onClose, controls }: { controls?: ReactNode; onSend: (text: string) => Promise<void>; disabled: boolean; onClose: () => void }) {
+export default function GeneralGifPicker({ onSend, disabled, onClose, controls, query, onQueryChange }: { query: string; onQueryChange: (value: string) => void; controls?: ReactNode; onSend: (text: string) => Promise<void>; disabled: boolean; onClose: () => void }) {
   const { locale } = useLocale();
   const ru = locale === "ru";
   const [ratings, setRatings] = useState<string[]>(() => {
@@ -24,7 +24,6 @@ export default function GeneralGifPicker({ onSend, disabled, onClose, controls }
   const rating = ratings.length === RATINGS.length ? "all" : [...RATINGS].reverse().find(r => ratings.includes(r)) || "g";
   const selectedRatings = ratings.join(",");
   const [key, setKey] = useState("");
-  const [query, setQuery] = useState("");
   const [items, setItems] = useState<Gif[]>([]);
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
@@ -71,7 +70,7 @@ export default function GeneralGifPicker({ onSend, disabled, onClose, controls }
     finally { setSending(false); }
   }
   return <div className="general-gif-inline">
-      <input className="chat-gif-input" type="search" enterKeyHint="search" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} autoFocus value={query} onChange={e => { setItems([]); setStatus(""); setOffset(0); setHasMore(false); setQuery(e.target.value); }} placeholder={ru ? "Найти GIF…" : "Find GIF…"} aria-label={ru ? "Поиск обычных GIF" : "Search general GIFs"} />
+      <input className="chat-gif-input" type="search" enterKeyHint="search" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} autoFocus value={query} onChange={e => { setItems([]); setStatus(""); setOffset(0); setHasMore(false); onQueryChange(e.target.value); }} placeholder={ru ? "Найти GIF…" : "Find GIF…"} aria-label={ru ? "Поиск обычных GIF" : "Search general GIFs"} />
       <div className="general-gif-tools">
       <button type="button" className={`general-gif-settings${showSettings ? " is-on" : ""}`} aria-label={ru ? "Настройки GIF" : "GIF settings"} title={ru ? "Рейтинги GIF" : "GIF ratings"} aria-expanded={showSettings} aria-controls="general-gif-rating-settings" onClick={() => setShowSettings(v => !v)}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 7h8m4 0h4M4 17h3m4 0h9" /><circle cx="14" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>

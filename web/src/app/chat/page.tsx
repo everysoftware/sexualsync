@@ -1,5 +1,6 @@
 "use client";
 
+import { inlineVideoSource, reservePreview } from "@/lib/video-previews";
 import GeneralGifPicker from "@/components/GeneralGifPicker";
 import { safeGeneralGifUrl } from "@/lib/general-gifs";
 import { translate as tr, getActiveLocale } from "@/lib/locale-string";
@@ -284,6 +285,7 @@ function ChatRoom({
   // results for a different query/order than the one typed mean a fetch is due.
   const [gifResultsKey, setGifResultsKey] = useState("");
   const [gifOrder, setGifOrder] = useState("trending");
+  const [gifSortSettings, setGifSortSettings] = useState(false);
   const [gifPage, setGifPage] = useState(1);
   const [gifPages, setGifPages] = useState(1);
   const [gifLoadingMore, setGifLoadingMore] = useState(false);
@@ -839,7 +841,7 @@ function ChatRoom({
         className={gifProvider === provider ? "is-selected" : ""}
         aria-label={provider === "general" ? (getActiveLocale() === "ru" ? "Обычные GIF — GIPHY" : "General GIFs — GIPHY") : (getActiveLocale() === "ru" ? "Взрослые GIF — 18+" : "Adult GIFs — 18+")}
         title={provider === "general" ? (getActiveLocale() === "ru" ? "Обычные GIF — GIPHY" : "General GIFs — GIPHY") : (getActiveLocale() === "ru" ? "Взрослые GIF — 18+" : "Adult GIFs — 18+")}
-        onClick={() => setGifProvider(provider as "existing" | "general")}>
+        onClick={() => { setGifProvider(provider as "existing" | "general"); setGifSortSettings(false); }}>
         {provider === "general" ? (
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
@@ -852,7 +854,7 @@ function ChatRoom({
       </button>)}
     </div>
   );
-  const closeGifSearch = () => { setShowGifSearch(false); setGifExpanded(false); };
+  const closeGifSearch = () => { setShowGifSearch(false); setGifExpanded(false); setGifSortSettings(false); };
   const gifBackLabel = getActiveLocale() === "ru" ? "Назад к переписке" : "Back to messages";
   const gifCloseButton = <button className="chat-gif-close" aria-label={gifBackLabel} title={gifBackLabel} type="button" onClick={closeGifSearch}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6M8 12h12" /></svg>
@@ -1004,6 +1006,7 @@ function ChatRoom({
         {showGifSearch && (
           <div key={gifProvider} className={`chat-gif-panel${gifExpanded ? " is-expanded" : ""}`} role="group" aria-label={tr("Search GIFs")}>
             {gifProvider === "general" ? <GeneralGifPicker
+              query={gifQuery} onQueryChange={setGifQuery}
               controls={<>{gifCloseButton}{gifExpandButton}{gifSourceSwitch}</>}
               disabled={sending || !online} onSend={handleSend} onClose={closeGifSearch}
             /> : <>
@@ -1019,6 +1022,14 @@ function ChatRoom({
               autoFocus
             />
             <div className="chat-gif-toolbar">
+              <button type="button" className={`general-gif-settings${gifSortSettings ? " is-on" : ""}`} aria-label={getActiveLocale() === "ru" ? "Настройки GIF" : "GIF settings"} aria-expanded={gifSortSettings} aria-controls="existing-gif-sort" onClick={() => setGifSortSettings(v => !v)}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 7h8m4 0h4M4 17h3m4 0h9" /><circle cx="14" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
+              </button>
+              {gifCloseButton}
+              {gifExpandButton}
+              {gifSourceSwitch}
+            </div>
+            {gifSortSettings && <div id="existing-gif-sort" className="chat-gif-sort-settings">
             <div className="chat-gif-chips" role="radiogroup" aria-label={tr("Sort GIFs")}>
               {GIF_ORDERS.map((opt) => (
                 <button
@@ -1033,10 +1044,7 @@ function ChatRoom({
                 </button>
               ))}
             </div>
-              {gifCloseButton}
-              {gifExpandButton}
-              {gifSourceSwitch}
-            </div>
+            </div>}
             <div
               className="chat-gif-grid"
               ref={gifGridRef}
@@ -1047,7 +1055,7 @@ function ChatRoom({
             >
               {!gifQuery.trim() ? (
                 <p className="chat-gif-hint">{tr("Search for a GIF.")}</p>
-              ) : gifQuery.trim() && gifLoading && gifResults.length === 0 ? (
+              ) : gifQuery.trim() && gifLoading ? (
                 <p className="chat-gif-hint">{tr("Searching…")}</p>
               ) : !gifQuery.trim() || gifResults.length === 0 ? (
                 <p className="chat-gif-hint">{tr("No GIFs — try another word.")}</p>
@@ -1520,7 +1528,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   // forever. iOS caps concurrent video decoders, so a GIF-heavy thread froze
   // later clips and burned battery. Play only near the viewport; fully detach
   // (src removed) when scrolled away so the decoder + network are released.
-  const [viewRef, inView] = useInView<HTMLDivElement>({ once: false, rootMargin: "300px 0px 300px 0px", threshold: 0 });
+  const [viewRef, inView] = useInView<HTMLDivElement>({ once: false, rootMargin: "0px", threshold: 0.15 });
 
   // Resolve ONLY after reveal — an unrevealed GIF costs zero network/decode.
   useEffect(() => {
@@ -1536,7 +1544,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
         if (cancelled) return;
         setState(
           direct && (direct.hd || direct.sd)
-            ? { kind: "ready", src: direct.hd || direct.sd, poster: direct.poster }
+            ? { kind: "ready", src: inlineVideoSource(direct, window.matchMedia("(pointer: coarse)").matches), poster: direct.poster }
             : { kind: "failed" },
         );
       })
@@ -1548,6 +1556,8 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
     if (!revealed || state.kind !== "ready" || !videoRef.current) return;
     const video = videoRef.current;
     if (inView) {
+      video.muted = true;
+      video.defaultMuted = true;
       if (!video.getAttribute("src")) {
         video.src = state.src;
         video.load();
@@ -1557,7 +1567,8 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
       video.muted = true;
       video.defaultMuted = true;
       video.play().catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "NotAllowedError") setPlayback("blocked");
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setPlayback(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error");
       });
     } else {
       video.pause();
@@ -1674,52 +1685,45 @@ function PickerGifTile({ gif, gridRef, onSend }: {
   gridRef: RefObject<HTMLDivElement | null>;
   onSend: () => void;
 }) {
-  useLocale();
+  const { locale } = useLocale();
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [tileRef, inView] = useInView<HTMLButtonElement>({
-    once: false,
-    root: gridRef,
-    rootMargin: "200px 0px 200px 0px",
-    threshold: 0,
-  });
+  const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
+  const [tileRef, inView] = useInView<HTMLButtonElement>({ once: false, root: gridRef, rootMargin: "0px", threshold: 0.15 });
   const src = gif.sd || gif.hd;
-
   useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    if (inView) {
-      if (!el.getAttribute("src")) {
-        el.src = src;
-        el.load();
-      }
-      el.muted = true;
-      el.play().catch(() => {});
-    } else {
-      el.pause();
-      el.removeAttribute("src");
-      el.load();
-    }
+    const video = videoRef.current;
+    if (!video || !inView) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const release = reservePreview(() => {
+      video.muted = true; video.defaultMuted = true;
+      video.src = src; video.load();
+      void video.play().catch(error => { if (!cancelled && error?.name !== "AbortError") setPlayback("blocked"); });
+      timer = setTimeout(() => { if (!cancelled) setPlayback(p => p === "loading" ? "blocked" : p); }, 8000);
+    });
+    return () => {
+      cancelled = true; clearTimeout(timer);
+      video.pause(); video.removeAttribute("src"); video.load(); release();
+    };
   }, [inView, src]);
-
-  return (
-    <button
-      ref={tileRef}
-      type="button"
-      className="chat-gif-tile pressable"
-      onClick={onSend}
-      aria-label={tr("Send this GIF")}
-    >
-      <video
-        ref={videoRef}
-        poster={gif.poster}
-        muted
-        loop
-        playsInline
-        preload="none"
-        disablePictureInPicture
-      />
-    </button>
-  );
+  const needsTap = playback === "blocked" || playback === "error";
+  function tap() {
+    const video = videoRef.current;
+    if (needsTap && video) {
+      video.muted = true; video.defaultMuted = true;
+      if (!video.getAttribute("src")) video.src = src;
+      if (video.error) video.load();
+      setPlayback("loading");
+      void video.play().catch(() => setPlayback("blocked"));
+    } else onSend();
+  }
+  return <button ref={tileRef} type="button" className="chat-gif-tile pressable" onClick={tap} aria-label={needsTap ? (locale === "ru" ? "Запустить предпросмотр" : "Play preview") : tr("Send this GIF")}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Native lazy poster before video playback. */}
+      <img src={gif.poster} alt="" loading="lazy" decoding="async" />
+      <video ref={videoRef} className={playback === "playing" ? "is-playing" : ""} muted loop playsInline preload="none" disablePictureInPicture
+        onLoadStart={() => setPlayback("loading")} onPlaying={() => setPlayback("playing")} onError={() => { if (videoRef.current?.getAttribute("src")) setPlayback("error"); }} />
+      {needsTap && <span className="chat-gif-preview-play" aria-hidden="true">▶</span>}
+    </button>;
 }
 
 function ChatImage({ workspaceId, media, onOpen }: { workspaceId: string; media: ChatMedia; onOpen?: () => void }) {
