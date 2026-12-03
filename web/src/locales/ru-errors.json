@@ -279,5 +279,6 @@
   "Unknown reconnect action.": "Неизвестное действие подключения.",
   "Unsupported session action.": "Неподдерживаемое действие сеанса.",
   "Google sign-in is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and APP_SESSION_SECRET.": "Вход через Google не настроен. Укажите GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET и APP_SESSION_SECRET.",
-  "Google sign-in is not configured.": "Вход через Google не настроен."
+  "Google sign-in is not configured.": "Вход через Google не настроен.",
+  "Admin access requires Google or email-code sign-in to verify email ownership.": "Для входа в админку подтвердите почту через Google или одноразовый код."
 }

@@ -329,6 +329,7 @@ export async function onRequest(context) {
 
   const identity = await getAuthenticatedIdentity(context);
   if (!identity.ok) return identity.response;
+  if (identity.provider === "local") return jsonResponse(403, { error: "Admin access requires Google or email-code sign-in to verify email ownership." });
   if (!isAdmin(identity.email, context.env)) return jsonResponse(403, { error: "Admin access is restricted." });
 
   const { profiles, workspaces, invites } = await readPlatformState(context.env);
