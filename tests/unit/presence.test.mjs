@@ -6,9 +6,9 @@ import { makeStateEnv } from "./helpers.mjs";
 // Presence is stamped as a side-effect of the sexboard GET. A backgrounded or
 // realtime-driven refetch passes { stamp: false } so it READS presence (partner
 // last-seen, streak) without marking the caller "active". That distinction is
-// load-bearing: _notification_policy.js suppresses every real push to a recipient
+// load-bearing: _notification_policy.js suppresses presence-sensitive event pushes to a recipient
 // who looks active, while a manual push-test is suppression-exempt — which is the
-// "test notification arrives but live ones don't" symptom these tests guard.
+// "test notification arrives but presence-sensitive events don't" symptom these tests guard.
 
 const WS = {
   id: "ws-presence",

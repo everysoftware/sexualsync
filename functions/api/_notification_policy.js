@@ -25,7 +25,11 @@ const PUSH_TAGS = new Set([
   "push-test"
 ]);
 
+// Account-wide presence cannot tell which device is being used. Messages must
+// still notify an iPhone when the same account has an active desktop tab.
+// Per-device preferences and quiet hours are enforced by pushToWorkspace.
 const EXTERNAL_DELIVERY_TAGS = new Set([
+  "chat-message",
   "request-sent",
   "request-reminder",
   "push-test"
