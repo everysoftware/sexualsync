@@ -1015,6 +1015,8 @@
 .chat-gif-source-switch button.is-selected { background: var(--accent); color: #241018; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .chat-gif-provider-row > button { padding: 8px 4px; color: var(--cream-muted); font-size: 13px; }
 .general-gif-inline { min-height: 0; }
+.general-gif-inline .chat-gif-hint { margin: 12px 0; padding: 0; min-height: 18px; }
+.general-gif-inline .chat-gif-hint:empty { display: none; }
 .general-gif-ratings { border: 0; padding: 0; margin: 18px 0 12px; min-width: 0; }
 .general-gif-ratings legend { padding: 0; margin-bottom: 10px; font-size: 12px; color: var(--cream-muted); }
 .general-gif-rating-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
