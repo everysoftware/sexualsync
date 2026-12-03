@@ -852,7 +852,7 @@ function ChatRoom({
       </button>)}
     </div>
   );
-  const gifCloseButton = <button className="chat-gif-close" type="button" onClick={() => setShowGifSearch(false)}>{getActiveLocale() === "ru" ? "Закрыть" : "Close"}</button>;
+  const gifCloseButton = <button className="chat-gif-close" aria-label={getActiveLocale() === "ru" ? "Закрыть" : "Close"} type="button" onClick={() => setShowGifSearch(false)}>{getActiveLocale() === "ru" ? "Закрыть" : "Close"}</button>;
 
   return (
     <AppShell>

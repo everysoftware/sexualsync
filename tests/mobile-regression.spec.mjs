@@ -4409,3 +4409,43 @@ test("Sext keeps a half-typed draft across a reload and drops it once sent", asy
   await page.reload();
   await expect(page.getByPlaceholder(/Message Jordan/)).toHaveValue("");
 });
+
+for (const viewport of [{ width: 430, height: 480 }, { width: 1280, height: 800 }]) {
+  test(`GIF browser uses conversation space at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize({ width: 430, height: 900 });
+    await mockApi(page);
+    await page.addInitScript(() => localStorage.setItem("sexualsync:locale", "en"));
+    await page.route("**/api/config", route => route.fulfill({ json: { appVersion: "test", gifSearch: true, giphyPublicApiKey: "fixture" } }));
+    await page.route("https://api.giphy.com/**", route => route.fulfill({ json: {
+      data: Array.from({ length: 30 }, (_, index) => ({ id: String(index), title: `Cat ${index}`, rating: "g", images: { downsized: { url: `https://media.giphy.com/media/${index}/giphy.gif` } } })),
+      pagination: { total_count: 30 },
+    } }));
+    await page.route("https://media.giphy.com/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"><rect width="200" height="160" fill="#d39ba9"/></svg>' }));
+    await page.goto("/chat");
+    await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
+    await page.getByRole("radio", { name: "General GIFs — GIPHY" }).click();
+    const search = page.getByRole("searchbox", { name: "Search general GIFs" });
+    await search.fill("cats");
+    await expect(page.locator(".general-gif-grid button")).toHaveCount(30);
+    await page.setViewportSize(viewport);
+    const results = page.locator(".general-gif-results");
+    await expect.poll(async () => (await results.boundingBox()).height).toBeGreaterThan(150);
+    await expect(page.locator(".chat-thread")).toBeHidden();
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await results.evaluate(element => { element.scrollTop = 300; });
+    expect(await results.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    expect(await page.locator(".chat-gif-panel").evaluate(element => element.scrollTop)).toBe(0);
+    await expect(search).toBeInViewport();
+    await expect(page.locator(".chat-composer")).toBeInViewport();
+    const settings = page.getByRole("button", { name: "GIF settings" });
+    await settings.click();
+    await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(4);
+    await settings.click();
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await search.focus();
+    await search.press("Enter");
+    await expect(search).not.toBeFocused();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(page.locator(".chat-thread")).toBeVisible();
+  });
+}
