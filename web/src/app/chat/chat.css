@@ -1058,3 +1058,11 @@
 .general-gif-tools .general-gif-rating-option small { display: none; }
 .general-gif-source-actions { display: flex; align-items: center; flex-shrink: 0; gap: 12px; margin-left: auto; }
 .general-gif-source-actions .chat-gif-close { padding: 8px; color: var(--cream-muted); font-size: 13px; }
+@media (max-width: 520px) {
+  .general-gif-tools { gap: 8px; overflow: visible; }
+  .general-gif-tools .general-gif-rating-options { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .general-gif-tools .general-gif-rating-option { padding: 6px 8px; gap: 5px; }
+  .general-gif-source-actions { gap: 4px; }
+  .general-gif-source-actions .chat-gif-close { font-size: 0; padding: 4px; }
+  .general-gif-source-actions .chat-gif-close::after { content: "×"; font-size: 23px; }
+}
