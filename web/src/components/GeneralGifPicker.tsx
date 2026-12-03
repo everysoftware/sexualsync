@@ -71,7 +71,7 @@ export default function GeneralGifPicker({ onSend, disabled, onClose, controls }
     finally { setSending(false); }
   }
   return <div className="general-gif-inline">
-      <input className="chat-gif-input" type="search" enterKeyHint="search" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} autoFocus value={query} onChange={e => { setItems([]); setStatus(""); setOffset(0); setHasMore(false); setQuery(e.target.value); }} placeholder={ru ? "Объятия, котики, радость…" : "Hugs, cats, happiness…"} aria-label={ru ? "Поиск обычных GIF" : "Search general GIFs"} />
+      <input className="chat-gif-input" type="search" enterKeyHint="search" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} autoFocus value={query} onChange={e => { setItems([]); setStatus(""); setOffset(0); setHasMore(false); setQuery(e.target.value); }} placeholder={ru ? "Найти GIF…" : "Find GIF…"} aria-label={ru ? "Поиск обычных GIF" : "Search general GIFs"} />
       <div className="general-gif-tools">
       <button type="button" className={`general-gif-settings${showSettings ? " is-on" : ""}`} aria-label={ru ? "Настройки GIF" : "GIF settings"} title={ru ? "Рейтинги GIF" : "GIF ratings"} aria-expanded={showSettings} aria-controls="general-gif-rating-settings" onClick={() => setShowSettings(v => !v)}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 7h8m4 0h4M4 17h3m4 0h9" /><circle cx="14" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
@@ -90,7 +90,7 @@ export default function GeneralGifPicker({ onSend, disabled, onClose, controls }
           <span><strong>{value.toUpperCase()}</strong><small>{(ru ? ["Для всех", "Мягкие темы", "От 13 лет", "Взрослые темы"] : ["All ages", "Parental guidance", "Ages 13+", "Mature themes"])[index]}</small></span>
         </label>)}</div>
       </fieldset>}
-      <p className="chat-gif-hint" role="status">{!ratings.length ? (ru ? "Выберите хотя бы один рейтинг." : "Select at least one rating.") : status || (!query.trim() ? (ru ? "Что хотите отправить?" : "What would you like to send?") : "")}</p>
+      <p className="chat-gif-hint" role="status">{!ratings.length ? (ru ? "Выберите хотя бы один рейтинг." : "Select at least one rating.") : status}</p>
       <div className="general-gif-results" aria-label={ru ? "Результаты поиска GIF" : "GIF search results"}>
       <div className="general-gif-grid">{items.map(g => <button type="button" disabled={disabled || sending} key={g.id} onClick={() => void send(g.url)} aria-label={g.title || "GIF"}><img src={g.preview} alt={g.title || "GIF"} loading="lazy" referrerPolicy="no-referrer" /></button>)}</div>
       {hasMore && <button className="general-gif-more" type="button" disabled={status === (ru ? "Поиск…" : "Searching…")} onClick={() => setOffset(n => n + 50)}>{ru ? "Показать ещё" : "Show more"}</button>}
