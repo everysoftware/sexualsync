@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeStateEnv } from './helpers.mjs';
 import { getStore } from '../../functions/api/_kv.js';
-import { notifyWorkspaceEvent } from '../../functions/api/_notification_policy.js';
+import { notifyWorkspaceEvent, lockscreenSafePushPayload } from '../../functions/api/_notification_policy.js';
 
 async function pushFixture(preferences = {}, quietHours = null) {
   const env = makeStateEnv();
@@ -54,4 +54,14 @@ test('presence suppression remains for non-message activity events', async (t) =
   t.mock.method(globalThis, 'fetch', async () => { sent++; return new Response('', { status: 201 }); });
   const results = await notifyWorkspaceEvent(env, 'room', 'sender@example.test', { ...messagePayload(), tag: 'mood-match' });
   assert.equal(sent, 0); assert.equal(results[0].reason, 'recipient-active');
+});
+
+test('Russian push copy stays generic and preserves notification deep links', () => {
+  const output = lockscreenSafePushPayload({ title: 'Private title', body: 'Private message', tag: 'chat-message', url: '/chat', actions: [{ action: 'view', title: 'Secret action', url: '/chat' }] });
+  assert.equal(output.title, 'Новое уведомление');
+  assert.equal(output.body, 'Нажмите, чтобы открыть.');
+  assert.equal(output.actions[0].title, 'Открыть');
+  assert.equal(output.actions[0].url, '/chat');
+  assert.equal(output.tag, 'chat-message');
+  assert.ok(!JSON.stringify(output).includes('Private'));
 });

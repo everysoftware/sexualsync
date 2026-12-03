@@ -61,7 +61,7 @@ function notificationUrl(value) {
 self.addEventListener("push", (event) => {
   // Defaults are lock-screen-safe: no product name, no partner name, no
   // intimacy context. Final guardrail if a server callsite forgets to scrub.
-  let data = { title: "New notification", body: "Tap to view." };
+  let data = { title: "Новое уведомление", body: "Нажмите, чтобы открыть." };
   try {
     if (event.data) {
       data = { ...data, ...event.data.json() };
@@ -69,7 +69,7 @@ self.addEventListener("push", (event) => {
   } catch {
     // payload wasn't JSON; fall back to defaults
   }
-  const title = data.title || "New notification";
+  const title = data.title || "Новое уведомление";
   const actionUrls = {};
   if (Array.isArray(data.actions)) {
     data.actions.forEach((action) => {
@@ -77,7 +77,7 @@ self.addEventListener("push", (event) => {
     });
   }
   const options = {
-    body: data.body || "Tap to view.",
+    body: data.body || "Нажмите, чтобы открыть.",
     // Raster, not SVG: Android Chrome renders SVG notification icons as the
     // generic bell. iOS ignores both and uses the app icon.
     icon: "/brand/marks/app-icon-192.png",

@@ -59,8 +59,8 @@ export async function onRequest(context) {
   // push that's allowed to say "test" in the body since it's clearly a user-
   // initiated diagnostic and contains no relationship content.
   await pushToWorkspace(env, access.workspace.id, "__test__", {
-    title: "Sexualsync",
-    body: "Test notification — looking good.",
+    title: "Проверка уведомлений",
+    body: "Тестовое уведомление. Всё работает.",
     tag: "push-test",
     url: "/",
     onlyEmail: actorEmail,

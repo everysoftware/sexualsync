@@ -99,13 +99,13 @@ async function activeRecipientEmails(env, workspaceId, actorEmail, payload = {},
 // Keep `tag`, `url`, `onlyEmail` so deep links + targeting still work.
 export function lockscreenSafePushPayload(payload = {}) {
   const cleaned = { ...payload };
-  cleaned.title = "New notification";
-  cleaned.body = "Tap to view.";
+  cleaned.title = "Новое уведомление";
+  cleaned.body = "Нажмите, чтобы открыть.";
   if (Array.isArray(payload.actions)) {
     cleaned.actions = payload.actions.slice(0, 2).map((action) => ({
       action: String(action?.action || "").slice(0, 32),
       url: action?.url,
-      title: "Open"
+      title: "Открыть"
     })).filter((action) => action.action && action.url);
   }
   return cleaned;
