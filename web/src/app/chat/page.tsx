@@ -836,8 +836,19 @@ function ChatRoom({
       {([...(gifSearchEnabled ? ["existing"] : []), "general"] as const).map(provider => <button
         key={provider} type="button" role="radio" aria-checked={gifProvider === provider}
         className={gifProvider === provider ? "is-selected" : ""}
+        aria-label={provider === "general" ? (getActiveLocale() === "ru" ? "Обычные GIF — GIPHY" : "General GIFs — GIPHY") : (getActiveLocale() === "ru" ? "Взрослые GIF — 18+" : "Adult GIFs — 18+")}
+        title={provider === "general" ? (getActiveLocale() === "ru" ? "Обычные GIF — GIPHY" : "General GIFs — GIPHY") : (getActiveLocale() === "ru" ? "Взрослые GIF — 18+" : "Adult GIFs — 18+")}
         onClick={() => setGifProvider(provider as "existing" | "general")}>
-        {provider === "general" ? (getActiveLocale() === "ru" ? "Обычные" : "General") : (getActiveLocale() === "ru" ? "Взрослые" : "Adult")}
+        {provider === "general" ? (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+          </svg>
+        ) : (
+          <svg width="27" height="27" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <circle cx="14" cy="14" r="11.5" stroke="currentColor" strokeWidth="1.5" />
+            <text x="14" y="17.5" fill="currentColor" textAnchor="middle" fontFamily="inherit" fontSize="10" fontWeight="700">18+</text>
+          </svg>
+        )}
       </button>)}
     </div>
   );
