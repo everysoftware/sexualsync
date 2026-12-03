@@ -1,5 +1,7 @@
 "use client";
 
+import GeneralGifPicker from "@/components/GeneralGifPicker";
+import { safeGeneralGifUrl } from "@/lib/general-gifs";
 import { translate as tr, getActiveLocale } from "@/lib/locale-string";
 import { useLocale } from "@/lib/locale";
 /**
@@ -27,6 +29,7 @@ import {
   getChat,
   getChatImageBlobCached,
   getConfig,
+  getPresence,
   markChatRead,
   predictChatMessageId,
   reactToChatMessage,
@@ -459,15 +462,44 @@ function ChatRoom({
   // they were last here. online/offline arrive as presence events; the room's
   // hello also seeds whoever is already online when we open the screen.
   useEffect(() => {
+    let cancelled = false;
+    let revision = 0;
+    async function refreshLastSeen() {
+      if (!partnerEmail || document.visibilityState === "hidden") return;
+      const startedAtRevision = revision;
+      try {
+        const snapshot = await getPresence(workspace.id);
+        if (cancelled || revision !== startedAtRevision) return;
+        const partner = snapshot.partner;
+        if (partner?.email.toLowerCase() !== partnerEmail || !Number.isFinite(Date.parse(partner.lastSeen || ""))) return;
+        // HTTP last-seen is historical evidence, never proof of a live socket.
+        setPartnerPresence((current) => current?.online ? current : { online: false, at: partner.lastSeen! });
+      } catch { /* Leave presence unknown when its snapshot cannot be read. */ }
+    }
     function onPresence(event: Event) {
       const detail = (event as CustomEvent<LiveRoomPresenceDetail>).detail;
-      if ((detail?.actorEmail || "").toLowerCase() !== partnerEmail) return;
+      if (!partnerEmail || (detail?.actorEmail || "").toLowerCase() !== partnerEmail) return;
+      revision += 1;
+      if (detail.status === "unknown") {
+        setPartnerPresence(null);
+        void refreshLastSeen();
+        return;
+      }
+      if (!["online", "active", "offline"].includes(detail.status || "")) return;
       const online = detail.status === "online" || detail.status === "active";
       setPartnerPresence({ online, at: detail.at || new Date().toISOString() });
     }
     window.addEventListener(LIVE_ROOM_PRESENCE, onPresence);
-    return () => window.removeEventListener(LIVE_ROOM_PRESENCE, onPresence);
-  }, [partnerEmail]);
+    window.addEventListener("focus", refreshLastSeen);
+    document.addEventListener("visibilitychange", refreshLastSeen);
+    void refreshLastSeen();
+    return () => {
+      cancelled = true;
+      window.removeEventListener(LIVE_ROOM_PRESENCE, onPresence);
+      window.removeEventListener("focus", refreshLastSeen);
+      document.removeEventListener("visibilitychange", refreshLastSeen);
+    };
+  }, [partnerEmail, workspace.id]);
 
   // GIF picker search — debounced so each keystroke doesn't hammer RedGifs.
   // Opening the picker (or an empty box) loads the default seed; an in-flight
@@ -810,7 +842,7 @@ function ChatRoom({
         title={<>{tr("Sext")}<span className="sr-only"> {tr("with")} {partnerName}</span></>}
         subtitle={partnerPresence
           ? (partnerPresence.online ? tr("Active now") : tr("Active {p0}", { p0: relativeAgo(partnerPresence.at) }))
-          : undefined}
+          : tr("Presence unavailable")}
       />
       <PartnerTurnOns workspaceId={workspace.id} variant="strip" />
       <div className="chat-stage">
@@ -1075,6 +1107,7 @@ function ChatRoom({
               )}
             </>
           )}
+          {!editingId && <GeneralGifPicker disabled={sending || !online} onSend={handleSend} />}
           <Composer
             ref={composerRef}
             workspaceId={workspace.id}
@@ -1259,7 +1292,10 @@ function ChatBubble({
             <span className="chat-quote-text">{quote.preview}</span>
           </button>
         )}
-        {gifId ? (
+        {safeGeneralGifUrl((message.text || "").trim()) ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Preserve GIF animation.
+          <div className="chat-bubble"><img src={safeGeneralGifUrl((message.text || "").trim())} alt={tr("GIF")} loading="lazy" referrerPolicy="no-referrer" style={{ maxWidth: "100%", maxHeight: 360 }} /></div>
+        ) : gifId ? (
           <div
             className="chat-bubble has-gif pressable"
             role="button"
@@ -1431,6 +1467,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   const [revealed, setRevealed] = useState(false);
   const [state, setState] = useState<GifState>({ kind: "loading" });
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
   // Every historical GIF in the thread used to keep a looping <video> decoding
   // forever. iOS caps concurrent video decoders, so a GIF-heavy thread froze
   // later clips and burned battery. Play only near the viewport; fully detach
@@ -1471,7 +1508,9 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
       // attribute — React doesn't always reflect it, so force it here.
       video.muted = true;
       video.defaultMuted = true;
-      video.play().catch(() => {});
+      video.play().catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "NotAllowedError") setPlayback("blocked");
+      });
     } else {
       video.pause();
       // Detaching src (not just pausing) is what actually frees the iOS
@@ -1480,6 +1519,21 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
       video.load();
     }
   }, [revealed, state, inView]);
+
+  useEffect(() => {
+    if (!revealed || state.kind !== "ready" || !inView) return;
+    const timer = window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 12000);
+    return () => window.clearTimeout(timer);
+  }, [revealed, state.kind, inView]);
+
+  function playManually() {
+    const video = videoRef.current;
+    if (!video) return;
+    setPlayback("loading");
+    video.muted = true;
+    if (video.error) video.load();
+    void video.play().then(() => setPlayback("playing")).catch(() => setPlayback("blocked"));
+  }
 
   // ONE wrapper carries the IntersectionObserver ref across ALL states.
   // useInView attaches its observer in a mount effect — when the ref'd
@@ -1496,7 +1550,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
         <button
           type="button"
           className="chat-gif-hidden pressable"
-          onClick={(e) => { e.stopPropagation(); setRevealed(true); }}
+          onClick={(e) => { e.stopPropagation(); setPlayback("loading"); setRevealed(true); }}
           aria-label={tr("Reveal GIF")}
         >
           <span className="chat-gif-art" aria-hidden="true">
@@ -1536,8 +1590,19 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               playsInline
               preload="none"
               disablePictureInPicture
-              onCanPlay={(e) => { e.currentTarget.muted = true; e.currentTarget.play().catch(() => {}); }}
+              onPlaying={() => setPlayback("playing")}
+              onError={() => setPlayback("error")}
+              onCanPlay={(e) => { e.currentTarget.muted = true; e.currentTarget.play().catch(() => setPlayback("blocked")); }}
             />
+          )}
+          {state.kind === "ready" && playback !== "playing" && (
+            <div className="chat-media-status" role="status">
+              {playback === "loading" ? tr("Loading media…") : (
+                <button type="button" onClick={e => { e.stopPropagation(); playManually(); }}>
+                  {tr(playback === "error" ? "Retry playback" : "Play media")}
+                </button>
+              )}
+            </div>
           )}
           <button
             type="button"

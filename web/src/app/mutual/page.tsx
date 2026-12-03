@@ -578,7 +578,7 @@ export default function MutualPage() {
                     style={{ ["--i" as string]: Math.min(index, 4) }}
                   >
                     {emoji ? <span className="match-act-emoji" aria-hidden="true">{emoji}</span> : null}
-                    <span className="match-act-name">{name || act}</span>
+                    <span className="match-act-name">{tr(name || act)}</span>
                   </li>
                 );
               }) : (

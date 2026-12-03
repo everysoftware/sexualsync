@@ -20,7 +20,7 @@ import {
 // useLayoutEffect warns when the component is server-rendered; the gate is
 // prerendered by the static export, so alias to useEffect off-window.
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-const GITHUB_URL = "https://github.com/Aiml3ss/sexualsync";
+const GITHUB_URL = "https://github.com/everysoftware/sexualsync";
 
 function GithubMark() {
   const { t } = useLocale();

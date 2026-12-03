@@ -9,7 +9,7 @@ import { useDeploymentConfig } from "@/lib/deployment-config";
 import "./signin.css";
 
 const PRESENTATION_URL = "/presentation.html";
-const GITHUB_URL = "https://github.com/Aiml3ss/sexualsync";
+const GITHUB_URL = "https://github.com/everysoftware/sexualsync";
 
 // A few real screens, shown inline so the room is visible before anyone clicks
 // through. Served from dist/ (copied alongside the presentation at build).

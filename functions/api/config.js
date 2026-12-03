@@ -25,6 +25,7 @@ export async function onRequest(context) {
   // The legacy Supabase browser-auth path has been removed, so the backend
   // project URL/key are never published to the client.
   return jsonResponse(200, {
+    giphyPublicApiKey: env.GIPHY_PUBLIC_API_KEY || "",
     sentryDsn: env.SENTRY_DSN_PUBLIC || "",
     appVersion: env.APP_VERSION || "unknown",
     runtimeTarget: runtimeTarget(env),

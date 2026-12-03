@@ -11,7 +11,7 @@ import "@/app/product-site.css";
 // one job is to show what the room is like and route visitors to the only way
 // in — running their own copy. Screenshots must stay a subset of the ones the
 // deck references (scripts/build.mjs copies exactly that set into dist/).
-const GITHUB_URL = "https://github.com/Aiml3ss/sexualsync";
+const GITHUB_URL = "https://github.com/everysoftware/sexualsync";
 const PRESENTATION_URL = "/presentation.html";
 
 const GALLERY: { src: string; alt: string; name: string; cap: string }[] = [
@@ -649,7 +649,7 @@ export default function ProductSite() {
               </div>
               <pre>
                 <code>
-                  <span className="ps-t-prompt">$ </span>{t("git clone https://github.com/Aiml3ss/sexualsync.git")}{"\n"}
+                  <span className="ps-t-prompt">$ </span>{t("git clone https://github.com/everysoftware/sexualsync.git")}{"\n"}
                   <span className="ps-t-prompt">$ </span>{t("cd sexualsync")}{"\n"}
                   <span className="ps-t-prompt">$ </span>{t("docker compose up --build")}{"\n"}
                   <span className="ps-t-comment">{t("# the room is yours &rarr; http://localhost:8788")}</span>
@@ -667,7 +667,7 @@ export default function ProductSite() {
             </div>
 
             <p className="ps-selfhost-fine" data-reveal style={{ "--d": "480ms" } as React.CSSProperties}>
-               {t("Open source under the PolyForm Noncommercial license — free to run for the two of you, not to resell. And sexualsync.io itself? That’s the maintainers’ own room: a private instance of this same public code. You can’t join it — you can have your own.")} </p>
+               {t("Open source under the PolyForm Noncommercial license — free to run for the two of you, not to resell. sexualsync.evsoft.dev is a private instance of this fork. You can run your own instance from the public code.")} </p>
           </div>
         </section>
       </main>

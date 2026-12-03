@@ -98,6 +98,41 @@ describe("liveRoomReconnectDelay", () => {
 });
 
 describe("LiveRoomHub", () => {
+  it("invalidates presence when the socket disconnects", () => {
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+    const hub = new LiveRoomHub();
+    hub.subscribe(subscriber());
+    const socket = FakeSocket.instances[0];
+    socket.open();
+    socket.emit("message", { data: JSON.stringify({ type: "room.hello", online: ["partner@example.test"] }) });
+    dispatch.mockClear();
+    socket.close();
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+      type: "sexualsync:room-presence",
+      init: { detail: expect.objectContaining({ actorEmail: "partner@example.test", status: "unknown" }) },
+    }));
+    dispatch.mockClear();
+    hub.subscribe(subscriber());
+    vi.advanceTimersByTime(0);
+    expect(dispatch).not.toHaveBeenCalled();
+    hub.dispose();
+  });
+
+  it("does not replay an online snapshot after the partner went offline", () => {
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+    const hub = new LiveRoomHub();
+    hub.subscribe(subscriber());
+    const socket = FakeSocket.instances[0];
+    socket.open();
+    socket.emit("message", { data: JSON.stringify({ type: "room.hello", online: ["partner@example.test"] }) });
+    hub.subscribe(subscriber());
+    socket.emit("message", { data: JSON.stringify({ type: "room.presence", actorEmail: "partner@example.test", status: "offline" }) });
+    dispatch.mockClear();
+    vi.advanceTimersByTime(0);
+    expect(dispatch).not.toHaveBeenCalled();
+    hub.dispose();
+  });
+
   it("keeps one socket across a screen change", () => {
     const hub = new LiveRoomHub();
     const leave = hub.subscribe(subscriber());

@@ -2,9 +2,9 @@ import { APP_NAME } from "./_auth.js";
 
 // Generic display name in outbound mail so the lock-screen email preview
 // doesn't out the product. The address body (set via RESEND_FROM at deploy)
-// can still live on mail.sexualsync.io for deliverability; what most clients
+// is configured through RESEND_FROM for this instance; what most clients
 // surface first is the display name above.
-const DEFAULT_FROM = `Notifications <onboarding@resend.dev>`;
+const DEFAULT_FROM = "Уведомления <onboarding@resend.dev>";
 const DEFAULT_REPLY_TO = "";
 
 // Single shared subject for every transactional email. Same rationale as the
@@ -13,12 +13,22 @@ const DEFAULT_REPLY_TO = "";
 // partner, or the kind of event that triggered the message.
 const GENERIC_SUBJECT = "You have a new notification";
 
+// Transactional mail uses the instance language, independently of browser locale.
+// Set EMAIL_LOCALE=en to retain English mail on an English-speaking instance.
+function emailLocale(env) {
+  return String(env?.EMAIL_LOCALE || "ru").trim().toLowerCase().split(/[-_]/)[0] === "en" ? "en" : "ru";
+}
+
+function emailTranslator(env) {
+  return (en, ru) => emailLocale(env) === "en" ? en : ru;
+}
+
 function getResendApiKey(env) {
   return (env?.RESEND_API_KEY || "").trim();
 }
 
 function getFromAddress(env) {
-  return (env?.RESEND_FROM || "").trim() || DEFAULT_FROM;
+  return (env?.RESEND_FROM || "").trim() || (emailLocale(env) === "en" ? "Notifications <onboarding@resend.dev>" : DEFAULT_FROM);
 }
 
 function getReplyTo(env) {
@@ -75,7 +85,7 @@ function bodyLineText(line) {
   return String(value || "");
 }
 
-function wrapHtml(title, intro, bodyLines, ctaLabel, ctaUrl, footer) {
+function wrapHtml(title, intro, bodyLines, ctaLabel, ctaUrl, footer, locale) {
   const safeIntro = escapeHtml(intro);
   const safeTitle = escapeHtml(title);
   const safeFooter = escapeHtml(footer || `Sent privately by ${APP_NAME}.`);
@@ -85,7 +95,7 @@ function wrapHtml(title, intro, bodyLines, ctaLabel, ctaUrl, footer) {
     : "";
 
   return `<!doctype html>
-<html>
+<html lang="${locale}">
   <body style="margin:0;padding:32px 16px;background:#170b10;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#f2e0d8;line-height:1.55;">
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="width:100%;max-width:560px;margin:0 auto;background:#25141a;border-radius:12px;border:1px solid rgba(242,224,216,0.16);overflow:hidden;">
       <tr>
@@ -121,8 +131,8 @@ async function sendEmail(env, { to, subject, title, intro, body = [], ctaLabel =
   const payload = {
     from: getFromAddress(env),
     to: recipients,
-    subject,
-    html: wrapHtml(title, intro, body, ctaLabel, ctaUrl, footer),
+    subject: subject === GENERIC_SUBJECT ? emailTranslator(env)(GENERIC_SUBJECT, "У вас новое уведомление") : subject,
+    html: wrapHtml(title, intro, body, ctaLabel, ctaUrl, footer, emailLocale(env)),
     text: wrapText(title, intro, body, ctaLabel, ctaUrl, footer)
   };
 
@@ -152,148 +162,157 @@ async function sendEmail(env, { to, subject, title, intro, body = [], ctaLabel =
 }
 
 export async function sendRequestEmail(env, { to, fromName, toName, reviewUrl, workspaceDisplayName }) {
+  const t = emailTranslator(env);
   return sendEmail(env, {
     to,
     subject: GENERIC_SUBJECT,
-    title: "A private ask is waiting",
-    intro: `${fromName || "Your partner"} put an ask in ${workspaceDisplayName || APP_NAME}.`,
+    title: t("A private ask is waiting", "Вас ждёт личное предложение"),
+    intro: t(`${fromName || "Your partner"} put an ask in ${workspaceDisplayName || APP_NAME}.`, `${fromName || "Ваш партнёр"} добавил(а) предложение в ${workspaceDisplayName || APP_NAME}.`),
     body: [
-      "Open the private review link below. You'll sign in first; the details stay inside the room.",
-      `Hi ${toName || ""}, answer each part clearly: Yes, Maybe, Let's chat, No, or Counter when a better version comes to mind.`
+      t("Open the private review link below. You'll sign in first; the details stay inside the room.", "Откройте личную ссылку ниже. Сначала нужно войти; подробности останутся внутри комнаты."),
+      t(`Hi ${toName || ""}, answer each part clearly: Yes, Maybe, Let's chat, No, or Counter when a better version comes to mind.`, `${toName || "Здравствуйте"}, ответьте на каждую часть: «Да», «Возможно», «Обсудим», «Нет» или предложите свой вариант.`)
     ],
-    ctaLabel: "Answer the ask",
+    ctaLabel: t("Answer the ask", "Ответить на предложение"),
     ctaUrl: reviewUrl,
-    footer: `Sent privately to ${to} by ${APP_NAME}. No content is included in the subject line.`
+    footer: t(`Sent privately to ${to} by ${APP_NAME}. No content is included in the subject line.`, `Личное письмо для ${to} от ${APP_NAME}. В теме письма нет подробностей.`)
   });
 }
 
 export async function sendRequestReminderEmail(env, { to, fromName, toName, reviewUrl, workspaceDisplayName }) {
+  const t = emailTranslator(env);
   return sendEmail(env, {
     to,
     subject: GENERIC_SUBJECT,
-    title: "Your partner is thinking about you",
-    intro: `${fromName || "Your partner"} sent a little nudge about their ask in ${workspaceDisplayName || APP_NAME}.`,
+    title: t("Your partner is thinking about you", "Ваш партнёр думает о вас"),
+    intro: t(`${fromName || "Your partner"} sent a little nudge about their ask in ${workspaceDisplayName || APP_NAME}.`, `${fromName || "Ваш партнёр"} напоминает о своём предложении в ${workspaceDisplayName || APP_NAME}.`),
     body: [
-      "Open the private review link below whenever it suits you. There's no rush.",
-      `Hi ${toName || ""}, any answer is a good one: yes, maybe, a counter, or a pass with no reason needed.`
+      t("Open the private review link below whenever it suits you. There's no rush.", "Откройте личную ссылку ниже, когда вам будет удобно. Спешить не нужно."),
+      t(`Hi ${toName || ""}, any answer is a good one: yes, maybe, a counter, or a pass with no reason needed.`, `${toName || "Здравствуйте"}, любой ответ подходит: «Да», «Возможно», свой вариант или отказ без объяснения причин.`)
     ],
-    ctaLabel: "Answer the ask",
+    ctaLabel: t("Answer the ask", "Ответить на предложение"),
     ctaUrl: reviewUrl,
-    footer: `Sent privately to ${to} by ${APP_NAME}. No request details are included in this email.`
+    footer: t(`Sent privately to ${to} by ${APP_NAME}. No request details are included in this email.`, `Личное письмо для ${to} от ${APP_NAME}. Подробности предложения в письмо не включены.`)
   });
 }
 
 export async function sendReviewEmail(env, { to, fromName, toName, dashboardUrl, workspaceDisplayName, hasYes }) {
+  const t = emailTranslator(env);
   return sendEmail(env, {
     to,
     subject: GENERIC_SUBJECT,
-    title: hasYes ? "They answered. Something landed." : "They answered your ask.",
-    intro: `${fromName || "Your partner"} sent their answer in ${workspaceDisplayName || APP_NAME}.`,
+    title: hasYes ? t("They answered. Something landed.", "Ответ получен. Есть совпадение.") : t("They answered your ask.", "На ваше предложение ответили."),
+    intro: t(`${fromName || "Your partner"} sent their answer in ${workspaceDisplayName || APP_NAME}.`, `${fromName || "Ваш партнёр"} отправил(а) ответ в ${workspaceDisplayName || APP_NAME}.`),
     body: [
       hasYes
-        ? "Open Sexboard to see what is on."
-        : "Open Sexboard to see the response and any counters.",
-      `Hi ${toName || ""}, the private details are waiting inside.`
+        ? t("Open Sexboard to see what is on.", "Откройте доску желаний, чтобы посмотреть договорённости.")
+        : t("Open Sexboard to see the response and any counters.", "Откройте доску желаний, чтобы посмотреть ответ и встречные предложения."),
+      t(`Hi ${toName || ""}, the private details are waiting inside.`, `${toName || "Здравствуйте"}, личные подробности ждут вас внутри.`)
     ],
-    ctaLabel: "Open Sexboard",
+    ctaLabel: t("Open Sexboard", "Открыть доску желаний"),
     ctaUrl: dashboardUrl,
-    footer: `Sent privately to ${to} by ${APP_NAME}.`
+    footer: t(`Sent privately to ${to} by ${APP_NAME}.`, `Личное письмо для ${to} от ${APP_NAME}.`)
   });
 }
 
 export async function sendCounterAcceptedEmail(env, { to, fromName, toName, dashboardUrl, workspaceDisplayName }) {
+  const t = emailTranslator(env);
   return sendEmail(env, {
     to,
     subject: GENERIC_SUBJECT,
-    title: "Your counter was accepted",
-    intro: `${fromName || "Your partner"} accepted your counter in ${workspaceDisplayName || APP_NAME}.`,
+    title: t("Your counter was accepted", "Ваш встречный вариант принят"),
+    intro: t(`${fromName || "Your partner"} accepted your counter in ${workspaceDisplayName || APP_NAME}.`, `${fromName || "Ваш партнёр"} принял(а) ваш встречный вариант в ${workspaceDisplayName || APP_NAME}.`),
     body: [
-      "Open Sexboard to see what landed.",
-      `Hi ${toName || ""}, this is now an agreed ask.`
+      t("Open Sexboard to see what landed.", "Откройте доску желаний, чтобы посмотреть договорённости."),
+      t(`Hi ${toName || ""}, this is now an agreed ask.`, `${toName || "Здравствуйте"}, теперь это согласованное предложение.`)
     ],
-    ctaLabel: "Open Sexboard",
+    ctaLabel: t("Open Sexboard", "Открыть доску желаний"),
     ctaUrl: dashboardUrl,
-    footer: `Sent privately to ${to} by ${APP_NAME}. No request details are included in this email.`
+    footer: t(`Sent privately to ${to} by ${APP_NAME}. No request details are included in this email.`, `Личное письмо для ${to} от ${APP_NAME}. Подробности предложения в письмо не включены.`)
   });
 }
 
 export async function sendInviteEmail(env, { to, fromName, inviteUrl, workspaceDisplayName }) {
+  const t = emailTranslator(env);
   return sendEmail(env, {
     to,
     subject: GENERIC_SUBJECT,
-    title: `${fromName || "Someone"} wants a private room with you`,
-    intro: `${fromName || "Someone"} invited you into ${workspaceDisplayName || APP_NAME}.`,
+    title: t(`${fromName || "Someone"} wants a private room with you`, `${fromName || "Кто-то"} приглашает вас в личную комнату`),
+    intro: t(`${fromName || "Someone"} invited you into ${workspaceDisplayName || APP_NAME}.`, `${fromName || "Кто-то"} приглашает вас в ${workspaceDisplayName || APP_NAME}.`),
     body: [
-      "It is private to the two of you. Only invited members can see the inside.",
-      "Open the invite below to sign in and decide."
+      t("It is private to the two of you. Only invited members can see the inside.", "Эта комната только для вас двоих. Доступ есть лишь у приглашённых участников."),
+      t("Open the invite below to sign in and decide.", "Откройте приглашение ниже, чтобы войти и принять решение.")
     ],
-    ctaLabel: "Open invite",
+    ctaLabel: t("Open invite", "Открыть приглашение"),
     ctaUrl: inviteUrl,
-    footer: `Sent to ${to} by ${APP_NAME}. If you weren't expecting this, you can ignore it.`
+    footer: t(`Sent to ${to} by ${APP_NAME}. If you weren't expecting this, you can ignore it.`, `Письмо для ${to} от ${APP_NAME}. Если вы не ждали приглашения, просто проигнорируйте его.`)
   });
 }
 
 export async function sendSignInCodeEmail(env, { to, code }) {
+  const t = emailTranslator(env);
   return sendEmail(env, {
     to,
     subject: GENERIC_SUBJECT,
-    title: "Your private sign-in code",
-    intro: "Use the code below to finish signing in to your room.",
+    title: t("Your private sign-in code", "Ваш личный код входа"),
+    intro: t("Use the code below to finish signing in to your room.", "Введите код ниже, чтобы завершить вход в свою комнату."),
     body: [
-      { kind: "code", label: "One-time sign-in code", value: code },
-      "This code expires shortly and can only be used once.",
-      { kind: "small", value: "If you did not ask for this, you can ignore this email." }
+      { kind: "code", label: t("One-time sign-in code", "Одноразовый код входа"), value: code },
+      t("This code expires shortly and can only be used once.", "Срок действия кода ограничен. Его можно использовать только один раз."),
+      { kind: "small", value: t("If you did not ask for this, you can ignore this email.", "Если вы не запрашивали код, просто проигнорируйте это письмо.") }
     ],
     ctaLabel: "",
     ctaUrl: "",
-    footer: `Sent privately to ${to} by ${APP_NAME}.`
+    footer: t(`Sent privately to ${to} by ${APP_NAME}.`, `Личное письмо для ${to} от ${APP_NAME}.`)
   });
 }
 
 export async function sendBetaRequestEmail(env, { to, requesterEmail }) {
+  const t = emailTranslator(env);
   return sendEmail(env, {
     to,
-    subject: "New Sexualsync beta request",
-    title: "New beta interest",
-    intro: "Someone asked to hear when Sexualsync opens beta access.",
+    subject: t("New Sexualsync beta request", "Новая заявка на бета-доступ к Sexualsync"),
+    title: t("New beta interest", "Новая заявка на бета-доступ"),
+    intro: t("Someone asked to hear when Sexualsync opens beta access.", "Кто-то хочет узнать, когда откроется бета-доступ к Sexualsync."),
     body: [
-      `Email: ${requesterEmail}`,
-      "This was submitted from the public preview page."
+      t(`Email: ${requesterEmail}`, `Электронная почта: ${requesterEmail}`),
+      t("This was submitted from the public preview page.", "Заявка отправлена с публичной страницы предварительного просмотра.")
     ],
     ctaLabel: "",
     ctaUrl: "",
-    footer: "Internal beta interest notification."
+    footer: t("Internal beta interest notification.", "Внутреннее уведомление о заявке на бета-доступ.")
   });
 }
 
 export async function sendBoundaryChangeEmail(env, { to, fromName, dashboardUrl, workspaceDisplayName }) {
+  const t = emailTranslator(env);
   return sendEmail(env, {
     to,
     subject: GENERIC_SUBJECT,
-    title: "Shared limits changed",
-    intro: `${fromName || "Your partner"} updated limits in ${workspaceDisplayName || APP_NAME}.`,
+    title: t("Shared limits changed", "Общие границы изменились"),
+    intro: t(`${fromName || "Your partner"} updated limits in ${workspaceDisplayName || APP_NAME}.`, `${fromName || "Ваш партнёр"} обновил(а) границы в ${workspaceDisplayName || APP_NAME}.`),
     body: [
-      "Open the room when you have a minute to see what changed.",
-      "No details are included in this email by design."
+      t("Open the room when you have a minute to see what changed.", "Когда будет время, откройте комнату и посмотрите, что изменилось."),
+      t("No details are included in this email by design.", "Для сохранения приватности подробности в письмо не включены.")
     ],
-    ctaLabel: "Open the room",
+    ctaLabel: t("Open the room", "Открыть комнату"),
     ctaUrl: dashboardUrl,
-    footer: `Sent privately to ${to} by ${APP_NAME}.`
+    footer: t(`Sent privately to ${to} by ${APP_NAME}.`, `Личное письмо для ${to} от ${APP_NAME}.`)
   });
 }
 
 export async function sendDeletionScheduledEmail(env, { to, fromName, workspaceDisplayName, completeAt, dashboardUrl }) {
+  const t = emailTranslator(env);
   return sendEmail(env, {
     to,
     subject: GENERIC_SUBJECT,
-    title: "This room is scheduled to close",
-    intro: `${fromName || "A member"} scheduled deletion of ${workspaceDisplayName || "your room"}.`,
+    title: t("This room is scheduled to close", "Запланировано удаление комнаты"),
+    intro: t(`${fromName || "A member"} scheduled deletion of ${workspaceDisplayName || "your room"}.`, `${fromName || "Участник"} запланировал(а) удаление комнаты ${workspaceDisplayName || "для вас двоих"}.`),
     body: [
-      `The room and all of its data will be permanently deleted on ${completeAt}.`,
-      "If this was a mistake, open the room before that date and cancel the deletion."
+      t(`The room and all of its data will be permanently deleted on ${completeAt}.`, `Комната и все её данные будут безвозвратно удалены ${completeAt}.`),
+      t("If this was a mistake, open the room before that date and cancel the deletion.", "Если это ошибка, откройте комнату до указанной даты и отмените удаление.")
     ],
-    ctaLabel: "Open the room",
+    ctaLabel: t("Open the room", "Открыть комнату"),
     ctaUrl: dashboardUrl,
-    footer: `Sent privately to ${to} by ${APP_NAME}.`
+    footer: t(`Sent privately to ${to} by ${APP_NAME}.`, `Личное письмо для ${to} от ${APP_NAME}.`)
   });
 }

@@ -94,7 +94,7 @@ export default function AskSummaryCard({
         chips={(
           <>
             <span className={chipClass} data-testid="ask-status">{tr(status.label)}</span>
-            <span className="chip" data-testid="ask-timing-chip">{planDate ? planLabel(planDate, new Date(now)) : currentTimingLabel(request)}</span>
+            <span className="chip" data-testid="ask-timing-chip">{planDate ? planLabel(planDate, new Date(now)) : tr(currentTimingLabel(request))}</span>
             <span className="chip">{request.filming === "Yes" ? tr("Filming ok") : tr("No filming")}</span>
           </>
         )}

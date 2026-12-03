@@ -466,7 +466,7 @@ export default function RoomEncryptionGate({ children }: { children: ReactNode }
             </div>
           </div>
           <h1 className="lock-overlay-title">
-            <span className="word">{t("Room")}</span> <span className="word">{t("locked.")}</span>
+            <span className="word">{t("Room locked.")}</span>
           </h1>
           <p className="lock-overlay-sub">
              {t("Your account is verified. This passphrase decrypts the room on this device for")} {ROOM_E2EE_DEVICE_UNLOCK_DAYS}  {t("days.")} </p>

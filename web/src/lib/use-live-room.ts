@@ -312,6 +312,7 @@ export class LiveRoomHub {
 
   private close() {
     this.closed = true;
+    this.clearPresence();
     this.clearIdle();
     this.clearHeartbeat();
     this.clearStable();
@@ -347,11 +348,20 @@ export class LiveRoomHub {
 
   private replayPresence() {
     if (this.presence.size === 0) return;
-    const snapshot = [...this.presence.values()];
     // After the subscribing screen's own listeners attach (later effects).
     window.setTimeout(() => {
-      for (const detail of snapshot) dispatchLiveRoomEvent(LIVE_ROOM_PRESENCE, detail);
+      if (this.closed || !this.socket) return;
+      for (const detail of this.presence.values()) dispatchLiveRoomEvent(LIVE_ROOM_PRESENCE, detail);
     }, 0);
+  }
+
+  private clearPresence() {
+    const snapshot = [...this.presence.values()];
+    this.presence.clear();
+    // A disconnected socket cannot tell us whether the partner is still here.
+    for (const detail of snapshot) {
+      dispatchLiveRoomEvent(LIVE_ROOM_PRESENCE, { actorEmail: detail.actorEmail, status: "unknown" });
+    }
   }
 
   private notePresence(detail: LiveRoomPresenceDetail) {
@@ -457,7 +467,7 @@ export class LiveRoomHub {
         // Surface who is ALREADY present as presence events — plain presence
         // only covers online/offline changes after we connect, so without this
         // a freshly-opened screen can't tell a partner who's already online.
-        this.presence.clear();
+        this.clearPresence();
         if (Array.isArray(message.online)) {
           for (const email of message.online) {
             if ((email || "").toLowerCase() === actor) continue;
@@ -509,6 +519,7 @@ export class LiveRoomHub {
     socket.addEventListener("close", () => {
       if (this.socket !== socket) return;
       this.socket = null;
+      this.clearPresence();
       this.clearHeartbeat();
       this.clearStable();
       this.scheduleReconnect();

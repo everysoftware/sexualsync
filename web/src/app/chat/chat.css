@@ -1008,3 +1008,14 @@
   0%, 100% { opacity: 0.55; }
   50% { opacity: 0.9; }
 }
+
+.general-gif-dialog { width: min(94vw, 640px); max-height: 80svh; margin: auto; padding: 20px; border: 1px solid var(--hairline-strong); border-radius: 20px; background: var(--surface); color: var(--cream); overflow: auto; }
+.general-gif-dialog::backdrop { background: rgb(0 0 0 / .65); }
+.general-gif-head { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
+.general-gif-dialog input { width: 100%; padding: 12px; background: var(--bg); color: var(--cream); border: 1px solid var(--hairline-strong); border-radius: 12px; }
+.general-gif-dialog p { font-size: 13px; margin: 12px 0; }
+.general-gif-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.general-gif-grid img { width: 100%; border-radius: 8px; }
+
+.chat-media-status { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 14px; color: var(--cream); }
+.chat-media-status button { pointer-events: auto; padding: 12px 20px; border-radius: 999px; background: var(--surface); border: 1px solid var(--hairline-strong); min-height: 44px; }

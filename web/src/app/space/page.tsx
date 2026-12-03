@@ -751,18 +751,7 @@ function SettingsSheet({
               </div>
             </section>
 
-            <a
-              className="settings-coffee-link pressable"
-              href="https://ko-fi.com/bergwa"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span className="settings-coffee-mark" aria-hidden="true">{t("k")}</span>
-              <span className="settings-coffee-copy">
-                <span>{t("Support Sexualsync on Ko-fi")}</span>
-                <small>{t("Help keep the room cared for.")}</small>
-              </span>
-            </a>
+
           </div>
         </div>
       )}

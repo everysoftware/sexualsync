@@ -30,8 +30,7 @@ test("GET logout clears cookies and redirects to the signed-out page", async () 
   assert.equal(response.headers.get("cache-control"), "no-store");
   const cookies = setCookies(response);
   assert(cookies.some((cookie) => /^sxs-session=;/.test(cookie) && !cookie.includes("Domain=")));
-  assert(cookies.some((cookie) => /^sxs-session=;/.test(cookie) && cookie.includes("Domain=sexualsync.io")));
-  assert(cookies.some((cookie) => /^sxs-session=;/.test(cookie) && cookie.includes("Domain=.sexualsync.io")));
+  assert(cookies.every((cookie) => !cookie.includes("Domain=")));
   assert(cookies.some((cookie) => /^sxs-refresh=;/.test(cookie)));
   assert(cookies.some((cookie) => /^sxs-oauth=;/.test(cookie) && cookie.includes("Path=/api/auth/google")));
 });

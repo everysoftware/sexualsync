@@ -670,6 +670,7 @@ export function getConfig(): Promise<{
   emailAuthEnabled: boolean;
   localPasswordAuthEnabled?: boolean;
   roomE2eeKdfVersion?: string;
+  giphyPublicApiKey?: string;
   gifSearch?: boolean;
 }> {
   return request("/api/config");
