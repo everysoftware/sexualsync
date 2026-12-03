@@ -68,3 +68,30 @@ jobs:
       - name: Remove test container
         if: always()
         run: docker rm --force sexualsync-ci || true
+
+  postgres:
+    name: PostgreSQL migration and concurrent writes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: local-only-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test selfhost/test/postgres-kv.test.mjs
+        env:
+          PG_KV_TEST_URL: postgresql://postgres:local-only-ci@127.0.0.1:5432/postgres
