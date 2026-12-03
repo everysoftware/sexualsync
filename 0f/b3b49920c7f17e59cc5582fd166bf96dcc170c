@@ -1,0 +1,108 @@
+web/src/app/chat/page.tsx
+  s_0c40d7f9f9872e::t_56631909235e17 3-4,1110,1295-1298
+  s_0c40d7f9f9872e::t_0bcfc45300787a 32,465-478,481-488,493-502
+  s_0c40d7f9f9872e::t_d973e965b33884 845
+  s_0c40d7f9f9872e::t_9747281365cfc5 1470,1511-1513,1523-1537,1553,1593-1595,1598-1606
+functions/api/_email.js
+  s_0c40d7f9f9872e::t_8a239f3168e7b2 5,7,16-25,31,88,98,134-135,165,169-170,172-173,175,177,182,186-187,189-190,192,194,199,203-204,207-209,211,213,218,222-223,225-226,228,230,235,239-240,242-243,245,247,252,256-257,259-261,265,270,273-275,277-278,282,287,291-292,294-295,297,299,304,308-309,311-312,314,316
+web/src/components/RoomEncryptionGate.tsx
+  s_0c40d7f9f9872e::t_4df88cd004aafe 469
+functions/api/config.js
+  s_0c40d7f9f9872e::t_56631909235e17 28
+web/src/app/mutual/page.tsx
+  s_0c40d7f9f9872e::t_4df88cd004aafe 581
+web/src/app/page.tsx
+  s_0c40d7f9f9872e::t_ebda9ec47c6faf 12
+web/src/components/AskSummaryCard.tsx
+  s_0c40d7f9f9872e::t_4df88cd004aafe 97
+functions/api/_auth.js
+  s_0c40d7f9f9872e::t_ebda9ec47c6faf 27
+tests/unit/email-template.test.mjs
+  s_0c40d7f9f9872e::t_9d791930976b0c 3,19,21,40-89
+  s_0c40d7f9f9872e::t_0dd2a14abad315 90-93
+web/src/lib/__tests__/live-room-hub.test.ts
+  s_0c40d7f9f9872e::t_b3593d5a52ccf2 101-135
+_headers
+  s_0c40d7f9f9872e::t_56631909235e17 7
+web/src/app/chat/chat.css
+  s_0c40d7f9f9872e::t_56631909235e17 1011-1018
+  s_0c40d7f9f9872e::t_9a6d6a878a48d9 1019-1021
+web/src/app/space/page.tsx
+  s_0c40d7f9f9872e::t_ebda9ec47c6faf 754
+web/src/components/GeneralGifPicker.tsx
+  s_0c40d7f9f9872e::t_56631909235e17 1-62,64-66,68-70
+  s_0c40d7f9f9872e::t_49347207941c02 63,67
+web/src/components/ProductSite.tsx
+  s_0c40d7f9f9872e::t_ebda9ec47c6faf 14,652,670
+web/src/lib/general-gifs.ts
+  s_0c40d7f9f9872e::t_56631909235e17 1-9
+web/src/lib/use-live-room.ts
+  s_0c40d7f9f9872e::t_614f49ba9b77f6 315,353-354,358-366,470,522
+tests/unit/logout.test.mjs
+  s_0c40d7f9f9872e::t_97462a6767e035 33
+web/src/locales/ru-common.json
+  s_0c40d7f9f9872e::t_4df88cd004aafe 372-373
+  s_0c40d7f9f9872e::t_68ad26ce89783f 646-647
+  s_0c40d7f9f9872e::t_4159cd184ee2ae 182,267,365,648-651
+web/src/lib/api.ts
+  s_0c40d7f9f9872e::t_56631909235e17 673
+deploy/README.md
+  s_0c40d7f9f9872e::t_97462a6767e035 62-67
+web/src/app/auth-blocked/page.tsx
+  s_0c40d7f9f9872e::t_ebda9ec47c6faf 40
+functions/_middleware.js
+  s_0c40d7f9f9872e::t_56631909235e17 68-69
+web/src/components/MobileAccessGate.tsx
+  s_0c40d7f9f9872e::t_ebda9ec47c6faf 23
+.env.selfhost.example
+  s_0c40d7f9f9872e::t_ca836238a686e2 190-195
+Dockerfile
+  s_0c40d7f9f9872e::t_1534948a9ca3d4 27
+dmca.html
+  s_0c40d7f9f9872e::t_3cc4ae3eab03b5 49,68
+functions/api/_origin.js
+  s_0c40d7f9f9872e::t_ad2bf11598de2c 54
+functions/api/_push.js
+  s_0c40d7f9f9872e::t_f99a6f96a95e89 129
+functions/api/auth/logout.js
+  s_0c40d7f9f9872e::t_61186f2e0a7ced 3
+presentation.html
+  s_0c40d7f9f9872e::t_b84574f047515c 1289
+privacy.html
+  s_0c40d7f9f9872e::t_38451c5eafa06a 97
+report.html
+  s_0c40d7f9f9872e::t_cc07ac9b906912 50
+static-locale-ru.js
+  s_0c40d7f9f9872e::t_f1b9700cf45fb9 48,435
+support.html
+  s_0c40d7f9f9872e::t_410d89fa377648 49,51
+terms.html
+  s_0c40d7f9f9872e::t_7ef8f35981f2b6 115,120
+web/src/app/product-site.css
+  s_0c40d7f9f9872e::t_413d5871e10713 2
+web/src/lib/__tests__/general-gifs.test.ts
+  s_0c40d7f9f9872e::t_131d2b214f0ed8 1-8
+workers/room/src/index.js
+  s_0c40d7f9f9872e::t_9f904f9f3f9e25 599
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0fb3b49920c7f17e59cc5582fd166bf96dcc170c",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
