@@ -980,7 +980,7 @@ function ChatRoom({
         {showGifSearch && (
           <div className="chat-gif-panel" role="group" aria-label={tr("Search GIFs")}>
             {gifProvider === "general" ? <GeneralGifPicker
-              controls={<div className="chat-gif-toolbar">{gifSourceSwitch}{gifCloseButton}</div>}
+              controls={<div className="chat-gif-toolbar">{gifCloseButton}{gifSourceSwitch}</div>}
               disabled={sending || !online} onSend={handleSend} onClose={() => setShowGifSearch(false)}
             /> : <>
             <input
@@ -993,7 +993,6 @@ function ChatRoom({
               autoFocus
             />
             <div className="chat-gif-toolbar">
-              {gifSourceSwitch}
             <div className="chat-gif-chips" role="radiogroup" aria-label={tr("Sort GIFs")}>
               {GIF_ORDERS.map((opt) => (
                 <button
@@ -1009,6 +1008,7 @@ function ChatRoom({
               ))}
             </div>
               {gifCloseButton}
+              {gifSourceSwitch}
             </div>
             <div
               className="chat-gif-grid"
