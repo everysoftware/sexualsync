@@ -868,8 +868,8 @@ function ChatRoom({
           ? (partnerPresence.online ? tr("Active now") : tr("Active {p0}", { p0: relativeAgo(partnerPresence.at) }))
           : tr("Presence unavailable")}
       />
-      <PartnerTurnOns workspaceId={workspace.id} variant="strip" />
-      <div className="chat-stage">
+      {!showGifSearch && <PartnerTurnOns workspaceId={workspace.id} variant="strip" />}
+      <div className={`chat-stage${showGifSearch ? " has-gif-picker" : ""}`}>
         <div className="chat-thread" role="log" aria-label={tr("Messages")} ref={threadRef}>
           {/* column-reverse: the DOM-first child renders at the visual BOTTOM, so
               the typing row sits just under the newest message, and the groups are
@@ -996,7 +996,9 @@ function ChatRoom({
             /> : <>
             <input
               className="chat-gif-input"
-              type="text"
+              type="search"
+              enterKeyHint="search"
+              onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
               value={gifQuery}
               onChange={(e) => setGifQuery(e.target.value)}
               placeholder={tr("Search GIFs…")}
@@ -1135,7 +1137,7 @@ function ChatRoom({
                   aria-label={online ? tr("Search GIFs") : tr("Search GIFs (needs a connection)")}
                   aria-pressed={showGifSearch}
                   disabled={!online}
-                  onClick={() => { if (!gifSearchEnabled) setGifProvider("general"); setShowGifSearch((v) => !v); setShowEmoji(false); }}
+                  onClick={() => { if (!gifSearchEnabled) setGifProvider("general"); setShowGifSearch((v) => !v); setShowEmoji(false); setShowPrompts(false); }}
                 >{tr("GIF")} </button>
               )}
             </>

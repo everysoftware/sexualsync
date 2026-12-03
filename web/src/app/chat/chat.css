@@ -1066,3 +1066,26 @@
   .general-gif-source-actions .chat-gif-close { font-size: 0; padding: 4px; }
   .general-gif-source-actions .chat-gif-close::after { content: "×"; font-size: 23px; }
 }
+
+/* A GIF browser owns the conversation area until closed. Only results scroll. */
+.chat-stage.has-gif-picker .chat-thread { display: none; }
+.chat-stage.has-gif-picker .chat-gif-panel { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; max-height: none; overflow: hidden; }
+.chat-stage.has-gif-picker .chat-composer { flex-shrink: 0; }
+.chat-gif-panel > .chat-gif-input, .chat-gif-panel > .chat-gif-toolbar { flex-shrink: 0; }
+.chat-gif-panel > .chat-gif-grid { flex: 1 1 0; min-height: 0; max-height: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.chat-gif-panel .general-gif-inline { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.general-gif-inline > .chat-gif-input, .general-gif-inline > .general-gif-tools, .general-gif-inline > .general-gif-ratings, .general-gif-inline > .chat-gif-hint, .general-gif-inline > .general-gif-credit { flex-shrink: 0; }
+.general-gif-results { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.general-gif-results .general-gif-grid { max-height: none; overflow: visible; align-items: start; }
+.general-gif-grid button { align-self: start; min-width: 0; }
+.general-gif-settings { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid var(--hairline-strong); border-radius: 50%; color: var(--cream-muted); }
+.general-gif-settings.is-on { background: var(--accent-mist); color: var(--accent); border-color: var(--accent); }
+.general-gif-settings:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.general-gif-inline > .general-gif-ratings { margin: 0 0 10px; }
+.general-gif-inline > .general-gif-ratings .general-gif-rating-options { display: flex; gap: 6px; flex-wrap: wrap; }
+.general-gif-inline > .general-gif-ratings .general-gif-rating-option { padding: 8px 10px; border-radius: 999px; min-height: 44px; }
+.general-gif-inline > .general-gif-ratings small { display: none; }
+.general-gif-tools { overflow: visible; flex-wrap: nowrap; }
+.general-gif-credit { margin-top: 6px; font-size: 10px; }
+/* Reclaim the room heading while picking; keep the status-bar safe area. */
+.app-shell-main:has(.has-gif-picker) > .screen-header { display: none; }
