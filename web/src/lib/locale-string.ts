@@ -1,3 +1,4 @@
+import admin from "../locales/ru-admin.json";
 import errors from "../locales/ru-errors.json";
 import legacy from "../locales/ru-legacy";
 import common from "../locales/ru-common.json";
@@ -7,7 +8,7 @@ import space from "../locales/ru-space.json";
 
 type Locale = "en" | "ru";
 type Params = Record<string, string | number>;
-const dictionary: Record<string, string> = { ...errors, ...legacy, ...common, ...games, ...home, ...space };
+const dictionary: Record<string, string> = { ...errors, ...legacy, ...common, ...games, ...home, ...space, ...admin };
 let activeLocale: Locale = "en";
 export function setActiveLocale(locale: Locale) { activeLocale = locale; }
 export function getActiveLocale(): Locale { return activeLocale; }

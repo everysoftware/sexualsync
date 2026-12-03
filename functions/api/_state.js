@@ -16,7 +16,7 @@
 // serialization. The on-KV data format is identical on both paths.
 
 import { decodeStoredJson, encodeStoredJson } from "./_encrypted_store.js";
-import { getStore, isDatabaseBackedStore } from "./_kv.js";
+import { getStore, isDatabaseBackedStore, storageKeyCandidates } from "./_kv.js";
 
 const DEFAULT_ATTEMPTS = 6;
 const STATE_BASE_URL = "https://state.sexualsync.internal";
@@ -38,7 +38,7 @@ function canUseStateDo(env, storeName) {
   // encryption hold together. Excluding encrypted stores here would silently
   // downgrade every product store to the per-isolate local lock — losing the
   // serialization guarantees callers (e.g. review-token single-use) rely on.
-  if (isDatabaseBackedStore(env, storeName)) return false;
+  if (typeof env?.STORE?.withMutationLock === "function" || isDatabaseBackedStore(env, storeName)) return false;
   return Boolean(stateNamespace(env));
 }
 
@@ -107,7 +107,7 @@ export async function readKeyStrong(env, storeName, key) {
  */
 export async function mutateKey(env, storeName, key, transform, { attempts = DEFAULT_ATTEMPTS } = {}) {
   if (!canUseStateDo(env, storeName)) {
-    return withLocalMutationLock(`${storeName}:${key}`, async () => {
+    return withStoreMutationLock(env, `${storeName}:${key}`, storageKeyCandidates(storeName, key), async () => {
       const store = getStore(env, storeName);
       const current = await store.get(key, { type: "json" });
       const { value, result, write = true } = transform(current) || {};
@@ -181,13 +181,16 @@ export async function mutateRecord(env, recordName, storeName, keys, transform, 
   };
 
   if (!canUseStateDo(env, storeName)) {
-    return withLocalMutationLock(`${storeName}:${recordName}`, async () => {
+    return withStoreMutationLock(env, `${storeName}:${recordName}`, keys.flatMap((key) => storageKeyCandidates(storeName, key)), async () => {
       const store = getStore(env, storeName);
       const current = {};
       for (const k of keys) current[k] = await store.get(k, { type: "json" });
       const out = transform(current) || {};
       if (out.abort !== undefined) return { ok: false, abort: out.abort };
       const writes = out.values || {};
+      if (typeof env?.STORE?.withMutationLock === "function" && Object.keys(writes).some((key) => !keys.includes(key))) {
+        throw new Error("mutateRecord cannot write keys outside its locked record");
+      }
       await applyWrites(writes);
       return { ok: true, result: out.result, values: { ...current, ...writes } };
     });
@@ -247,4 +250,9 @@ async function withLocalMutationLock(name, task) {
   } finally {
     if (LOCAL_MUTATION_LOCKS.get(name) === stored) LOCAL_MUTATION_LOCKS.delete(name);
   }
+}
+
+function withStoreMutationLock(env, localName, keys, task) {
+  if (typeof env?.STORE?.withMutationLock === "function") return env.STORE.withMutationLock(keys, task);
+  return withLocalMutationLock(localName, task);
 }

@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 60
     outputs:
       sha: ${{ steps.source.outputs.sha }}
+      current: ${{ steps.current-main.outputs.current }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -55,6 +56,8 @@ jobs:
           push: true
           tags: |
             ${{ steps.source.outputs.image }}:sha-${{ steps.source.outputs.sha }}
+          build-args: |
+            APP_COMMIT_SHA=${{ steps.source.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           labels: |
@@ -75,7 +78,20 @@ jobs:
           done
           docker logs sexualsync-published
           exit 1
+      - name: Check current main before promotion
+        id: current-main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [ "$SOURCE_SHA" = "$latest" ]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping promotion and deployment of stale image $SOURCE_SHA (current main: $latest)"
+          fi
       - name: Promote verified image
+        if: steps.current-main.outputs.current == 'true'
         run: |
           docker buildx imagetools create \
             --tag '${{ steps.source.outputs.image }}:main' \
@@ -87,7 +103,7 @@ jobs:
 
   deploy:
     needs: publish
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: vars.DEPLOY_ENABLED == 'true' && needs.publish.outputs.current == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

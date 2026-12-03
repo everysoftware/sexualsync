@@ -190,6 +190,10 @@ export async function createSelfHostServer(overrides = {}) {
     // a spoofable bypass. Local preview is loopback-only dev, never behind a proxy.
     throw new Error("ALLOW_LOCAL_PREVIEW=1 is incompatible with TRUST_PROXY=true: a spoofed X-Forwarded-For could claim the local-preview identity. Disable one of them.");
   }
+  try { await env.STORE.ready?.(); } catch (error) {
+    await env.STORE.close?.();
+    throw error;
+  }
   const pipeline = await createPipeline(config, env);
   // Apply the project's Cloudflare `_headers` rules (security headers + cache
   // control) that Node would otherwise drop. Never overrides the middleware's
@@ -305,7 +309,11 @@ export async function start(overrides = {}) {
 
   const shutdown = () => {
     console.log("[selfhost] shutting down…");
-    server.close(() => process.exit(0));
+    server.close(async () => {
+      await Promise.allSettled([...inflight]);
+      await env.STORE.close?.();
+      process.exit(0);
+    });
     setTimeout(() => process.exit(0), 5000).unref();
   };
   process.on("SIGINT", shutdown);

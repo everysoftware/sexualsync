@@ -7,14 +7,13 @@
 // room registry (passed in by the server, which also accepts the WebSocket
 // upgrades), and pass every string var straight through from process.env.
 //
-// We intentionally do NOT provide `STATE`: functions/api/_state.js falls back
-// to its in-process mutation lock, which is correct for a single Node process.
-// Multi-process atomicity (Postgres advisory lock) is tracked in
-// docs/self-host/MIGRATION_PLAN.md.
+// We do not provide `STATE`: filesystem uses a local mutation lock; native
+// PostgreSQL supplies transaction-scoped advisory locks through STORE.
 
 import fs from "node:fs";
 import crypto from "node:crypto";
 import path from "node:path";
+import { createPostgresKvNamespace } from "../adapters/kv-postgres.mjs";
 import { createFsKvNamespace } from "../adapters/kv-fs.mjs";
 import { createFsR2Bucket } from "../adapters/r2-fs.mjs";
 import { runtimeTarget } from "../../functions/api/_runtime.js";
@@ -35,6 +34,11 @@ function packageVersion() {
 }
 
 function defaultAppVersion() {
+  try {
+    const sw = fs.readFileSync(new URL("../../dist/sw.js", import.meta.url), "utf8");
+    const stamped = sw.match(/const APP_VERSION = "([^"]+)";/)?.[1];
+    if (stamped) return stamped;
+  } catch { /* Development without a built web export. */ }
   const version = packageVersion();
   return version ? `sexualsync-selfhost-v${version}` : "sexualsync-selfhost-unknown";
 }
@@ -98,12 +102,20 @@ export function buildEnv({ dataDir, mediaDir, rooms = null, overrides = {} }) {
   // it, and it keeps the marker honest about where we are running.
   if (!env.SELF_HOST_TARGET) env.SELF_HOST_TARGET = "node";
   if (!env.APP_VERSION) env.APP_VERSION = defaultAppVersion();
+  if (env.APP_COMMIT_SHA) env.CF_PAGES_COMMIT_SHA ||= env.APP_COMMIT_SHA;
 
   // Secure-by-default secret: generate + persist one when the operator hasn't set
   // it, so a fresh instance encrypts at rest and signs sessions with no manual step.
   ensureSessionSecret(dataDir, env);
 
-  env.STORE = createFsKvNamespace(path.join(dataDir, "kv"));
+  const storeBackend = String(env.SELFHOST_STORE_BACKEND || "fs").trim().toLowerCase();
+  if (!["fs", "postgres"].includes(storeBackend)) throw new Error("SELFHOST_STORE_BACKEND must be fs or postgres");
+  if (storeBackend === "postgres" && String(env.DATA_BACKEND || "kv").trim().toLowerCase() !== "kv") {
+    throw new Error("Native PostgreSQL STORE requires DATA_BACKEND=kv (application encryption stays on the raw STORE binding)");
+  }
+  env.STORE = storeBackend === "postgres"
+    ? createPostgresKvNamespace({ connectionString: env.DATABASE_URL })
+    : createFsKvNamespace(path.join(dataDir, "kv"));
   env.VAULT_MEDIA = createFsR2Bucket(path.join(mediaDir));
   if (rooms) env.ROOMS = rooms; // realtime room registry (in-process)
 
@@ -114,6 +126,7 @@ export function describeEnv(env) {
   return {
     runtimeTarget: runtimeTarget(env),
     store: Boolean(env.STORE),
+    storeBackend: env.STORE?.backend || "fs",
     vaultMedia: Boolean(env.VAULT_MEDIA),
     rooms: Boolean(env.ROOMS),
     state: Boolean(env.STATE),

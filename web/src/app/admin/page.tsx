@@ -1,5 +1,5 @@
 "use client";
-import { translate as tr } from "@/lib/locale-string";
+import { getActiveLocale, translate as tr } from "@/lib/locale-string";
 import { useLocale } from "@/lib/locale";
 
 
@@ -193,7 +193,7 @@ function StatsGrid({ dashboard }: { dashboard: AdminDashboardResponse }) {
         })}
       </div>
       <div className="admin-pulse-grid">
-        <Metric label={t("Activation")} value={`${stats.workspaceActivationRate}%`} sub={`${stats.activeWorkspaces}/${stats.workspacesTotal} spaces active`} />
+        <Metric label={t("Activation")} value={`${stats.workspaceActivationRate}%`} sub={tr("{active}/{total} spaces active", { active: stats.activeWorkspaces, total: stats.workspacesTotal })} />
         <Metric label={t("Contactable")} value={`${stats.contactableFeedbackRate}%`} sub={tr("{value0} feedback items", {value0: stats.mayContactFeedback})} />
         <Metric label={t("Issue rate")} value={`${stats.issueFeedbackRate}%`} sub={tr("{value0} issues logged", {value0: stats.feedbackBySentiment.negative})} tone={stats.issueFeedbackRate > 30 ? "negative" : "neutral"} />
         <Metric label={t("Pending invites")} value={stats.pendingInvites} sub={tr("{value0} invited members", {value0: stats.invitedMembers})} />
@@ -226,18 +226,18 @@ function OperationsPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
       <div className="admin-ops-grid">
         <StatusPanel
           title={t("Access")}
-          value="Owner-only"
+          value={t("Owner-only")}
           detail={dashboard.adminAccess}
           tone="secure"
         />
         <StatusPanel
           title={t("Members")}
-          value={`${formatNumber(stats.activeMembers)} active`}
-          detail={`${stats.invitedMembers} invited · ${stats.removedMembers} removed`}
+          value={tr("{count} active", { count: formatNumber(stats.activeMembers) })}
+          detail={tr("{invited} invited · {removed} removed", { invited: stats.invitedMembers, removed: stats.removedMembers })}
         />
         <StatusPanel
           title={t("Spaces")}
-          value={`${formatNumber(stats.activeWorkspaces)} active`}
+          value={tr("{count} active", { count: formatNumber(stats.activeWorkspaces) })}
           detail={tr("{value0} deletion pending", {value0: stats.deletionPendingWorkspaces})}
           tone={stats.deletionPendingWorkspaces ? "warning" : "secure"}
         />
@@ -253,9 +253,9 @@ function AIPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
   const today = ai.today;
   const latest = ai.recent[0];
   const enabledRoutes = ai.routes.filter((route) => route.enabled).length;
-  const mode = !ai.configured ? tr("Not configured") : ai.enabled ? tr("Live capped") : tr("Gated off");
+  const mode = !ai.configured ? tr("Not configured") : ai.enabled ? tr("Enabled with limits") : tr("Gated off");
   const modeDetail = ai.configured
-    ? `${ai.model || tr("Default model")}${ai.baseHost ? ` via ${ai.baseHost}` : ""}`
+    ? tr("{model} via {host}", { model: ai.model || tr("Default model"), host: ai.baseHost || tr("provider") })
     : tr("Set provider secrets before enabling.");
 
   return (
@@ -273,22 +273,22 @@ function AIPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
         />
         <StatusPanel
           title={t("Global cap")}
-          value={`${ai.limits.perMinute}/min`}
-          detail={`${ai.limits.perHour}/hour across every user`}
+          value={tr("{count}/min", { count: ai.limits.perMinute })}
+          detail={tr("{count}/hour across every user", { count: ai.limits.perHour })}
           tone="secure"
         />
         <StatusPanel
           title={t("Routes")}
-          value={`${enabledRoutes}/${ai.routes.length} on`}
-          detail="Dormant helpers stay off by default."
-          tone={enabledRoutes > 2 ? "warning" : "secure"}
+          value={tr("{active}/{total} on", { active: enabledRoutes, total: ai.routes.length })}
+          detail={t("Routes available with the current configuration; no provider request is made.")}
+          tone="neutral"
         />
       </div>
       <div className="admin-pulse-grid">
-        <Metric label={t("This hour")} value={formatNumber(hour.total)} sub={`${hour.ok} ok · ${hour.blocked} blocked`} tone={hour.error || hour.blocked ? "negative" : "neutral"} />
-        <Metric label={t("Today")} value={formatNumber(today.total)} sub={`${today.ok} ok · ${today.error} errors`} tone={today.error ? "negative" : "neutral"} />
-        <Metric label={t("Avg latency")} value={formatMs(hour.avgLatencyMs)} sub={`max ${formatMs(hour.maxLatencyMs)}`} />
-        <Metric label={t("Latest")} value={latest ? latest.outcome : "none"} sub={latest ? latestAiLabel(latest) : "no calls recorded"} tone={latest?.outcome === "error" ? "negative" : "neutral"} />
+        <Metric label={t("This hour")} value={formatNumber(hour.total)} sub={tr("{ok} ok · {blocked} blocked", { ok: hour.ok, blocked: hour.blocked })} tone={hour.error || hour.blocked ? "negative" : "neutral"} />
+        <Metric label={t("Today")} value={formatNumber(today.total)} sub={tr("{ok} ok · {errors} errors", { ok: today.ok, errors: today.error })} tone={today.error ? "negative" : "neutral"} />
+        <Metric label={t("Avg latency")} value={formatMs(hour.avgLatencyMs)} sub={tr("max {value}", { value: formatMs(hour.maxLatencyMs) })} />
+        <Metric label={t("Latest")} value={latest ? t(latest.outcome) : t("none")} sub={latest ? latestAiLabel(latest) : t("no calls recorded")} tone={latest?.outcome === "error" ? "negative" : "neutral"} />
       </div>
       <div className="admin-analytics-grid">
         <article className="admin-analytics-card">
@@ -337,7 +337,7 @@ function SystemStatusPanel({ dashboard }: { dashboard: AdminDashboardResponse })
             <span className="admin-service-dot" aria-hidden="true" />
             <span className="admin-service-copy">
               <strong>{t(service.label)}</strong>
-              <em>{service.detail}</em>
+              <em>{t(service.detail)}</em>
             </span>
             <small>{statusLabel(service.status)}</small>
           </article>
@@ -361,7 +361,7 @@ function Metric({
   const { t } = useLocale();
   return (
     <span className={`admin-metric is-${tone}`}>
-      <strong>{value}</strong>
+      <strong>{typeof value === "string" ? t(value) : value}</strong>
       <em>{t(label)}</em>
       {sub && <small>{t(sub)}</small>}
     </span>
@@ -383,8 +383,8 @@ function StatusPanel({
   return (
     <article className={`admin-status-panel is-${tone}`}>
       <span>{t(title)}</span>
-      <strong>{value}</strong>
-      <p>{detail}</p>
+      <strong>{typeof value === "string" ? t(value) : value}</strong>
+      <p>{t(detail)}</p>
     </article>
   );
 }
@@ -436,7 +436,7 @@ function FeedbackPanel({
           {feedback.map((item) => (
             <article key={item.id} className="admin-feedback-card">
               <div className="admin-feedback-meta">
-                <span className={`admin-feedback-sentiment is-${item.sentiment}`}>{labelForSentiment(item.sentiment)}</span>
+                <span className={`admin-feedback-sentiment is-${item.sentiment}`}>{t(labelForSentiment(item.sentiment))}</span>
                 <span>{formatDateTime(item.at)}</span>
               </div>
               <p>{t(item.message)}</p>
@@ -509,7 +509,7 @@ function PercentMeter({
     <div className={`admin-percent-row is-${tone}`}>
       <span>
         <em>{t(label)}</em>
-        <strong>{value}</strong>
+        <strong>{typeof value === "string" ? t(value) : value}</strong>
       </span>
       <div className="admin-percent-track" aria-hidden="true">
         <i style={{ width: `${Math.max(value ? 8 : 0, percent)}%` }} />
@@ -541,7 +541,7 @@ function UserPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
                 <strong>{t("Profile")}</strong>
                 <em>{maskEmail(profile.email)}</em>
                 {profile.workspaceNames.length > 0 && (
-                  <small>{profile.workspaceNames.length}  {t("space")}{profile.workspaceNames.length === 1 ? "" : t("s")}</small>
+                  <small>{tr("Spaces: {count}", { count: profile.workspaceNames.length })}</small>
                 )}
               </span>
               <small>{formatDate(profile.createdAt)}</small>
@@ -554,7 +554,7 @@ function UserPanel({ dashboard }: { dashboard: AdminDashboardResponse }) {
             <div key={workspace.id} className="admin-row">
               <span>
                 <strong>{workspaceLabel(workspace.name, workspace.id)}</strong>
-                <em>{workspace.status} · {formatDate(workspace.updatedAt || workspace.createdAt)}</em>
+                <em>{t(workspace.status)} · {formatDate(workspace.updatedAt || workspace.createdAt)}</em>
               </span>
               <small>{workspace.members.active}  {t("active")}</small>
             </div>
@@ -585,17 +585,17 @@ function statusRank(status: AdminSystemServiceStatus) {
 }
 
 function statusLabel(status: AdminSystemServiceStatus) {
-  if (status === "ok") return "Up";
-  if (status === "warning") return "Check";
+  if (status === "ok") return tr("Up");
+  if (status === "warning") return tr("Check");
   if (status === "down") return tr("Down");
   return tr("Off");
 }
 
 function recentLabel(key: AdminStatKey, stats: AdminDashboardResponse["stats"]) {
-  if (key === "profilesTotal") return `+${stats.profilesLast7d} in 7d`;
-  if (key === "activeWorkspaces") return `+${stats.workspacesLast7d} in 7d`;
-  if (key === "feedbackTotal") return `+${stats.feedbackLast7d} in 7d`;
-  return "unique active emails";
+  if (key === "profilesTotal") return tr("+{count} in 7d", { count: stats.profilesLast7d });
+  if (key === "activeWorkspaces") return tr("+{count} in 7d", { count: stats.workspacesLast7d });
+  if (key === "feedbackTotal") return tr("+{count} in 7d", { count: stats.feedbackLast7d });
+  return tr("unique active emails");
 }
 
 function feedbackPersonLabel(item: AdminFeedbackItem) {
@@ -642,13 +642,13 @@ function maskEmail(email: string) {
 }
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat("en").format(value);
+  return new Intl.NumberFormat(getActiveLocale()).format(value);
 }
 
 function formatDateTime(value: string) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return tr("Unknown");
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(getActiveLocale(), {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -659,7 +659,7 @@ function formatDateTime(value: string) {
 function formatDate(value: string) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return tr("Unknown");
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(getActiveLocale(), {
     month: "short",
     day: "numeric",
   }).format(date);

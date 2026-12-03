@@ -32,6 +32,8 @@ GitHub repository secrets: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`. Repository va
 
 The dedicated SSH key uses a root-owned forced command accepting only `deploy sha-<40 hex characters>`. It cannot open a shell, forward ports or upload files. The workflow sends its short-lived GHCR read token over encrypted stdin; the server removes temporary registry credentials after the update. Application credentials remain on the server.
 
+`dispatch.sh` runs automatic updates with `--current-main`: the updater queries the public GitHub main reference under its deployment lock, checks again after pulling, and skips superseded commits. A failed reference lookup refuses the automatic update. Direct operator invocation without this flag still permits a deliberate pinned rollback.
+
 `update.sh` pulls the exact image before changing the service, serializes deployments, waits for Docker health and restores the previous fork image if startup fails. It never replaces the data volume. An image rollback does not restore data; take a consistent volume backup before any future database migration.
 
 To roll back manually to a previously pulled image:
@@ -67,3 +69,13 @@ The single inline GIF picker offers the existing provider and ordinary GIPHY sea
 Email templates default to Russian. Set `EMAIL_LOCALE=en` for English. The application does not send feedback to upstream: records stay in the encrypted filesystem store and are visible in `/admin` to the account specified by `SEXUALSYNC_ADMIN_EMAIL`. Configure that variable deliberately for the intended administrator. Feedback is limited to 200 records per workspace and pruned after 180 days on new submissions; it is not automatically emailed.
 
 Admin dashboard access requires a verified Google/email-code session; local password sessions alone cannot grant admin rights, because local registration does not verify email ownership.
+
+## Native PostgreSQL on homelab
+
+`SELFHOST_STORE_BACKEND=postgres` selects the native PostgreSQL raw STORE, `DATABASE_URL` selects the dedicated database and `DATA_BACKEND=kv` retains the application encryption adapter. Every key/value/TTL is preserved byte for byte. Media and the persistent session-secret file remain in `sexualsync_fork_data`; APP_SESSION_SECRET is also explicitly retained in the private env file. PostgreSQL transactions/advisory locks serialize mutations across processes. Native realtime remains a single-process service.
+
+Private external Docker network `sexualsync-db` connects this application only to platform PostgreSQL. `/opt/platform/compose.yaml` also declares that network for PostgreSQL so a future platform recreation retains connectivity.
+
+Migration commands: `node selfhost/scripts/postgres-store.mjs init`, `inspect-fs --from-dir /source/kv`, `import --from-dir /source/kv --dry-run`, `import --from-dir /source/kv`, `verify --from-dir /source/kv`. Stop writers first. Import is transactional, rejects conflicting/extra records and compares full SHA-256/count including expired data; the old files are retained for rollback. Never restart an old filesystem deployment after accepting PostgreSQL writes without a reverse migration of current DB state.
+
+Server `backup.sh` creates a consistent PostgreSQL custom dump plus data volume/media/session-secret and private env files under `/var/backups/sexualsync`, permissions 0700/0600. It briefly stops the app to align database and media snapshots and restarts it even on failure. No automatic backup deletion or off-host transfer is configured. These backups do not protect against loss of the server itself.

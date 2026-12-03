@@ -11,14 +11,20 @@ const nextBuildStatic = path.join(root, "web", ".next", "static");
 // every deploy invalidates every installed PWA cache. Without this the constant
 // in sw.js has to be hand-bumped, which is a real-world rollback hazard.
 function buildVersionTag() {
-  let sha = "local";
-  try {
-    sha = execSync("git rev-parse --short=10 HEAD", { stdio: ["ignore", "pipe", "ignore"] })
-      .toString()
-      .trim()
-      .slice(0, 10) || "local";
-  } catch {
-    sha = process.env.CF_PAGES_COMMIT_SHA?.slice(0, 10) || "local";
+  const supplied = process.env.APP_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA;
+  if (supplied && !/^[0-9a-f]{40}$/.test(supplied)) {
+    throw new Error("APP_COMMIT_SHA must be a full lowercase commit SHA");
+  }
+  let sha = supplied?.slice(0, 10) || "local";
+  if (!supplied) {
+    try {
+      sha = execSync("git rev-parse --short=10 HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+        .toString()
+        .trim()
+        .slice(0, 10) || "local";
+    } catch {
+      // A local source archive may not carry Git metadata.
+    }
   }
   const date = new Date();
   const stamp = `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, "0")}${String(date.getUTCDate()).padStart(2, "0")}${String(date.getUTCHours()).padStart(2, "0")}${String(date.getUTCMinutes()).padStart(2, "0")}`;

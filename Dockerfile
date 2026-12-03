@@ -14,6 +14,8 @@
 # ---- build stage: build the web UI and assemble dist/ -----------------------
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
+ARG APP_COMMIT_SHA
+ENV APP_COMMIT_SHA=$APP_COMMIT_SHA
 COPY . .
 RUN npm ci --no-audit --no-fund \
  && npm --prefix web ci --no-audit --no-fund \
@@ -26,7 +28,8 @@ LABEL org.opencontainers.image.title="Sexualsync" \
       org.opencontainers.image.description="Self-host edition of Sexualsync, a private room for two." \
       org.opencontainers.image.source="https://github.com/everysoftware/sexualsync" \
       org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0"
-ENV NODE_ENV=production
+ARG APP_COMMIT_SHA
+ENV NODE_ENV=production APP_COMMIT_SHA=$APP_COMMIT_SHA
 WORKDIR /app
 
 # Production dependencies only (no wrangler / playwright). In the default

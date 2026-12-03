@@ -33,11 +33,16 @@ function statusItem(id, label, status, detail, critical = false) {
   return { id, label, status, detail, critical };
 }
 
-function timeoutAfter(promise, ms, label) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error(`${label}-timeout`)), ms))
-  ]);
+async function timeoutAfter(promise, ms, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${label}-timeout`)), ms); })
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function shortError(error, fallback) {
@@ -128,25 +133,28 @@ async function deleteFeedbackItem(env, workspaces, payload) {
   });
 }
 
+function isNode(env) { return env?.SELF_HOST_TARGET === "node"; }
+function storeLabel(env) { return isNode(env) ? (env?.STORE?.backend === "postgres" ? "PostgreSQL" : "Filesystem storage") : "Cloudflare KV"; }
+
 async function probeKv(env) {
   const namespace = env?.STORE;
-  if (!namespace) return statusItem("kv", "Cloudflare KV", "down", "STORE binding missing.", true);
+  if (!namespace) return statusItem("kv", storeLabel(env), "down", "STORE binding missing.", true);
   const stamp = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-  const key = "admin:status:probe";
+  const key = `admin:status:probe:${stamp}`;
   try {
     await timeoutAfter(namespace.put(key, stamp, { expirationTtl: STATUS_PROBE_TTL_S }), STATUS_TIMEOUT_MS, "kv-put");
     const echoed = await timeoutAfter(namespace.get(key, "text"), STATUS_TIMEOUT_MS, "kv-get");
-    if (echoed === stamp) return statusItem("kv", "Cloudflare KV", "ok", "App data reads and writes are healthy.", true);
-    return statusItem("kv", "Cloudflare KV", "down", "Probe write did not read back.", true);
+    if (echoed === stamp) return statusItem("kv", storeLabel(env), "ok", "App data reads and writes are healthy.", true);
+    return statusItem("kv", storeLabel(env), "down", "Probe write did not read back.", true);
   } catch (error) {
-    return statusItem("kv", "Cloudflare KV", "down", shortError(error, "KV probe failed."), true);
+    return statusItem("kv", storeLabel(env), "down", shortError(error, "KV probe failed."), true);
   }
 }
 
 async function probeRooms(env) {
   const ns = env?.ROOMS;
   if (!ns || typeof ns.idFromName !== "function") {
-    return statusItem("rooms", "Live rooms", "down", "Durable Object binding missing.", true);
+    return statusItem("rooms", "Live rooms", "down", isNode(env) ? "Realtime room registry is missing." : "Durable Object binding missing.", true);
   }
   try {
     const stub = ns.get(ns.idFromName("workspace:__admin_health__"));
@@ -156,7 +164,7 @@ async function probeRooms(env) {
       "rooms-fetch"
     );
     return response.ok
-      ? statusItem("rooms", "Live rooms", "ok", "Durable Object room spine is responding.", true)
+      ? statusItem("rooms", "Live rooms", "ok", isNode(env) ? "Node.js realtime room registry is responding." : "Durable Object room spine is responding.", true)
       : statusItem("rooms", "Live rooms", "down", `Room probe returned ${response.status}.`, true);
   } catch (error) {
     return statusItem("rooms", "Live rooms", "down", shortError(error, "Room probe failed."), true);
@@ -164,6 +172,18 @@ async function probeRooms(env) {
 }
 
 async function probeState(env) {
+  if (isNode(env) && !env?.STATE) {
+    const postgres = env?.STORE?.backend === "postgres" && typeof env?.STORE?.withMutationLock === "function";
+    if (postgres) {
+      try {
+        await timeoutAfter(env.STORE.withMutationLock("admin:state:probe", async () => {}), STATUS_TIMEOUT_MS, "postgres-lock");
+        return statusItem("state", "State coordinator", "ok", "PostgreSQL advisory locks serialize mutations across processes.");
+      } catch (error) {
+        return statusItem("state", "State coordinator", "warning", shortError(error, "PostgreSQL lock probe failed."));
+      }
+    }
+    return statusItem("state", "State coordinator", "ok", "In-process mutation locks are active for this Node.js server.");
+  }
   const ns = env?.STATE;
   if (!ns || typeof ns.idFromName !== "function") {
     return statusItem("state", "State coordinator", "warning", "CAS coordinator missing; app falls back to KV writes.");
@@ -190,11 +210,11 @@ async function probeState(env) {
 async function probeVault(env) {
   const bucket = env?.VAULT_MEDIA;
   if (!bucket || typeof bucket.list !== "function") {
-    return statusItem("vault", "Vault media", "down", "R2 bucket binding missing.", true);
+    return statusItem("vault", "Vault media", "down", isNode(env) ? "Filesystem media storage is missing." : "R2 bucket binding missing.", true);
   }
   try {
     await timeoutAfter(bucket.list({ limit: 1 }), STATUS_TIMEOUT_MS, "r2-list");
-    return statusItem("vault", "Vault media", "ok", "Encrypted media bucket is reachable.", true);
+    return statusItem("vault", "Vault media", "ok", isNode(env) ? "Encrypted filesystem media storage is reachable." : "Encrypted media bucket is reachable.", true);
   } catch (error) {
     return statusItem("vault", "Vault media", "down", shortError(error, "R2 probe failed."), true);
   }
@@ -234,14 +254,14 @@ function aiStatusItem(ai) {
   if ((hour.blocked || 0) > 0 || (hour.error || 0) > 0) {
     return statusItem("ai", "AI helpers", "warning", detail);
   }
-  return statusItem("ai", "AI helpers", "ok", detail);
+  return statusItem("ai", "AI helpers", "ok", `${detail} Configuration checked; provider connectivity is not tested.`);
 }
 
 function configStatus(env, ai) {
   const backend = String(env?.DATA_BACKEND || "kv").trim().toLowerCase();
-  const supabaseEnabled = ["supabase", "postgres", "db", "dual"].includes(backend);
+  const supabaseEnabled = ["supabase", "postgres", "db", "dual"].includes(backend) && env?.STORE?.backend !== "postgres";
   return [
-    statusItem("pages", "Pages Functions", "ok", env?.CF_PAGES_COMMIT_SHA ? `Commit ${String(env.CF_PAGES_COMMIT_SHA).slice(0, 7)} is serving.` : "Admin API is serving.", true),
+    statusItem("pages", isNode(env) ? "Node.js server" : "Pages Functions", "ok", env?.CF_PAGES_COMMIT_SHA ? `Commit ${String(env.CF_PAGES_COMMIT_SHA).slice(0, 7)} is serving.` : "Admin API is serving.", true),
     env?.VAPID_PUBLIC_KEY && env?.VAPID_PRIVATE_KEY
       ? statusItem("push", "Web Push", "ok", "VAPID keys are configured.")
       : statusItem("push", "Web Push", "warning", "Push keys are incomplete."),
@@ -252,11 +272,11 @@ function configStatus(env, ai) {
       ? (env?.SUPABASE_URL && env?.SUPABASE_SERVICE_KEY
           ? statusItem("supabase", "Supabase backend", "ok", `${backend} mode is configured.`)
           : statusItem("supabase", "Supabase backend", "warning", `${backend} mode is missing config.`))
-      : statusItem("supabase", "Supabase backend", "disabled", "KV is the active data backend."),
+      : statusItem("supabase", "Supabase backend", "disabled", "Optional integration is disabled; primary storage is checked separately."),
     aiStatusItem(ai),
     env?.SENTRY_DSN_PUBLIC
       ? statusItem("sentry", "Sentry", "ok", "Client monitoring DSN is configured.")
-      : statusItem("sentry", "Sentry", "disabled", "Client monitoring is not configured.")
+      : statusItem("sentry", "Sentry", "disabled", "Optional client monitoring is disabled.")
   ];
 }
 

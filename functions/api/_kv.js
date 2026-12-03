@@ -110,7 +110,8 @@ function kvStore(env, name) {
           let value = null;
           try {
             value = await namespace.get(storageKey, "json");
-          } catch {
+          } catch (error) {
+            if (namespace.backend === "postgres") throw error;
             return null;
           }
           if (value !== null && value !== undefined) {
@@ -125,7 +126,8 @@ function kvStore(env, name) {
           if (value !== null && value !== undefined) return value;
         }
         return null;
-      } catch {
+      } catch (error) {
+        if (namespace.backend === "postgres") throw error;
         return null;
       }
     },

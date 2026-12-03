@@ -59,8 +59,11 @@ test("a too-short env secret is treated as unset (generates a strong one)", () =
   assert.ok(fs.existsSync(path.join(dir, "session-secret")));
 });
 
-test("zero-config self-host gets a package-versioned APP_VERSION", () => {
+test("self-host reports the actual web build version, with package fallback", () => {
   const dir = tmpDir();
   const env = buildEnv({ dataDir: dir, mediaDir: path.join(dir, "media"), overrides: {} });
-  assert.match(env.APP_VERSION, /^sexualsync-selfhost-v\d+\.\d+\.\d+$/);
+  let stamped;
+  try { stamped = fs.readFileSync(new URL("../../dist/sw.js", import.meta.url), "utf8").match(/const APP_VERSION = "([^"]+)";/)?.[1]; } catch {}
+  if (stamped) assert.equal(env.APP_VERSION, stamped);
+  else assert.match(env.APP_VERSION, /^sexualsync-selfhost-v\d+\.\d+\.\d+$/);
 });

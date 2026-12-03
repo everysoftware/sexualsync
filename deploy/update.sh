@@ -6,12 +6,39 @@ if [[ ! "$image" =~ ^ghcr\.io/everysoftware/sexualsync:sha-[0-9a-f]{40}$ ]]; the
   echo 'Expected ghcr.io/everysoftware/sexualsync:sha-<40-character commit>' >&2
   exit 2
 fi
+if [[ $# -gt 2 || ( -n "${2:-}" && "${2:-}" != --current-main ) ]]; then
+  echo 'Usage: update.sh <image> [--current-main]' >&2
+  exit 2
+fi
+# Only the forced CI dispatcher opts in. Direct operator invocation keeps
+# explicit pinned rollbacks possible; CI may deploy only the current main SHA.
+check_current_main() {
+  [[ "${2:-}" = --current-main ]] || return 0
+  local response latest
+  response="$(curl --fail --silent --show-error --max-time 20 \
+    --header 'Accept: application/vnd.github+json' \
+    --header 'Cache-Control: no-cache' \
+    https://api.github.com/repos/everysoftware/sexualsync/git/ref/heads/main)" || return 1
+  latest="$(printf '%s' "$response" | sed -n 's/.*"sha"[[:space:]]*:[[:space:]]*"\([0-9a-f]\{40\}\)".*/\1/p')"
+  if [[ ! "$latest" =~ ^[0-9a-f]{40}$ ]]; then
+    echo 'Could not verify current main commit; refusing automatic deployment' >&2
+    return 1
+  fi
+  if [[ "$image" != "ghcr.io/everysoftware/sexualsync:sha-$latest" ]]; then
+    echo "Skipping stale automatic deployment $image (current main: $latest)"
+    exit 0
+  fi
+}
 exec 9>.deploy.lock
 flock -n 9 || { echo 'Another deployment is running' >&2; exit 3; }
+check_current_main "$@"
 compose=(docker compose --env-file .env.deploy -f compose.yml)
 previous="$(sed -n 's/^SEXUALSYNC_IMAGE=//p' .env.deploy)"
 # Pull before changing the running service or its recorded version.
 SEXUALSYNC_IMAGE="$image" "${compose[@]}" pull sexualsync
+# Pulling may take minutes. Recheck under the same lock before replacing the
+# service so a new main push during the pull also supersedes this deployment.
+check_current_main "$@"
 cp -p .env.deploy .env.deploy.previous
 set_image() {
   local target="$1" temporary

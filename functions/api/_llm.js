@@ -188,7 +188,10 @@ export function llmFeatureEnabled(env, { flag, defaultEnabled = true } = {}) {
 }
 
 export function llmRouteIsUsable(env, options = {}) {
-  return llmConfigured(env) && llmGlobalEnabled(env) && llmFeatureEnabled(env, options);
+  const limits = llmLimits(env);
+  return llmConfigured(env) && llmGlobalEnabled(env) && llmFeatureEnabled(env, options)
+    && (!SENSITIVE_FEATURES.has(options.id) || llmSensitiveContentAllowed(env))
+    && Boolean(env?.STORE) && limits.perMinute > 0 && limits.perHour > 0;
 }
 
 export function llmLimits(env) {

@@ -16,4 +16,4 @@ IFS= read -r token
 [[ -n "$token" ]] || { echo 'Missing registry token' >&2; exit 2; }
 printf '%s' "$token" | docker login ghcr.io --username everysoftware --password-stdin
 unset token
-/opt/sexualsync/update.sh "$image"
+/opt/sexualsync/update.sh "$image" --current-main
