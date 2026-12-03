@@ -13,3 +13,8 @@ export function generalGifSearchParams(key: string, query: string, language: str
   if (rating !== "all") params.set("rating", ["g", "pg", "pg-13", "r"].includes(rating) ? rating : "g");
   return params;
 }
+
+/** GIPHY's API ceiling is followed by exact client-side rating selection. */
+export function generalGifRatingAllowed(rating: string | undefined, selected: readonly string[]): boolean {
+  return ["g", "pg", "pg-13", "r"].includes(rating || "") && selected.includes(rating!);
+}

@@ -968,12 +968,14 @@ function ChatRoom({
         {showGifSearch && (
           <div className="chat-gif-panel" role="group" aria-label={tr("Search GIFs")}>
             <div className="chat-gif-provider-row">
-              <label>{getActiveLocale() === "ru" ? "Источник" : "Source"}
-                <select value={gifProvider} onChange={e => setGifProvider(e.target.value as "existing" | "general")}>
-                  {gifSearchEnabled && <option value="existing">{getActiveLocale() === "ru" ? "Взрослые" : "Adult"}</option>}
-                  <option value="general">{getActiveLocale() === "ru" ? "Обычные — GIPHY" : "General — GIPHY"}</option>
-                </select>
-              </label>
+              <div className="chat-gif-source-switch" role="radiogroup" aria-label={getActiveLocale() === "ru" ? "Источник GIF" : "GIF source"}>
+                {([...(gifSearchEnabled ? ["existing"] : []), "general"] as const).map(provider => <button
+                  key={provider} type="button" role="radio" aria-checked={gifProvider === provider}
+                  className={gifProvider === provider ? "is-selected" : ""}
+                  onClick={() => setGifProvider(provider as "existing" | "general")}>
+                  {provider === "general" ? (getActiveLocale() === "ru" ? "Обычные" : "General") : (getActiveLocale() === "ru" ? "Взрослые" : "Adult")}
+                </button>)}
+              </div>
               <button type="button" onClick={() => setShowGifSearch(false)}>{getActiveLocale() === "ru" ? "Закрыть" : "Close"}</button>
             </div>
             {gifProvider === "general" ? <GeneralGifPicker disabled={sending || !online} onSend={handleSend} onClose={() => setShowGifSearch(false)} /> : <>

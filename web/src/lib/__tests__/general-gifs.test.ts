@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { generalGifSearchParams, safeGeneralGifUrl } from "../general-gifs";
+import { generalGifSearchParams, generalGifRatingAllowed, safeGeneralGifUrl } from "../general-gifs";
 it("accepts direct HTTPS GIPHY GIFs", () => {
  expect(safeGeneralGifUrl("https://media2.giphy.com/media/example/giphy.gif?x=1")).toBe("https://media2.giphy.com/media/example/giphy.gif?x=1");
 });
@@ -13,4 +13,14 @@ it("uses selected ratings and omits the filter for all ratings", () => {
  expect(all.has("rating")).toBe(false);
  expect(all.get("q")).toBe("cats & hugs");
  expect(generalGifSearchParams("test", "cats", "en", "invalid").get("rating")).toBe("g");
+});
+
+it("honors noncontiguous rating selections and rejects unknown ratings", () => {
+ expect(generalGifRatingAllowed("g", ["g", "pg-13"])).toBe(true);
+ expect(generalGifRatingAllowed("pg-13", ["g", "pg-13"])).toBe(true);
+ expect(generalGifRatingAllowed("pg", ["g", "pg-13"])).toBe(false);
+ expect(generalGifRatingAllowed("r", ["g", "pg-13"])).toBe(false);
+ expect(generalGifRatingAllowed("g", [])).toBe(false);
+ expect(generalGifRatingAllowed(undefined, ["g"])).toBe(false);
+ expect(generalGifRatingAllowed("unknown", ["unknown"])).toBe(false);
 });
