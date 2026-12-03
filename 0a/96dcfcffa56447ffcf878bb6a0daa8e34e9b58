@@ -1,0 +1,36 @@
+web/src/components/GeneralGifPicker.tsx
+  s_0c40d7f9f9872e::t_f4c4aded74a71b 6,55
+  s_0c40d7f9f9872e::t_3af6953635f91f 8,14-21,23-26,42,48-49,54,60-62,66,75-88,90
+  s_0c40d7f9f9872e::t_fb07c5fa139801 7
+web/src/lib/__tests__/general-gifs.test.ts
+  s_0c40d7f9f9872e::t_f4c4aded74a71b 2,17-25
+  s_0c40d7f9f9872e::t_631b3ab67ba748 26
+web/src/lib/general-gifs.ts
+  s_0c40d7f9f9872e::t_f4c4aded74a71b 16-20
+web/src/app/chat/chat.css
+  s_0c40d7f9f9872e::t_3af6953635f91f 1012-1013,1018,1020-1021,1023,1025,1027,1029-1030
+  s_0c40d7f9f9872e::t_7ad9127389a97c 1014-1016,1019,1022,1024,1026,1028
+web/src/app/chat/page.tsx
+  s_0c40d7f9f9872e::t_3af6953635f91f 971-978
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0a96dcfcffa56447ffcf878bb6a0daa8e34e9b58",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
