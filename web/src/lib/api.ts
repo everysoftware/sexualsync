@@ -672,6 +672,7 @@ export function getConfig(): Promise<{
   roomE2eeKdfVersion?: string;
   giphyPublicApiKey?: string;
   gifSearch?: boolean;
+  mediaRelayEnabled?: boolean;
 }> {
   return request("/api/config");
 }
@@ -2273,3 +2274,7 @@ export function deleteAdminFeedback(payload: {
 
 // CF Access logout — clears the session cookie and bounces back to /.
 export const CF_ACCESS_LOGOUT_URL = "/cdn-cgi/access/logout";
+
+export function updateAdminMediaRelay(enabled: boolean): Promise<{ mediaRelayEnabled: boolean }> {
+  return request("/api/admin/dashboard", { method: "POST", body: JSON.stringify({ action: "media-relay", enabled }) });
+}

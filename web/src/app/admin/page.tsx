@@ -12,6 +12,7 @@ import {
   ApiUnauthorizedError,
   deleteAdminFeedback,
   getAdminDashboard,
+  updateAdminMediaRelay,
 } from "@/lib/api";
 import type {
   AdminDashboardResponse,
@@ -155,6 +156,7 @@ function Body({
       <StatsGrid dashboard={dashboard} />
       <PrivacyPanel />
       <OperationsPanel dashboard={dashboard} />
+      <MediaRelayPanel initial={dashboard.mediaRelayEnabled !== false} />
       <AIPanel dashboard={dashboard} />
       <SystemStatusPanel dashboard={dashboard} />
       <FeedbackPanel
@@ -663,4 +665,26 @@ function formatDate(value: string) {
     month: "short",
     day: "numeric",
   }).format(date);
+}
+
+function MediaRelayPanel({ initial }: { initial: boolean }) {
+  const { locale } = useLocale(); const ru = locale === "ru";
+  const [enabled, setEnabled] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  async function toggle() {
+    setSaving(true); setError("");
+    try { const result = await updateAdminMediaRelay(!enabled); setEnabled(result.mediaRelayEnabled); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not save setting"); }
+    finally { setSaving(false); }
+  }
+  return <section className="admin-section" aria-label={ru ? "Загрузка видео" : "Video delivery"}>
+    <h2>{ru ? "Серверная загрузка видео" : "Server video relay"}</h2>
+    <p>{ru ? "Передавать видео RedGIFs через этот сервер для совместимости с iPhone. Это увеличивает серверный трафик. При выключении используются прямые ссылки провайдера; на iPhone загрузка может снова перестать работать." : "Relay RedGIFs videos through this server for iPhone compatibility. This increases server traffic. When off, direct provider links are used and iPhone playback may fail again."}</p>
+    <button className="admin-media-toggle" role="switch" aria-checked={enabled} disabled={saving} onClick={() => void toggle()} aria-label={ru ? "Серверная загрузка видео" : "Server video relay"}>
+      <span className="admin-media-toggle-track" aria-hidden="true"><span /></span>
+      {saving ? (ru ? "Сохранение…" : "Saving…") : enabled ? (ru ? "Включена" : "On") : (ru ? "Выключена" : "Off")}
+    </button>
+    {error && <p role="alert">{error}</p>}
+  </section>;
 }

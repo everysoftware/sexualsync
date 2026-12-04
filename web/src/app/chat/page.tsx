@@ -13,7 +13,7 @@ import { useLocale } from "@/lib/locale";
  * Room-Encryption workspace (encrypt/decrypt happens in lib/api).
  */
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { createContext, useContext, memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import ImageLightbox from "./_ImageLightbox";
@@ -78,6 +78,7 @@ const QUICK_REACTIONS: ReadonlyArray<{ glyph: string; label: string }> = [
 ];
 // Tap-to-insert palette for the composer — the filthier end of the keyboard,
 // one tap away instead of buried in the system picker.
+const MediaRelayContext = createContext(true);
 const XXX_EMOJIS = ["🍆", "🍑", "💦", "👅", "🫦", "🔥", "😈", "🤤", "💋", "👀", "🥵", "🍒", "💧", "⛓️", "😏", "🌶️", "🍌", "🙈", "🥴", "🍯", "💕", "🤭"];
 // Sort options for the GIF picker — applied to whatever the user searches.
 // Only these three are valid RedGifs orders that respect the query.
@@ -279,6 +280,7 @@ function ChatRoom({
   const [gifExpanded, setGifExpanded] = useState(false);
   const [gifProvider, setGifProvider] = useState<"existing" | "general">("existing");
   const [gifSearchEnabled, setGifSearchEnabled] = useState(false);
+  const [relayEnabled, setRelayEnabled] = useState(true);
   const [gifQuery, setGifQuery] = useState("");
   const [gifResults, setGifResults] = useState<RedgifsSearchResult[]>([]);
   // Which search the results on screen belong to. Loading is derived from it:
@@ -542,8 +544,12 @@ function ChatRoom({
   // the flag; without it the picker would just come back empty.
   useEffect(() => {
     let cancelled = false;
-    getConfig().then((config) => { if (!cancelled) setGifSearchEnabled(Boolean(config.gifSearch)); }).catch(() => {});
-    return () => { cancelled = true; };
+    const refresh = () => {
+      if (document.visibilityState === "hidden") return;
+      getConfig().then(config => { if (!cancelled) { setGifSearchEnabled(Boolean(config.gifSearch)); setRelayEnabled(config.mediaRelayEnabled !== false); } }).catch(() => {});
+    };
+    refresh(); const timer = window.setInterval(refresh, 30000); window.addEventListener("focus", refresh);
+    return () => { cancelled = true; window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, []);
 
   // Pin the chat surface to the *visual* viewport so the composer always sits at
@@ -871,7 +877,7 @@ function ChatRoom({
   </button>;
 
   return (
-    <AppShell>
+    <MediaRelayContext.Provider value={relayEnabled}><AppShell>
       {/* A top-level tab: the serif headline like Home, Play and Us (compact,
           so the thread keeps the height), no back control, no static E2EE
           tagline; just a quiet live-presence line when the partner is around.
@@ -1184,7 +1190,7 @@ function ChatRoom({
           onClose={closeLightbox}
         />
       )}
-    </AppShell>
+    </AppShell></MediaRelayContext.Provider>
   );
 }
 
@@ -1516,6 +1522,7 @@ type GifState =
   | { kind: "failed" };
 
 function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
+  const relayEnabled = useContext(MediaRelayContext);
   useLocale();
   // Reveal-gated like Off the Shelf: a thread GIF opens HIDDEN behind a gradient
   // placeholder and only plays after a Reveal tap — nothing is fetched or
@@ -1564,14 +1571,14 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
         const relay = (quality: string) => `/api/redgifs?action=media&id=${encodeURIComponent(gifId)}&quality=${quality}`;
         setState(
           direct && (direct.hd || direct.sd)
-            ? { kind: "ready", src: compact ? relay("sd") : inlineVideoSource(direct, false), poster: direct.poster,
-                alternate: compact ? (direct.hd && direct.hd !== direct.sd ? relay("hd") : undefined) : [direct.sd, direct.hd].find(url => url && url !== inlineVideoSource(direct, false)) }
+            ? { kind: "ready", src: compact && relayEnabled ? relay("sd") : inlineVideoSource(direct, compact), poster: direct.poster,
+                alternate: compact && relayEnabled ? (direct.hd && direct.hd !== direct.sd ? relay("hd") : undefined) : [direct.sd, direct.hd].find(url => url && url !== inlineVideoSource(direct, compact)) }
             : { kind: "failed" },
         );
       })
       .catch(() => { if (!cancelled) setState({ kind: "failed" }); });
     return () => { cancelled = true; window.clearTimeout(deadline); controller.abort(); };
-  }, [revealed, gifId, sourceUrl, resolveAttempt]);
+  }, [revealed, gifId, sourceUrl, resolveAttempt, relayEnabled]);
 
   useEffect(() => {
     if (!revealed || state.kind !== "ready" || !videoRef.current) return;
@@ -1723,11 +1730,12 @@ function PickerGifTile({ gif, gridRef, onSend }: {
   onSend: () => void;
 }) {
   const { locale } = useLocale();
+  const relayEnabled = useContext(MediaRelayContext);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
   const [tileRef, inView] = useInView<HTMLButtonElement>({ once: false, root: gridRef, rootMargin: "0px", threshold: 0.15 });
   const [alternate, setAlternate] = useState(false);
-  const compact = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  const compact = relayEnabled && typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
   const src = compact
     ? `/api/redgifs?action=media&id=${encodeURIComponent(gif.id)}&quality=${alternate ? "hd" : "sd"}`
     : alternate ? gif.hd || gif.sd : gif.sd || gif.hd;

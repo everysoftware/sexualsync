@@ -1,3 +1,4 @@
+import { mediaRelayEnabled } from "./_media_settings.js";
 // GET /api/redgifs?url=<redgifs link>   (or ?id=<gifId>)
 //
 // Resolves a RedGifs link to its direct video URLs so the Sext composer can
@@ -58,7 +59,16 @@ export async function onRequestGet(context) {
   for (const id of candidates) {
     const direct = await redgifsDirectUrl(env, id, { refresh: params.get("fresh") === "1" });
     if (direct && (direct.hd || direct.sd)) {
-      if (params.get("action") === "media") return streamProviderVideo(request, direct, params.get("quality") === "hd" ? "hd" : "sd");
+      if (params.get("action") === "media") {
+        const quality = params.get("quality") === "hd" ? "hd" : "sd";
+        if (!await mediaRelayEnabled(env)) {
+          const source = quality === "hd" ? direct.hd || direct.sd : direct.sd || direct.hd;
+          const url = new URL(source);
+          if (url.protocol !== "https:" || url.hostname !== "media.redgifs.com" || url.username || url.password || url.port) return jsonResponse(502, { error: "Media unavailable" });
+          return new Response(null, { status: 307, headers: { location: url.href, "cache-control": "private, no-store" } });
+        }
+        return streamProviderVideo(request, direct, quality);
+      }
       return jsonResponse(200, {
         ok: true,
         hd: direct.hd || "",

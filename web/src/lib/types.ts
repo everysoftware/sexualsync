@@ -233,6 +233,7 @@ export interface AdminAiStatus {
 }
 
 export interface AdminDashboardResponse {
+  mediaRelayEnabled?: boolean;
   generatedAt: string;
   adminAccess: string;
   systemStatus: {

@@ -1,3 +1,4 @@
+import { mediaRelayEnabled } from "./_media_settings.js";
 import { jsonResponse } from "./_http.js";
 import { isSelfHostNodeRuntime, runtimeTarget } from "./_runtime.js";
 import { localPasswordAuthEnabled } from "./auth/_local_password.js";
@@ -25,6 +26,7 @@ export async function onRequest(context) {
   // The legacy Supabase browser-auth path has been removed, so the backend
   // project URL/key are never published to the client.
   return jsonResponse(200, {
+    mediaRelayEnabled: await mediaRelayEnabled(env),
     giphyPublicApiKey: env.GIPHY_PUBLIC_API_KEY || "",
     sentryDsn: env.SENTRY_DSN_PUBLIC || "",
     appVersion: env.APP_VERSION || "unknown",

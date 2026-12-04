@@ -555,3 +555,10 @@
     border-radius: var(--r-md);
   }
 }
+
+.admin-media-toggle { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 12px; color: var(--cream); }
+.admin-media-toggle-track { width: 48px; height: 28px; border-radius: 999px; padding: 3px; background: var(--surface-3); border: 1px solid var(--hairline-strong); }
+.admin-media-toggle-track > span { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--cream-muted); transition: transform .18s; }
+.admin-media-toggle[aria-checked="true"] .admin-media-toggle-track { background: var(--accent-mist); border-color: var(--accent); }
+.admin-media-toggle[aria-checked="true"] .admin-media-toggle-track > span { transform: translateX(20px); background: var(--accent); }
+.admin-media-toggle:disabled { opacity: .6; }

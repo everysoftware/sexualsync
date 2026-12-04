@@ -1,3 +1,4 @@
+import { mediaRelayEnabled, setMediaRelayEnabled } from "../_media_settings.js";
 import { getStore } from "../_kv.js";
 import {
   getAuthenticatedIdentity,
@@ -345,13 +346,18 @@ function percentage(part, total) {
 
 export async function onRequest(context) {
   const method = context.request.method.toUpperCase();
-  if (!["GET", "DELETE"].includes(method)) return jsonResponse(405, { error: "Method not allowed." });
+  if (!["GET", "DELETE", "POST"].includes(method)) return jsonResponse(405, { error: "Method not allowed." });
 
   const identity = await getAuthenticatedIdentity(context);
   if (!identity.ok) return identity.response;
   if (identity.provider === "local") return jsonResponse(403, { error: "Admin access requires Google or email-code sign-in to verify email ownership." });
   if (!isAdmin(identity.email, context.env)) return jsonResponse(403, { error: "Admin access is restricted." });
 
+  if (method === "POST") {
+    const body = await context.request.json().catch(() => null);
+    if (body?.action !== "media-relay" || typeof body.enabled !== "boolean") return jsonResponse(400, { error: "Invalid media setting" });
+    return jsonResponse(200, { mediaRelayEnabled: await setMediaRelayEnabled(context.env, body.enabled) });
+  }
   const { profiles, workspaces, invites } = await readPlatformState(context.env);
   if (method === "DELETE") {
     const payload = await context.request.json().catch(() => ({}));
@@ -385,6 +391,7 @@ export async function onRequest(context) {
 
   return jsonResponse(200, {
     generatedAt: new Date().toISOString(),
+    mediaRelayEnabled: await mediaRelayEnabled(context.env),
     adminAccess: getAdminEmail(context.env) ? "Configured owner" : "Not configured",
     systemStatus: await systemStatus(context.env, ai),
     ai,
