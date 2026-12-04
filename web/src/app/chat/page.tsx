@@ -1727,7 +1727,10 @@ function PickerGifTile({ gif, gridRef, onSend }: {
   const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
   const [tileRef, inView] = useInView<HTMLButtonElement>({ once: false, root: gridRef, rootMargin: "0px", threshold: 0.15 });
   const [alternate, setAlternate] = useState(false);
-  const src = alternate ? gif.hd || gif.sd : gif.sd || gif.hd;
+  const compact = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  const src = compact
+    ? `/api/redgifs?action=media&id=${encodeURIComponent(gif.id)}&quality=${alternate ? "hd" : "sd"}`
+    : alternate ? gif.hd || gif.sd : gif.sd || gif.hd;
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !inView) return;
@@ -1765,7 +1768,7 @@ function PickerGifTile({ gif, gridRef, onSend }: {
       <video ref={videoRef} className={playback === "playing" ? "is-playing" : ""} muted loop playsInline preload="none" disablePictureInPicture
         onPlaying={() => setPlayback("playing")} onError={() => {
           if (!videoRef.current?.getAttribute("src")) return;
-          if (!alternate && gif.hd && gif.hd !== src) setAlternate(true);
+          if (!alternate && gif.sd && gif.hd && gif.hd !== gif.sd) setAlternate(true);
           else setPlayback("error");
         }} />
       {needsTap && <span className="chat-gif-preview-play" aria-hidden="true">▶</span>}

@@ -401,6 +401,9 @@ export async function redgifsSearch(env, query, { order = "trending", count = 24
       if (sexuality.some((s) => EXCLUDE_SEXUALITY.has(s))) continue;
       out.push({ id: String(gif.id), poster, sd, hd });
     }
+    // The phone relay can reuse search metadata rather than resolving every
+    // visible preview again. Bound writes to the first twelve results.
+    await Promise.all(out.slice(0, 12).map(gif => writeCachedGif(env, gif.id.toLowerCase(), { sd: gif.sd, hd: gif.hd, poster: gif.poster })));
     return { results: out, pages: Math.max(1, Number(data?.pages) || 1) };
   } catch {
     return empty;

@@ -4575,3 +4575,24 @@ test("Failed phone video switches rendition once and refreshes exhausted sources
   await page.getByRole("button", { name: "Retry playback", exact: true }).click();
   await expect.poll(() => requests.some(url => new URL(url).searchParams.get("fresh") === "1")).toBe(true);
 });
+
+test("Phone previews use the same video relay as messages", async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("sexualsync:locale", "en");
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = q => q === "(pointer: coarse)" ? { ...match(q), matches: true } : match(q);
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException("Denied", "NotAllowedError")); };
+    HTMLMediaElement.prototype.load = function () {};
+  });
+  await page.route("**/api/config", route => route.fulfill({ json: { appVersion: "test", gifSearch: true } }));
+  await page.route("**/api/redgifs?**", route => route.fulfill({ json: { results: [{ id: "sample", poster: "https://media.example.test/poster.svg", sd: "https://media.example.test/small.mp4", hd: "https://media.example.test/large.mp4" }], pages: 1 } }));
+  await page.route("https://media.example.test/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"/>' }));
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search GIFs", exact: true }).fill("cats");
+  const video = page.locator(".chat-gif-tile video");
+  await expect(video).toHaveAttribute("src", /action=media&id=sample&quality=sd/);
+  await video.dispatchEvent("error");
+  await expect(video).toHaveAttribute("src", /action=media&id=sample&quality=hd/);
+});
