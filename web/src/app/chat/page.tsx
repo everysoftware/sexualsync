@@ -1,7 +1,7 @@
 "use client";
 
-import { recoverDirectVideo } from "@/lib/direct-video";
-import { inlineVideoSource, reservePreview, reserveDirectPreview } from "@/lib/video-previews";
+import { providerEmbedUrl } from "@/lib/provider-embed";
+import { inlineVideoSource, reservePreview, reserveEmbeddedPreview } from "@/lib/video-previews";
 import GeneralGifPicker from "@/components/GeneralGifPicker";
 import { safeGeneralGifUrl } from "@/lib/general-gifs";
 import { translate as tr, getActiveLocale } from "@/lib/locale-string";
@@ -1522,7 +1522,62 @@ type GifState =
   | { kind: "ready"; src: string; poster: string; alternate?: string }
   | { kind: "failed" };
 
-function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
+// With relay off, let the provider negotiate playback in its own document.
+// It does not go through /api/redgifs?action=media or buffer MP4s in this app.
+function ChatGif(props: { gifId: string; sourceUrl: string }) {
+  const relayEnabled = useContext(MediaRelayContext);
+  return relayEnabled ? <NativeChatGif {...props} /> : <EmbeddedChatGif gifId={props.gifId} />;
+}
+
+function ProviderGifFrame({ id, preview = false }: { id: string; preview?: boolean }) {
+  const src = providerEmbedUrl(id);
+  if (!src) return null;
+  return <iframe src={src} title={preview ? "GIF preview" : "GIF player"}
+    className={preview ? "chat-gif-provider-preview" : "chat-gif-frame"}
+    allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer"
+    sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
+    tabIndex={preview ? -1 : undefined} aria-hidden={preview || undefined} />;
+}
+
+function EmbeddedChatGif({ gifId }: { gifId: string }) {
+  useLocale();
+  const [revealed, setRevealed] = useState(false);
+  const [viewRef, inView] = useInView<HTMLDivElement>({ once: false, rootMargin: "0px", threshold: 0.15 });
+  return <div ref={viewRef} className={`chat-gif-inview ${revealed ? "is-revealed" : ""}`}>
+    {!revealed ? <button type="button" className="chat-gif-hidden pressable" aria-label={tr("Reveal GIF")}
+      onClick={e => { e.stopPropagation(); setRevealed(true); }}>
+      <span className="chat-gif-art" aria-hidden="true"><span className="art-base" /><span className="art-bloom-a" /><span className="art-bloom-b" /><span className="art-vignette" /></span>
+      <span className="chat-gif-reveal-label">{tr("🎞️ Reveal")}</span>
+    </button> : <>
+      {inView ? <ProviderGifFrame id={gifId} /> : <span className="chat-gif-frame" />}
+      <button type="button" className="chat-gif-hide pressable" aria-label={tr("Hide GIF")}
+        onClick={e => { e.stopPropagation(); setRevealed(false); }}>{tr("Hide")}</button>
+    </>}
+  </div>;
+}
+
+function PickerGifTile(props: { gif: RedgifsSearchResult; gridRef: RefObject<HTMLDivElement | null>; onSend: () => void }) {
+  const relayEnabled = useContext(MediaRelayContext);
+  return relayEnabled ? <NativePickerGifTile {...props} /> : <EmbeddedPickerGifTile {...props} />;
+}
+
+function EmbeddedPickerGifTile({ gif, gridRef, onSend }: { gif: RedgifsSearchResult; gridRef: RefObject<HTMLDivElement | null>; onSend: () => void }) {
+  useLocale();
+  const [tileRef, inView] = useInView<HTMLButtonElement>({ once: false, root: gridRef, rootMargin: "0px", threshold: 0.15 });
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    if (!inView) return;
+    const release = reserveEmbeddedPreview(() => setActive(true), () => setActive(false));
+    return () => { release(); setActive(false); };
+  }, [inView]);
+  return <button ref={tileRef} type="button" className="chat-gif-tile pressable" onClick={onSend} aria-label={tr("Send this GIF")}>
+    {/* eslint-disable-next-line @next/next/no-img-element -- Provider poster reserves tile size before its player loads. */}
+    <img src={gif.poster} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+    {active && <ProviderGifFrame id={gif.id} preview />}
+  </button>;
+}
+
+function NativeChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   const relayEnabled = useContext(MediaRelayContext);
   useLocale();
   // Reveal-gated like Off the Shelf: a thread GIF opens HIDDEN behind a gradient
@@ -1534,11 +1589,14 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   const [resolveTimedOut, setResolveTimedOut] = useState(false);
   const [state, setState] = useState<GifState>({ kind: "loading" });
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const directRecovery = useRef<ReturnType<typeof recoverDirectVideo> | null>(null);
   const [mediaDiagnostic, setMediaDiagnostic] = useState("");
-  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
-  const [diagnosticSeconds, setDiagnosticSeconds] = useState(0);
-  const loadStarted = useRef(0);
+  function captureMediaDiagnostic(reason: string) {
+    const video = videoRef.current;
+    if (!video) return;
+    const codes = ["none", "aborted", "network", "decode", "unsupported-source"];
+    const code = video.error?.code || 0;
+    setMediaDiagnostic(`event=${reason}; error=${codes[code] || code}; ready=${video.readyState}; network=${video.networkState}; source=${video.getAttribute("src") ? "attached" : "missing"}; visible=${inView}`);
+  }
 
   const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
   // Every historical GIF in the thread used to keep a looping <video> decoding
@@ -1546,18 +1604,10 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   // later clips and burned battery. Play only near the viewport; fully detach
   // (src removed) when scrolled away so the decoder + network are released.
   const [viewRef, inView] = useInView<HTMLDivElement>({ once: false, rootMargin: "0px", threshold: 0.15 });
-  const captureMediaDiagnostic = useCallback((reason: string) => {
-    const video = videoRef.current;
-    if (!video) return;
-    const codes = ["none", "aborted", "network", "decode", "unsupported-source"];
-    const code = video.error?.code || 0;
-    setMediaDiagnostic(`event=${reason}; error=${codes[code] || code}; ready=${video.readyState}; network=${video.networkState}; source=${video.getAttribute("src") ? "attached" : "missing"}; visible=${inView}`);
-  }, [inView]);
 
   // Resolve ONLY after reveal — an unrevealed GIF costs zero network/decode.
   useEffect(() => {
     if (!revealed) return;
-    loadStarted.current = Date.now();
     let cancelled = false;
     const controller = new AbortController();
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -1589,15 +1639,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   useEffect(() => {
     if (!revealed || state.kind !== "ready" || !videoRef.current) return;
     const video = videoRef.current;
-    let disposeRecovery: (() => void) | undefined;
     if (inView) {
-      if (!relayEnabled) {
-        directRecovery.current = recoverDirectVideo(video, [state.src, state.alternate || ""], {
-          diagnostic: reason => captureMediaDiagnostic(reason),
-          loading: () => setPlayback("loading"), failed: error => setPlayback(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error"),
-        });
-        disposeRecovery = directRecovery.current;
-      }
       video.muted = true;
       video.defaultMuted = true;
       if (video.getAttribute("src") !== state.src) {
@@ -1619,31 +1661,24 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
       video.removeAttribute("src");
       video.load();
     }
-    return () => { disposeRecovery?.(); directRecovery.current = null; };
-  }, [revealed, state, inView, relayEnabled, captureMediaDiagnostic]);
+  }, [revealed, state, inView]);
 
   useEffect(() => {
-    if (!revealed || state.kind !== "ready" || !relayEnabled) return;
+    if (!revealed || state.kind !== "ready") return;
     const timer = window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 5000);
     return () => window.clearTimeout(timer);
-  }, [revealed, state.kind, inView, relayEnabled]);
-
-  useEffect(() => {
-    if (!diagnosticsOpen || !revealed || playback === "playing") return;
-    const timer = window.setInterval(() => setDiagnosticSeconds(Math.floor((Date.now() - loadStarted.current) / 1000)), 1000);
-    return () => window.clearInterval(timer);
-  }, [diagnosticsOpen, revealed, playback]);
+  }, [revealed, state.kind, inView]);
 
   function playManually() {
     const video = videoRef.current;
     if (!video || state.kind !== "ready") return;
-    if (video.error || (!video.getAttribute("src") && playback === "error")) { setResolveAttempt(n => n + 1); return; }
+    if (video.error) { setResolveAttempt(n => n + 1); return; }
     setPlayback("loading");
     video.muted = true; video.defaultMuted = true;
-    if (video.getAttribute("src") !== state.src && !video.getAttribute("src")?.startsWith("blob:")) { video.src = state.src; video.load(); }
+    if (video.getAttribute("src") !== state.src) { video.src = state.src; video.load(); }
     else if (video.error) video.load();
     window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 5000);
-    void video.play().then(() => setPlayback("playing")).catch(error => { if (error?.name === "AbortError") return; captureMediaDiagnostic(error?.name || "play-rejected"); setPlayback("blocked"); });
+    void video.play().then(() => setPlayback("playing")).catch(error => { captureMediaDiagnostic(error?.name || "play-rejected"); setPlayback("blocked"); });
   }
 
   // ONE wrapper carries the IntersectionObserver ref across ALL states.
@@ -1709,7 +1744,6 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               onPlaying={() => setPlayback("playing")}
               onError={() => {
                 captureMediaDiagnostic("media-error");
-                if (!relayEnabled) return;
                 if (state.alternate) { setPlayback("loading"); setState({ ...state, src: state.alternate, alternate: undefined }); }
                 else setPlayback("error");
               }}
@@ -1725,13 +1759,9 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               )}
             </div>
           )}
-          {state.kind === "ready" && playback !== "playing" && <details className="chat-media-diagnostics" onClick={e => e.stopPropagation()} onToggle={e => { setDiagnosticsOpen(e.currentTarget.open); if (e.currentTarget.open && !mediaDiagnostic) captureMediaDiagnostic("inspect"); }}>
+          {state.kind === "ready" && playback !== "playing" && <details className="chat-media-diagnostics" onClick={e => e.stopPropagation()} onToggle={e => { if (e.currentTarget.open && !mediaDiagnostic) captureMediaDiagnostic("inspect"); }}>
             <summary>{getActiveLocale() === "ru" ? "Диагностика видео" : "Video diagnostics"}</summary>
-            <code>{mediaDiagnostic || "No media event recorded"}; player=direct-3; mode={relayEnabled ? "relay-enabled" : "direct"}; elapsed={diagnosticSeconds}s</code>
-            {!relayEnabled && <button type="button" onClick={e => {
-              e.stopPropagation();
-              if (!directRecovery.current?.recover()) setResolveAttempt(n => n + 1);
-            }}>{getActiveLocale() === "ru" ? "Загрузить напрямую" : "Download directly"}</button>}
+            <code>{mediaDiagnostic || "No media event recorded"}</code>
           </details>}
           <button
             type="button"
@@ -1750,7 +1780,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
 // tiles pause + DETACH their src; infinite scroll then can't pile up 40-80
 // concurrent decoders / ~100 MB of streaming (the reason the tiles were static
 // posters in v1.2.145). Poster shows before play / if autoplay is blocked.
-function PickerGifTile({ gif, gridRef, onSend }: {
+function NativePickerGifTile({ gif, gridRef, onSend }: {
   gif: RedgifsSearchResult;
   gridRef: RefObject<HTMLDivElement | null>;
   onSend: () => void;
@@ -1770,30 +1800,21 @@ function PickerGifTile({ gif, gridRef, onSend }: {
     if (!video || !inView) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let disposeRecovery: (() => void) | undefined;
-    const reserve = !relayEnabled && window.matchMedia("(pointer: coarse)").matches ? reserveDirectPreview : reservePreview;
-    const release = reserve(() => {
+    const release = reservePreview(() => {
       setPlayback("loading");
       video.muted = true; video.defaultMuted = true;
-      disposeRecovery?.();
-      if (!relayEnabled && window.matchMedia("(pointer: coarse)").matches) {
-        disposeRecovery = recoverDirectVideo(video, [src, gif.hd || ""], {
-          loading: () => setPlayback("loading"), failed: error => setPlayback(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error"),
-        });
-      }
       video.src = src; video.load();
       void video.play().catch(error => { if (!cancelled && error?.name !== "AbortError") setPlayback("blocked"); });
       clearTimeout(timer);
-      if (relayEnabled || !window.matchMedia("(pointer: coarse)").matches) timer = setTimeout(() => { if (!cancelled) setPlayback(p => p === "loading" ? "blocked" : p); }, 8000);
+      timer = setTimeout(() => { if (!cancelled) setPlayback(p => p === "loading" ? "blocked" : p); }, 8000);
     }, () => {
-      disposeRecovery?.(); disposeRecovery = undefined;
       clearTimeout(timer); video.pause(); video.removeAttribute("src"); video.load(); setPlayback("loading");
     });
     return () => {
-      cancelled = true; clearTimeout(timer); disposeRecovery?.();
+      cancelled = true; clearTimeout(timer);
       video.pause(); video.removeAttribute("src"); video.load(); release();
     };
-  }, [inView, src, relayEnabled, gif.hd]);
+  }, [inView, src]);
   const needsTap = playback === "blocked" || playback === "error";
   function tap() {
     const video = videoRef.current;
@@ -1811,7 +1832,6 @@ function PickerGifTile({ gif, gridRef, onSend }: {
       <video ref={videoRef} className={playback === "playing" ? "is-playing" : ""} muted loop playsInline preload="none" disablePictureInPicture
         onPlaying={() => setPlayback("playing")} onError={() => {
           if (!videoRef.current?.getAttribute("src")) return;
-          if (!relayEnabled && window.matchMedia("(pointer: coarse)").matches) return;
           if (!alternate && gif.sd && gif.hd && gif.hd !== gif.sd) setAlternate(true);
           else setPlayback("error");
         }} />

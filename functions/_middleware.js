@@ -65,7 +65,7 @@ function buildCspHeader(nonce) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
     "style-src 'self' 'unsafe-inline'",
-    "connect-src 'self' https://media.redgifs.com https://api.giphy.com https://www.bellesa.co",
+    "connect-src 'self' https://api.giphy.com https://www.bellesa.co",
     "img-src 'self' data: blob: https://*.giphy.com https://*.redgifs.com https://c.bellesa.co",
     "media-src 'self' blob: https://*.redgifs.com https://s.bellesa.co",
     "font-src 'self' data:",

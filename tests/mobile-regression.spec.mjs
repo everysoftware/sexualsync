@@ -4597,68 +4597,58 @@ test("Phone previews use the same video relay as messages", async ({ page }) => 
   await expect(video).toHaveAttribute("src", /action=media&id=sample&quality=hd/);
 });
 
-test("Direct phone playback recovers from native failure without a server media request", async ({ page }) => {
-  // Enforce the shipped connect policy: Next dev otherwise hides production
-  // CSP failures in the browser-only download recovery path.
-  const { readFile } = await import("node:fs/promises");
-  const headersFile = await readFile(`${process.cwd()}/_headers`, "utf8");
-  const clip = await readFile(`${process.cwd()}/tests/fixtures/neutral-video.mp4`);
-  const connectPolicy = headersFile.match(/connect-src[^;]+/)[0];
+test("Relay off uses the provider player only after reveal and unloads on hide", async ({ page }) => {
   await mockApi(page, { chatMessages: [{ ...chatSeedMessages[0], text: "https://www.redgifs.com/watch/HappyGentleMock" }] });
-  await page.addInitScript(() => {
-    localStorage.setItem("sexualsync:locale", "en");
-    const match = window.matchMedia.bind(window);
-    window.matchMedia = q => q === "(pointer: coarse)" ? { ...match(q), matches: true } : match(q);
-    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException("Denied", "NotAllowedError")); };
-    HTMLMediaElement.prototype.load = function () {};
-  });
-  await page.route("**/api/config", route => route.fulfill({ json: { appVersion: "test", gifSearch: true, mediaRelayEnabled: false } }));
-  const relayRequests = [];
-  await page.route("**/api/redgifs?**", route => {
-    if (new URL(route.request().url()).searchParams.get("action") === "media") relayRequests.push(route.request().url());
-    return route.fulfill({ json: { ok: true, sd: "https://media.redgifs.com/Neutral.mp4", hd: "", poster: "" } });
-  });
-  await page.route("https://media.redgifs.com/**", route => route.fulfill({ contentType: "video/mp4", headers: { "Access-Control-Allow-Origin": "*" }, body: clip }));
+  await page.addInitScript(() => localStorage.setItem("sexualsync:locale", "en"));
+  await page.route("**/api/config", r => r.fulfill({ json: { gifSearch: true, mediaRelayEnabled: false } }));
+  const mediaRequests = [];
+  await page.route("**/api/redgifs?**", r => { mediaRequests.push(r.request().url()); return r.fulfill({ json: { ok: false } }); });
+  await page.route("https://www.redgifs.com/ifr/**", r => r.fulfill({ contentType: "text/html", body: "<html><body>Neutral player fixture</body></html>" }));
   await page.goto("/chat");
-  await expect(page.locator('button[aria-label="Reveal GIF"]')).toBeVisible();
-  await page.evaluate(policy => {
-    const meta = document.createElement("meta"); meta.httpEquiv = "Content-Security-Policy"; meta.content = policy; document.head.append(meta);
-  }, connectPolicy);
+  await expect(page.getByTitle("GIF player")).toHaveCount(0);
   await page.locator('button[aria-label="Reveal GIF"]').click();
-  const video = page.locator(".chat-gif-video");
-  await expect(video).toHaveAttribute("src", "https://media.redgifs.com/Neutral.mp4");
-  await video.dispatchEvent("error");
-  await expect(video).toHaveAttribute("src", /^blob:/);
-  await page.getByRole("button", { name: "Play media", exact: true }).click();
-  await expect(video).toHaveAttribute("src", /^blob:/);
-  expect(relayRequests).toEqual([]);
+  await expect(page.getByTitle("GIF player")).toHaveAttribute("src", "https://www.redgifs.com/ifr/happygentlemock?autoplay=1&muted=1");
+  await expect(page.getByTitle("GIF player")).toHaveAttribute("allow", "autoplay; fullscreen");
+  await expect(page.locator(".chat-gif-video")).toHaveCount(0);
+  expect(mediaRequests).toEqual([]);
   await page.locator('button[aria-label="Hide GIF"]').click();
-  await expect(video).toHaveCount(0);
+  await expect(page.getByTitle("GIF player")).toHaveCount(0);
 });
 
-test("Direct recovery plays an H264 clip under the shipped media and connect policies", async ({ page }) => {
+test("Relay off bounds provider preview frames and keeps the selected GIF sendable", async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 430, height: 900 });
+  await page.addInitScript(() => localStorage.setItem("sexualsync:locale", "en"));
+  await page.route("**/api/config", r => r.fulfill({ json: { gifSearch: true, mediaRelayEnabled: false } }));
+  await page.route("**/api/redgifs?**", r => r.fulfill({ json: { results: Array.from({ length: 20 }, (_, i) => ({ id: `clip${i}`, poster: "https://media.example.test/poster.svg", sd: "https://media.example.test/small.mp4", hd: "" })), pages: 1 } }));
+  await page.route("https://media.example.test/**", r => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"/>' }));
+  await page.route("https://www.redgifs.com/ifr/**", r => r.fulfill({ contentType: "text/html", body: "<html><body>Neutral player fixture</body></html>" }));
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search GIFs", exact: true }).fill("cats");
+  await expect(page.locator(".chat-gif-tile")).toHaveCount(20);
+  await expect.poll(() => page.locator(".chat-gif-provider-preview").count()).toBeGreaterThan(0);
+  expect(await page.locator(".chat-gif-provider-preview").count()).toBeLessThanOrEqual(2);
+  await expect(page.locator(".chat-gif-tile video")).toHaveCount(0);
+  await page.locator(".chat-gif-tile").first().click();
+  await expect(page.locator(".chat-gif-provider-preview")).toHaveCount(0);
+});
+
+test("Provider iframe playback works in WebKit without the application media API", async ({ page }) => {
   const { readFile } = await import("node:fs/promises");
-  const headersFile = await readFile(`${process.cwd()}/_headers`, "utf8");
-  const policy = [headersFile.match(/connect-src[^;]+/)[0], headersFile.match(/media-src[^;]+/)[0]].join("; ");
   const clip = await readFile(`${process.cwd()}/tests/fixtures/neutral-video.mp4`);
   await mockApi(page, { chatMessages: [{ ...chatSeedMessages[0], text: "https://www.redgifs.com/watch/HappyGentleMock" }] });
-  await page.addInitScript(() => {
-    localStorage.setItem("sexualsync:locale", "en");
-    const match = window.matchMedia.bind(window);
-    window.matchMedia = q => q === "(pointer: coarse)" ? { ...match(q), matches: true } : match(q);
+  await page.addInitScript(() => localStorage.setItem("sexualsync:locale", "en"));
+  await page.route("**/api/config", r => r.fulfill({ json: { gifSearch: true, mediaRelayEnabled: false } }));
+  await page.route("https://www.redgifs.com/ifr/**", r => r.fulfill({ contentType: "text/html", headers: { "Referrer-Policy": "no-referrer" }, body: '<html><body><video autoplay muted playsinline loop src="https://media.redgifs.com/Neutral.mp4"></video></body></html>' }));
+  await page.route("https://media.redgifs.com/Neutral.mp4", r => {
+    const range = r.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/);
+    const start = range ? Number(range[1]) : 0;
+    const end = range?.[2] ? Math.min(Number(range[2]), clip.length - 1) : clip.length - 1;
+    return r.fulfill({ status: range ? 206 : 200, contentType: "video/mp4", headers: { "Accept-Ranges": "bytes", ...(range ? { "Content-Range": `bytes ${start}-${end}/${clip.length}` } : {}) }, body: clip.subarray(start, end + 1) });
   });
-  await page.route("**/api/config", route => route.fulfill({ json: { gifSearch: true, mediaRelayEnabled: false } }));
-  await page.route("**/api/redgifs?**", route => route.fulfill({ json: { ok: true, sd: "https://media.redgifs.com/Neutral.mp4", hd: "", poster: "" } }));
-  await page.route("https://media.redgifs.com/**", route => route.request().resourceType() === "media"
-    ? route.fulfill({ status: 403, body: "native stream failed" })
-    : route.fulfill({ contentType: "video/mp4", headers: { "Access-Control-Allow-Origin": "*" }, body: clip }));
   await page.goto("/chat");
-  await expect(page.locator('button[aria-label="Reveal GIF"]')).toBeVisible();
-  await page.evaluate(value => {
-    const meta = document.createElement("meta"); meta.httpEquiv = "Content-Security-Policy"; meta.content = value; document.head.append(meta);
-  }, policy);
   await page.locator('button[aria-label="Reveal GIF"]').click();
-  const video = page.locator(".chat-gif-video");
-  await expect(video).toHaveAttribute("src", /^blob:/);
+  const video = page.frameLocator('iframe[title="GIF player"]').locator("video");
   await expect.poll(() => video.evaluate(v => !v.paused && v.readyState >= 2 && v.currentTime > 0)).toBe(true);
 });
