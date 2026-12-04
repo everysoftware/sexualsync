@@ -1,0 +1,40 @@
+_headers
+  s_0c40d7f9f9872e::t_62b4194dbd7109 7
+tests/mobile-regression.spec.mjs
+  s_0c40d7f9f9872e::t_e2471d783c4598 4600,4602-4606,4608,4610-4613,4615,4618-4637,4641-4648,4652
+web/src/app/admin/page.tsx
+  s_0c40d7f9f9872e::t_3b63b02d5b992f 683
+functions/_middleware.js
+  s_0c40d7f9f9872e::t_62b4194dbd7109 68
+web/src/app/chat/chat.css
+  s_0c40d7f9f9872e::t_22b9c3fecf9607 1120-1129
+web/src/app/chat/page.tsx
+  s_0c40d7f9f9872e::t_9640f8e40a5319 3-4,1525-1580,1593-1599,1664,1667,1670,1675,1678,1681,1762,1764,1783,1803,1809,1814,1817
+web/src/lib/__tests__/provider-embed.test.ts
+  s_0c40d7f9f9872e::t_32093da271f7a6 1-8
+web/src/lib/provider-embed.ts
+  s_0c40d7f9f9872e::t_4f85a925feea93 1-7
+web/src/lib/video-previews.ts
+  s_0c40d7f9f9872e::t_003d9bd7347acf 35-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8dc395801a998b7a5706000c4b7194b45edaccb8",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
