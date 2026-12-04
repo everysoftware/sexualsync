@@ -1,6 +1,6 @@
 "use client";
 
-import { inlineVideoSource, reservePreview } from "@/lib/video-previews";
+import { inlineVideoSource } from "@/lib/video-previews";
 import GeneralGifPicker from "@/components/GeneralGifPicker";
 import { safeGeneralGifUrl } from "@/lib/general-gifs";
 import { translate as tr, getActiveLocale } from "@/lib/locale-string";
@@ -1729,58 +1729,59 @@ function PickerGifTile({ gif, gridRef, onSend }: {
   gridRef: RefObject<HTMLDivElement | null>;
   onSend: () => void;
 }) {
-  const { locale } = useLocale();
+  useLocale();
   const relayEnabled = useContext(MediaRelayContext);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
-  const [tileRef, inView] = useInView<HTMLButtonElement>({ once: false, root: gridRef, rootMargin: "0px", threshold: 0.15 });
   const [alternate, setAlternate] = useState(false);
+  const [tileRef, inView] = useInView<HTMLButtonElement>({
+    once: false,
+    root: gridRef,
+    rootMargin: "200px 0px 200px 0px",
+    threshold: 0,
+  });
   const compact = relayEnabled && typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
   const src = compact
     ? `/api/redgifs?action=media&id=${encodeURIComponent(gif.id)}&quality=${alternate ? "hd" : "sd"}`
     : alternate ? gif.hd || gif.sd : gif.sd || gif.hd;
+
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !inView) return;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const release = reservePreview(() => {
-      setPlayback("loading");
-      video.muted = true; video.defaultMuted = true;
-      video.src = src; video.load();
-      void video.play().catch(error => { if (!cancelled && error?.name !== "AbortError") setPlayback("blocked"); });
-      clearTimeout(timer);
-      timer = setTimeout(() => { if (!cancelled) setPlayback(p => p === "loading" ? "blocked" : p); }, 8000);
-    }, () => {
-      clearTimeout(timer); video.pause(); video.removeAttribute("src"); video.load(); setPlayback("loading");
-    });
-    return () => {
-      cancelled = true; clearTimeout(timer);
-      video.pause(); video.removeAttribute("src"); video.load(); release();
-    };
+    const el = videoRef.current;
+    if (!el) return;
+    if (inView) {
+      el.muted = true; el.defaultMuted = true;
+      if (el.getAttribute("src") !== src) {
+        el.src = src;
+        el.load();
+      }
+      el.muted = true;
+      el.play().catch(() => {});
+    } else {
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    }
   }, [inView, src]);
-  const needsTap = playback === "blocked" || playback === "error";
-  function tap() {
-    const video = videoRef.current;
-    if (needsTap && video) {
-      video.muted = true; video.defaultMuted = true;
-      if (!video.getAttribute("src")) video.src = src;
-      if (video.error) video.load();
-      setPlayback("loading");
-      void video.play().catch(() => setPlayback("blocked"));
-    } else onSend();
-  }
-  return <button ref={tileRef} type="button" className="chat-gif-tile pressable" onClick={tap} aria-label={needsTap ? (locale === "ru" ? "Запустить предпросмотр" : "Play preview") : tr("Send this GIF")}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- Native lazy poster before video playback. */}
-      <img src={gif.poster} alt="" loading="lazy" decoding="async" />
-      <video ref={videoRef} className={playback === "playing" ? "is-playing" : ""} muted loop playsInline preload="none" disablePictureInPicture
-        onPlaying={() => setPlayback("playing")} onError={() => {
-          if (!videoRef.current?.getAttribute("src")) return;
-          if (!alternate && gif.sd && gif.hd && gif.hd !== gif.sd) setAlternate(true);
-          else setPlayback("error");
-        }} />
-      {needsTap && <span className="chat-gif-preview-play" aria-hidden="true">▶</span>}
-    </button>;
+
+  return (
+    <button
+      ref={tileRef}
+      type="button"
+      className="chat-gif-tile pressable"
+      onClick={onSend}
+      aria-label={tr("Send this GIF")}
+    >
+      <video
+        ref={videoRef}
+        poster={gif.poster}
+        muted
+        loop
+        playsInline
+        preload="none"
+        disablePictureInPicture
+        onError={() => { if (videoRef.current?.getAttribute("src") && !alternate && gif.sd && gif.hd && gif.sd !== gif.hd) setAlternate(true); }}
+      />
+    </button>
+  );
 }
 
 function ChatImage({ workspaceId, media, onOpen }: { workspaceId: string; media: ChatMedia; onOpen?: () => void }) {

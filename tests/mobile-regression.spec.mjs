@@ -4485,7 +4485,7 @@ test("GIF providers preserve the query and keep ordering under settings", async 
   await expect(page.getByRole("searchbox", { name: "Search general GIFs" })).toHaveValue("cats & hugs");
 });
 
-test("Video previews bound decoder work and expose blocked autoplay", async ({ page }) => {
+test("Native previews keep their poster visible when autoplay is denied and send with one tap", async ({ page }) => {
   await page.setViewportSize({ width: 430, height: 900 });
   await mockApi(page);
   await page.addInitScript(() => {
@@ -4493,20 +4493,18 @@ test("Video previews bound decoder work and expose blocked autoplay", async ({ p
     HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException("Autoplay denied", "NotAllowedError")); };
     HTMLMediaElement.prototype.load = function () {};
   });
-  await page.route("**/api/config", route => route.fulfill({ json: { appVersion: "test", gifSearch: true } }));
-  await page.route("**/api/redgifs?**", route => route.fulfill({ json: { results: Array.from({ length: 30 }, (_, i) => ({ id: String(i), poster: `https://media.example.test/${i}.svg`, sd: `https://media.example.test/${i}-sd.mp4`, hd: `https://media.example.test/${i}-hd.mp4` })), pages: 1 } }));
-  await page.route("https://media.example.test/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"><rect width="200" height="160" fill="#d39ba9"/></svg>' }));
+  await page.route("**/api/config", r => r.fulfill({ json: { gifSearch: true, mediaRelayEnabled: false } }));
+  await page.route("**/api/redgifs?**", r => r.fulfill({ json: { results: [{ id: "neutral", poster: "https://media.example.test/poster.svg", sd: "https://media.example.test/small.mp4", hd: "" }], pages: 1 } }));
+  await page.route("https://media.example.test/**", r => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"><rect width="200" height="160" fill="#d39ba9"/></svg>' }));
   await page.goto("/chat");
   await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search GIFs", exact: true }).fill("cats");
-  await expect(page.locator(".chat-gif-tile")).toHaveCount(30);
-  await expect(page.getByRole("button", { name: "Play preview" }).first()).toBeVisible();
-  expect(await page.locator(".chat-gif-tile video[src]").count()).toBeLessThanOrEqual(4);
-  expect(await page.locator(".chat-gif-tile video[src]").evaluateAll(videos => videos.every(v => v.getAttribute("src").endsWith("-sd.mp4") && v.muted && v.defaultMuted))).toBe(true);
-  await page.locator(".chat-gif-tile video[src]").first().dispatchEvent("error");
-  await expect.poll(async () => page.locator('.chat-gif-tile video[src$="-hd.mp4"]').count(), { timeout: 12000 }).toBeGreaterThan(0);
-  await page.locator(".chat-gif-grid").evaluate(el => { el.scrollTop = el.scrollHeight; });
-  await expect.poll(async () => page.locator(".chat-gif-tile video[src]").count()).toBeLessThanOrEqual(4);
+  const video = page.locator(".chat-gif-tile video");
+  await expect(video).toHaveAttribute("poster", "https://media.example.test/poster.svg");
+  await expect(video).toHaveCSS("opacity", "1");
+  await expect(page.locator(".chat-gif-preview-play")).toHaveCount(0);
+  await page.locator(".chat-gif-tile").click();
+  await expect(page.locator(".chat-gif-panel")).toHaveCount(0);
 });
 
 test("Touch devices prefer the compact video in message history", async ({ page }) => {
@@ -4612,8 +4610,8 @@ test("Relay off keeps the native GIF grid without provider iframe panels", async
   await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search GIFs", exact: true }).fill("cats");
   await expect(page.locator(".chat-gif-tile")).toHaveCount(12);
-  await expect(page.locator(".chat-gif-tile img")).toHaveCount(12);
+  await expect(page.locator(".chat-gif-tile video[poster]")).toHaveCount(12);
   await expect(page.locator(".chat-gif-tile iframe")).toHaveCount(0);
   await expect.poll(() => page.locator(".chat-gif-tile video[src]").count()).toBeGreaterThan(0);
-  expect(await page.locator(".chat-gif-tile video[src]").count()).toBeLessThanOrEqual(4);
+  await expect(page.locator(".chat-gif-preview-play")).toHaveCount(0);
 });
