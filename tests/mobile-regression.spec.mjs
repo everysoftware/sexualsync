@@ -4550,3 +4550,26 @@ test("Video resolution deadlines expose retry instead of an endless loading tile
   await page.clock.runFor(10100);
   await expect(page.getByRole("button", { name: "Retry loading", exact: true })).toBeVisible();
 });
+
+test("Failed phone video switches rendition once and refreshes exhausted sources", async ({ page }) => {
+  await mockApi(page, { chatMessages: [{ ...chatSeedMessages[0], text: "https://www.redgifs.com/watch/HappyGentleMock" }] });
+  await page.addInitScript(() => {
+    localStorage.setItem("sexualsync:locale", "en");
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = q => q === "(pointer: coarse)" ? { ...match(q), matches: true } : match(q);
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException("Denied", "NotAllowedError")); };
+    HTMLMediaElement.prototype.load = function () {};
+  });
+  const requests = [];
+  await page.route("**/api/redgifs?**", route => { requests.push(route.request().url()); return route.fulfill({ json: { ok: true, sd: "https://media.example.test/small.mp4", hd: "https://media.example.test/large.mp4", poster: "" } }); });
+  await page.goto("/chat");
+  await page.locator('button[aria-label="Reveal GIF"]').click();
+  const video = page.locator(".chat-gif-video");
+  await expect(video).toHaveAttribute("src", "https://media.example.test/small.mp4");
+  await video.dispatchEvent("error");
+  await expect(video).toHaveAttribute("src", "https://media.example.test/large.mp4");
+  await video.evaluate(el => Object.defineProperty(el, "error", { configurable: true, get: () => ({ code: 4 }) }));
+  await video.dispatchEvent("error");
+  await page.getByRole("button", { name: "Retry playback", exact: true }).click();
+  await expect.poll(() => requests.some(url => new URL(url).searchParams.get("fresh") === "1")).toBe(true);
+});

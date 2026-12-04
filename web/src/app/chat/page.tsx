@@ -1511,7 +1511,7 @@ const ChatBubbleMemo = memo(ChatBubble, (prev, next) => {
 // the bubble for react/reply. If resolution fails, we offer the source link.
 type GifState =
   | { kind: "loading" }
-  | { kind: "ready"; src: string; poster: string }
+  | { kind: "ready"; src: string; poster: string; alternate?: string }
   | { kind: "failed" };
 
 function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
@@ -1554,14 +1554,14 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
     }, 10000);
     // Resolve from the full pasted URL so the server tries every candidate id
     // (Share-button links included); fall back to the bare id if there's no URL.
-    resolveRedgifs(sourceUrl || gifId, controller.signal)
+    resolveRedgifs(sourceUrl || gifId, controller.signal, resolveAttempt > 0)
       .then((direct) => {
         if (cancelled) return;
         window.clearTimeout(deadline);
         setPlayback("blocked");
         setState(
           direct && (direct.hd || direct.sd)
-            ? { kind: "ready", src: inlineVideoSource(direct, window.matchMedia("(pointer: coarse)").matches), poster: direct.poster }
+            ? { kind: "ready", src: inlineVideoSource(direct, window.matchMedia("(pointer: coarse)").matches), poster: direct.poster, alternate: [direct.sd, direct.hd].find(url => url && url !== inlineVideoSource(direct, window.matchMedia("(pointer: coarse)").matches)) }
             : { kind: "failed" },
         );
       })
@@ -1575,7 +1575,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
     if (inView) {
       video.muted = true;
       video.defaultMuted = true;
-      if (!video.getAttribute("src")) {
+      if (video.getAttribute("src") !== state.src) {
         video.src = state.src;
         video.load();
       }
@@ -1605,6 +1605,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   function playManually() {
     const video = videoRef.current;
     if (!video || state.kind !== "ready") return;
+    if (video.error) { setResolveAttempt(n => n + 1); return; }
     setPlayback("loading");
     video.muted = true; video.defaultMuted = true;
     if (video.getAttribute("src") !== state.src) { video.src = state.src; video.load(); }
@@ -1674,7 +1675,11 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               preload="none"
               disablePictureInPicture
               onPlaying={() => setPlayback("playing")}
-              onError={() => { captureMediaDiagnostic("media-error"); setPlayback("error"); }}
+              onError={() => {
+                captureMediaDiagnostic("media-error");
+                if (state.alternate) { setPlayback("loading"); setState({ ...state, src: state.alternate, alternate: undefined }); }
+                else setPlayback("error");
+              }}
               onCanPlay={(e) => { e.currentTarget.muted = true; e.currentTarget.play().catch(() => setPlayback("blocked")); }}
             />
           )}

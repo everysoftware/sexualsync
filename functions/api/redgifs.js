@@ -55,7 +55,7 @@ export async function onRequestGet(context) {
   if (!limited.ok) return rateLimitResponse(limited.retryAfter);
 
   for (const id of candidates) {
-    const direct = await redgifsDirectUrl(env, id);
+    const direct = await redgifsDirectUrl(env, id, { refresh: params.get("fresh") === "1" });
     if (direct && (direct.hd || direct.sd)) {
       return jsonResponse(200, {
         ok: true,

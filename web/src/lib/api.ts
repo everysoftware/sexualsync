@@ -1206,11 +1206,12 @@ export async function sendChatTyping(workspaceId: string): Promise<void> {
 export async function resolveRedgifs(
   source: string,
   signal?: AbortSignal,
+  refresh = false,
 ): Promise<{ hd: string; sd: string; poster: string } | null> {
   if (!source) return null;
   try {
     const result = await request<{ ok?: boolean; hd?: string; sd?: string; poster?: string }>(
-      `/api/redgifs?url=${encodeURIComponent(source)}`,
+      `/api/redgifs?url=${encodeURIComponent(source)}${refresh ? "&fresh=1" : ""}`,
       signal ? { signal } : undefined,
     );
     if (!result?.ok || (!result.hd && !result.sd)) return null;

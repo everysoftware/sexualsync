@@ -291,7 +291,7 @@ export async function redgifsDirectUrl(env, id, options = {}) {
   const cleaned = String(id).toLowerCase().trim();
   if (!cleaned) return null;
 
-  const cached = await readCachedGif(env, cleaned);
+  const cached = options.refresh ? null : await readCachedGif(env, cleaned);
   if (cached) return cached;
   if (options.cacheOnly) return null;
   if (await readCircuit(env)) {
