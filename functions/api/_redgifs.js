@@ -399,11 +399,15 @@ export async function redgifsSearch(env, query, { order = "trending", count = 24
       // Straight, lesbian, and untagged are kept.
       const sexuality = Array.isArray(gif.sexuality) ? gif.sexuality.map((s) => String(s).toLowerCase()) : [];
       if (sexuality.some((s) => EXCLUDE_SEXUALITY.has(s))) continue;
-      out.push({ id: String(gif.id), poster, sd, hd });
+      const width = Number(gif.width), height = Number(gif.height);
+      out.push({ id: String(gif.id), poster, sd, hd,
+        ...(Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 && width <= 8192 && height <= 8192
+          ? { width: Math.round(width), height: Math.round(height) } : {}),
+      });
     }
-    // The phone relay can reuse search metadata rather than resolving every
-    // visible preview again. Bound writes to the first twelve results.
-    await Promise.all(out.slice(0, 12).map(gif => writeCachedGif(env, gif.id.toLowerCase(), { sd: gif.sd, hd: gif.hd, poster: gif.poster })));
+    // Cache the bounded search page so scrolling its second half does not
+    // trigger another provider API lookup for each poster and byte range.
+    await Promise.all(out.map(gif => writeCachedGif(env, gif.id.toLowerCase(), { sd: gif.sd, hd: gif.hd, poster: gif.poster })));
     return { results: out, pages: Math.max(1, Number(data?.pages) || 1) };
   } catch {
     return empty;

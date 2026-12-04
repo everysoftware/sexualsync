@@ -66,7 +66,7 @@ function requestHost(req, trustProxy, allowedHosts) {
  * which X-Forwarded-Host values are trusted; an empty/omitted set preserves the
  * legacy "trust any forwarded host" behaviour.
  */
-export function nodeRequestToWeb(req, { trustProxy = false, allowedHosts = null } = {}) {
+export function nodeRequestToWeb(req, { trustProxy = false, allowedHosts = null, signal } = {}) {
   const proto = requestProto(req, trustProxy);
   const host = requestHost(req, trustProxy, allowedHosts);
   const url = `${proto}://${host}${req.url}`;
@@ -83,7 +83,7 @@ export function nodeRequestToWeb(req, { trustProxy = false, allowedHosts = null 
   headers.set("cf-connecting-ip", canonicalClientIp(req, { trustProxy }));
 
   const method = (req.method || "GET").toUpperCase();
-  const init = { method, headers };
+  const init = { method, headers, signal };
   if (method !== "GET" && method !== "HEAD") {
     init.body = Readable.toWeb(req);
     init.duplex = "half";
@@ -96,6 +96,7 @@ export function nodeRequestToWeb(req, { trustProxy = false, allowedHosts = null 
  * headers (auth flows append more than one), which a naive header copy drops.
  */
 export async function sendWebResponse(res, webRes) {
+  if (res.destroyed) { await webRes.body?.cancel().catch(() => {}); return; }
   if (res.headersSent) return;
   res.statusCode = webRes.status;
 

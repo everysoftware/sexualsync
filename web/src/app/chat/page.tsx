@@ -1,6 +1,6 @@
 "use client";
 
-import { inlineVideoSource } from "@/lib/video-previews";
+import { inlineVideoSource, previewAspectRatio, reservePreview } from "@/lib/video-previews";
 import GeneralGifPicker from "@/components/GeneralGifPicker";
 import { safeGeneralGifUrl } from "@/lib/general-gifs";
 import { translate as tr, getActiveLocale } from "@/lib/locale-string";
@@ -281,6 +281,7 @@ function ChatRoom({
   const [gifProvider, setGifProvider] = useState<"existing" | "general">("existing");
   const [gifSearchEnabled, setGifSearchEnabled] = useState(false);
   const [relayEnabled, setRelayEnabled] = useState(true);
+  const [previewPageVisible, setPreviewPageVisible] = useState(true);
   const [gifQuery, setGifQuery] = useState("");
   const [gifResults, setGifResults] = useState<RedgifsSearchResult[]>([]);
   // Which search the results on screen belong to. Loading is derived from it:
@@ -548,8 +549,9 @@ function ChatRoom({
       if (document.visibilityState === "hidden") return;
       getConfig().then(config => { if (!cancelled) { setGifSearchEnabled(Boolean(config.gifSearch)); setRelayEnabled(config.mediaRelayEnabled !== false); } }).catch(() => {});
     };
-    refresh(); const timer = window.setInterval(refresh, 30000); window.addEventListener("focus", refresh);
-    return () => { cancelled = true; window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+    const visibility = () => { const visible = document.visibilityState !== "hidden"; setPreviewPageVisible(visible); if (visible) refresh(); };
+    refresh(); const timer = window.setInterval(refresh, 30000); window.addEventListener("focus", refresh); document.addEventListener("visibilitychange", visibility);
+    return () => { cancelled = true; window.clearInterval(timer); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", visibility); };
   }, []);
 
   // Pin the chat surface to the *visual* viewport so the composer always sits at
@@ -1073,6 +1075,7 @@ function ChatRoom({
                       <PickerGifTile
                         key={gif.id}
                         gif={gif}
+                        pageVisible={previewPageVisible}
                         gridRef={gifGridRef}
                         onSend={() => onSendGif(gif.id)}
                       />
@@ -1571,7 +1574,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
         const relay = (quality: string) => `/api/redgifs?action=media&id=${encodeURIComponent(gifId)}&quality=${quality}`;
         setState(
           direct && (direct.hd || direct.sd)
-            ? { kind: "ready", src: compact && relayEnabled ? relay("sd") : inlineVideoSource(direct, compact), poster: direct.poster,
+            ? { kind: "ready", src: compact && relayEnabled ? relay("sd") : inlineVideoSource(direct, compact), poster: compact && relayEnabled && direct.poster ? `/api/redgifs?action=poster&id=${encodeURIComponent(gifId)}` : direct.poster,
                 alternate: compact && relayEnabled ? (direct.hd && direct.hd !== direct.sd ? relay("hd") : undefined) : [direct.sd, direct.hd].find(url => url && url !== inlineVideoSource(direct, compact)) }
             : { kind: "failed" },
         );
@@ -1724,8 +1727,9 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
 // tiles pause + DETACH their src; infinite scroll then can't pile up 40-80
 // concurrent decoders / ~100 MB of streaming (the reason the tiles were static
 // posters in v1.2.145). Poster shows before play / if autoplay is blocked.
-function PickerGifTile({ gif, gridRef, onSend }: {
+function PickerGifTile({ gif, gridRef, onSend, pageVisible }: {
   gif: RedgifsSearchResult;
+  pageVisible: boolean;
   gridRef: RefObject<HTMLDivElement | null>;
   onSend: () => void;
 }) {
@@ -1736,7 +1740,7 @@ function PickerGifTile({ gif, gridRef, onSend }: {
   const [tileRef, inView] = useInView<HTMLButtonElement>({
     once: false,
     root: gridRef,
-    rootMargin: "200px 0px 200px 0px",
+    rootMargin: "0px",
     threshold: 0,
   });
   const compact = relayEnabled && typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
@@ -1744,35 +1748,37 @@ function PickerGifTile({ gif, gridRef, onSend }: {
     ? `/api/redgifs?action=media&id=${encodeURIComponent(gif.id)}&quality=${alternate ? "hd" : "sd"}`
     : alternate ? gif.hd || gif.sd : gif.sd || gif.hd;
 
+  const poster = compact && gif.poster ? `/api/redgifs?action=poster&id=${encodeURIComponent(gif.id)}` : gif.poster;
   useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    if (inView) {
-      el.muted = true; el.defaultMuted = true;
-      if (el.getAttribute("src") !== src) {
-        el.src = src;
-        el.load();
-      }
-      el.muted = true;
-      el.play().catch(() => {});
-    } else {
-      el.pause();
-      el.removeAttribute("src");
-      el.load();
-    }
-  }, [inView, src]);
+    const video = videoRef.current;
+    if (!video || !inView || !pageVisible) return;
+    let release: (() => void) | undefined;
+    // Do not open streams for tiles merely passing through during a fling.
+    const timer = window.setTimeout(() => {
+      release = reservePreview(() => {
+        video.muted = true; video.defaultMuted = true;
+        video.src = src; video.load();
+        void video.play().catch(() => {});
+      });
+    }, 150);
+    return () => {
+      window.clearTimeout(timer); release?.(); video.pause();
+      if (video.hasAttribute("src")) { video.removeAttribute("src"); video.load(); }
+    };
+  }, [inView, src, pageVisible]);
 
   return (
     <button
       ref={tileRef}
       type="button"
       className="chat-gif-tile pressable"
+      style={{ aspectRatio: previewAspectRatio(gif) }}
       onClick={onSend}
       aria-label={tr("Send this GIF")}
     >
       <video
         ref={videoRef}
-        poster={gif.poster}
+        poster={poster}
         muted
         loop
         playsInline

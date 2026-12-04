@@ -70,3 +70,9 @@ test("allowlist matching is case-insensitive", () => {
 
   assert.equal(new URL(request.url).origin, "https://app.example.test");
 });
+
+test('passes client disconnect cancellation to the Web request', () => {
+  const controller = new AbortController();
+  const request = nodeRequestToWeb(req({ headers: { host: 'localhost' } }), { signal: controller.signal });
+  controller.abort(); assert.equal(request.signal.aborted, true);
+});

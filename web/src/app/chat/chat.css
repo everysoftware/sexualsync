@@ -597,10 +597,8 @@
   color: var(--ink);
 }
 
-/* Two flex columns = masonry that actually scrolls on iOS (CSS multicol +
-   max-height + overflow does not). Each tile keeps its NATURAL aspect, so
-   RedGifs' mix of landscape (16:9) and portrait (9:16) clips all show whole —
-   no crop, no squish. */
+/* Two scrolling masonry columns. API dimensions reserve tile space before
+   posters/video load, so asynchronous metadata cannot move the scroll content. */
 
 .chat-gif-grid {
   display: flex;
@@ -632,10 +630,10 @@
   cursor: pointer;
 }
 
-.chat-gif-tile img,
 .chat-gif-tile video {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: contain;
   display: block;
   background: var(--surface-3);
 }

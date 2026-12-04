@@ -12,7 +12,7 @@ import { mediaRelayEnabled } from "./_media_settings.js";
 // Authenticated + rate-limited. Token, 30-day cache, circuit breaker, and the
 // public-page fallback all live in _redgifs.js.
 
-import { streamProviderVideo } from "./_video_stream.js";
+import { streamProviderVideo, streamProviderPoster } from "./_video_stream.js";
 import { getAuthenticatedIdentity, jsonResponse } from "./_auth.js";
 import { checkRateLimit, rateLimitResponse } from "./_rate_limit.js";
 import { redgifsDirectUrl, redgifsCandidatesFromText, redgifsSearch } from "./_redgifs.js";
@@ -48,10 +48,11 @@ export async function onRequestGet(context) {
   ).slice(0, 5);
   if (!candidates.length) return jsonResponse(400, { error: "No RedGifs id" });
 
+  const asset = ["media", "poster"].includes(params.get("action"));
   const limited = await checkRateLimit(env, {
-    bucket: params.get("action") === "media" ? "redgifs-media" : "redgifs",
+    bucket: asset ? `redgifs-${params.get("action")}` : "redgifs",
     key: identity.email || "anon",
-    limit: params.get("action") === "media" ? 600 : 120,
+    limit: asset ? 600 : 120,
     windowSeconds: 5 * 60,
   });
   if (!limited.ok) return rateLimitResponse(limited.retryAfter);
@@ -59,15 +60,16 @@ export async function onRequestGet(context) {
   for (const id of candidates) {
     const direct = await redgifsDirectUrl(env, id, { refresh: params.get("fresh") === "1" });
     if (direct && (direct.hd || direct.sd)) {
-      if (params.get("action") === "media") {
+      if (asset) {
         const quality = params.get("quality") === "hd" ? "hd" : "sd";
         if (!await mediaRelayEnabled(env)) {
-          const source = quality === "hd" ? direct.hd || direct.sd : direct.sd || direct.hd;
+          const source = params.get("action") === "poster" ? direct.poster : quality === "hd" ? direct.hd || direct.sd : direct.sd || direct.hd;
+          if (!source) return jsonResponse(404, { error: "Media unavailable" });
           const url = new URL(source);
           if (url.protocol !== "https:" || url.hostname !== "media.redgifs.com" || url.username || url.password || url.port) return jsonResponse(502, { error: "Media unavailable" });
           return new Response(null, { status: 307, headers: { location: url.href, "cache-control": "private, no-store" } });
         }
-        return streamProviderVideo(request, direct, quality);
+        return params.get("action") === "poster" ? streamProviderPoster(request, direct) : streamProviderVideo(request, direct, quality);
       }
       return jsonResponse(200, {
         ok: true,

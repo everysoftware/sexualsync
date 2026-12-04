@@ -4615,3 +4615,62 @@ test("Relay off keeps the native GIF grid without provider iframe panels", async
   await expect.poll(() => page.locator(".chat-gif-tile video[src]").count()).toBeGreaterThan(0);
   await expect(page.locator(".chat-gif-preview-play")).toHaveCount(0);
 });
+
+test("Scrolling GIF previews reserve dimensions and bound concurrent phone video requests", async ({ page }) => {
+  await mockApi(page); await page.setViewportSize({ width: 430, height: 700 });
+  await page.addInitScript(() => {
+    localStorage.setItem('sexualsync:locale', 'en'); const match = window.matchMedia.bind(window);
+    window.matchMedia = q => q === '(pointer: coarse)' ? { ...match(q), matches: true } : match(q);
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException('Denied', 'NotAllowedError')); };
+    HTMLMediaElement.prototype.load = function () {};
+  });
+  await page.route('**/api/config', r => r.fulfill({ json: { gifSearch: true, mediaRelayEnabled: true } }));
+  await page.route('**/api/redgifs?**', r => new URL(r.request().url()).searchParams.get('action') === 'search'
+    ? r.fulfill({ json: { results: Array.from({ length: 24 }, (_, i) => ({ id: `clip${i}`, width: 320, height: 160, poster: 'https://media.example.test/poster.svg', sd: 'https://media.example.test/small.mp4', hd: '' })), pages: 1 } })
+    : r.abort());
+  await page.route('https://media.example.test/**', r => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"/>' }));
+  await page.goto('/chat'); await page.getByRole('button', { name: 'Search GIFs', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search GIFs', exact: true }).fill('neutral');
+  await expect(page.locator('.chat-gif-tile')).toHaveCount(24);
+  await expect.poll(() => page.locator('.chat-gif-tile video[src]').count()).toBeGreaterThan(0);
+  const metrics = await page.locator('.chat-gif-tile').first().evaluate(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }));
+  const active = await page.locator('.chat-gif-tile video[src]').count();
+  console.log(JSON.stringify({ activePreviewStreams: active, tileRatio: metrics.width / metrics.height }));
+  expect(active).toBeLessThanOrEqual(4);
+  expect(metrics.width / metrics.height).toBeCloseTo(2, 1);
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(page.locator('.chat-gif-tile video[src]')).toHaveCount(0);
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect.poll(() => page.locator('.chat-gif-tile video[src]').count()).toBeGreaterThan(0);
+  expect(await page.locator('.chat-gif-tile video[src]').count()).toBeLessThanOrEqual(4);
+});
+
+test("Fast GIF scrolling and closing do not start downloads for transient tiles", async ({ page }) => {
+  await mockApi(page); await page.setViewportSize({ width: 430, height: 700 });
+  await page.addInitScript(() => {
+    localStorage.setItem('sexualsync:locale', 'en'); const match = window.matchMedia.bind(window);
+    window.matchMedia = q => q === '(pointer: coarse)' ? { ...match(q), matches: true } : match(q);
+    window.__previewStarts = 0;
+    const source = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
+    Object.defineProperty(HTMLMediaElement.prototype, 'src', { ...source, set(value) { if (String(value).includes('action=media')) window.__previewStarts++; source.set.call(this, value); } });
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException('Denied', 'NotAllowedError')); }; HTMLMediaElement.prototype.load = function () {};
+  });
+  await page.route('**/api/config', r => r.fulfill({ json: { gifSearch: true, mediaRelayEnabled: true } }));
+  await page.route('**/api/redgifs?**', r => {
+    const action = new URL(r.request().url()).searchParams.get('action');
+    if (action === 'search') return r.fulfill({ json: { results: Array.from({ length: 60 }, (_, i) => ({ id: `clip${i}`, width: 320, height: 160, poster: '', sd: 'https://media.example.test/small.mp4', hd: '' })), pages: 1 } });
+    return r.abort();
+  });
+  await page.goto('/chat'); await page.getByRole('button', { name: 'Search GIFs', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search GIFs', exact: true }).fill('neutral');
+  await expect(page.locator('.chat-gif-tile')).toHaveCount(60);
+  await expect.poll(() => page.evaluate(() => window.__previewStarts)).toBeGreaterThan(0);
+  const before = await page.evaluate(() => window.__previewStarts);
+  await page.locator('.chat-gif-grid').evaluate(async el => {
+    for (const y of [500, 1000, 1500, 2000, 2500]) { el.scrollTop = y; await new Promise(requestAnimationFrame); }
+  });
+  await page.getByRole('button', { name: 'Back to messages', exact: true }).click();
+  await expect(page.locator('.chat-gif-tile video[src]')).toHaveCount(0);
+  await page.waitForTimeout(200); // The deferred-start window must have expired after close.
+  expect(await page.evaluate(() => window.__previewStarts) - before).toBeLessThanOrEqual(4);
+});

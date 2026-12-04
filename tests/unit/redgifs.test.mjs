@@ -64,3 +64,29 @@ test("an unauthenticated request is rejected", async () => {
   const res = await call(env, "http://localhost/api/redgifs?id=test123");
   assert.ok(res.status === 401 || res.status === 403, `expected auth rejection, got ${res.status}`);
 });
+
+test("search preserves dimensions and caches every bounded result for preview range requests", async t => {
+  const { redgifsSearch } = await import("../../functions/api/_redgifs.js");
+  const env = makeStateEnv();
+  t.mock.method(globalThis, "fetch", async url => new Response(JSON.stringify(String(url).includes('/auth/temporary') ? { token: 'test-token' } : {
+    pages: 1, gifs: Array.from({ length: 24 }, (_, i) => ({ id: `clip${i}`, width: 160, height: 320, urls: { sd: `https://media.redgifs.com/clip${i}.mp4`, poster: `https://media.redgifs.com/clip${i}.jpg` } })),
+  }), { headers: { 'content-type': 'application/json' } }));
+  const result = await redgifsSearch(env, "neutral");
+  const cachedLast = await getStore(env, 'sexualsync-redgifs-cache').get('redgifs:v2:gif:clip23', { type: 'json' });
+  assert.ok(cachedLast, 'the second half of a search page must not re-resolve through the provider API');
+  assert.equal(result.results[0].width, 160); assert.equal(result.results[0].height, 320);
+});
+
+test("server mode relays trusted poster images and off mode redirects instead", async t => {
+  const { setMediaRelayEnabled } = await import('../../functions/api/_media_settings.js');
+  const env = makeStateEnv(); env.ALLOW_LOCAL_PREVIEW = '1';
+  await seedGif(env, 'test123', { sd: 'https://media.redgifs.com/test123.mp4', poster: 'https://media.redgifs.com/test123.jpg' });
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => { calls++; return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { 'content-type': 'image/jpeg', 'content-length': '3' } }); });
+  const response = await call(env, 'http://localhost/api/redgifs?action=poster&id=test123');
+  assert.equal(response.headers.get('content-type'), 'image/jpeg');
+  assert.equal((await response.arrayBuffer()).byteLength, 3); assert.equal(calls, 1);
+  await setMediaRelayEnabled(env, false);
+  const direct = await call(env, 'http://localhost/api/redgifs?action=poster&id=test123');
+  assert.equal(direct.status, 307); assert.equal(direct.headers.get('location'), 'https://media.redgifs.com/test123.jpg'); assert.equal(calls, 1);
+});

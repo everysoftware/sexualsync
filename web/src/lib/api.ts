@@ -1222,7 +1222,7 @@ export async function resolveRedgifs(
   }
 }
 
-export type RedgifsSearchResult = { id: string; poster: string; sd: string; hd: string };
+export type RedgifsSearchResult = { id: string; poster: string; sd: string; hd: string; width?: number; height?: number };
 
 // Search RedGifs for the Sext GIF picker. Returns poster + video URLs; the
 // picker sends the chosen clip as a normal RedGifs link (resolveRedgifs renders

@@ -202,8 +202,11 @@ export async function createSelfHostServer(overrides = {}) {
   const inflight = new Set();
 
   const server = http.createServer(async (req, res) => {
+    const client = new AbortController();
+    res.once("close", () => { if (!res.writableEnded) client.abort(); });
+    req.once("aborted", () => client.abort());
     try {
-      const request = nodeRequestToWeb(req, { trustProxy: config.trustProxy, allowedHosts: config.forwardedHostAllowlist });
+      const request = nodeRequestToWeb(req, { trustProxy: config.trustProxy, allowedHosts: config.forwardedHostAllowlist, signal: client.signal });
       const { response, pending } = await pipeline.handle(request);
       const finalResponse = headerRules.apply(response, new URL(request.url).pathname);
       await sendWebResponse(res, finalResponse);
