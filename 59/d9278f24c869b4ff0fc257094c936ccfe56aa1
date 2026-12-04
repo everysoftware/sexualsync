@@ -1,0 +1,41 @@
+web/src/app/chat/page.tsx
+  s_0c40d7f9f9872e::t_f39a9022a1a5c2 1619,1622,1630,1770
+  s_0c40d7f9f9872e::t_b7a434fd548b1d 4,1757-1758
+  s_0c40d7f9f9872e::t_c277d0910aeb36 3,1587,1589-1590,1592-1593,1615-1616,1699,1756,1761-1763,1765-1766,1772,1776,1779,1797
+  s_0c40d7f9f9872e::t_ad144a791d1f20 1591,1764
+web/src/lib/direct-video.ts
+  s_0c40d7f9f9872e::t_c277d0910aeb36 1-7,10-26,28-37,39-51,53-54,56-75
+  s_0c40d7f9f9872e::t_ad144a791d1f20 27,52
+  s_0c40d7f9f9872e::t_49a8795a9a45e9 55
+  s_0c40d7f9f9872e::t_f39a9022a1a5c2 38
+  s_0c40d7f9f9872e::t_b7a434fd548b1d 8-9
+web/src/lib/__tests__/direct-video.test.ts
+  s_0c40d7f9f9872e::t_b7a434fd548b1d 1-15,17-27,29,31-54
+  s_0c40d7f9f9872e::t_62798ab3854d91 16,28,30
+web/src/lib/video-previews.ts
+  s_0c40d7f9f9872e::t_b7a434fd548b1d 35-36
+tests/mobile-regression.spec.mjs
+  s_0c40d7f9f9872e::t_f3ed8a6cde5e84 4599-4624,4626-4627
+  s_0c40d7f9f9872e::t_6a62f9de1e7602 4625
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "59d9278f24c869b4ff0fc257094c936ccfe56aa1",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
