@@ -1722,11 +1722,8 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   );
 }
 
-// Picker tile — autoplays like Giphy, but only while near the picker's visible
-// area. The observer's root is the grid's own scroll container, so off-screen
-// tiles pause + DETACH their src; infinite scroll then can't pile up 40-80
-// concurrent decoders / ~100 MB of streaming (the reason the tiles were static
-// posters in v1.2.145). Poster shows before play / if autoplay is blocked.
+// Pause tiles as they leave the grid viewport. A short grace period preserves
+// the source across small scroll reversals without accumulating offscreen media.
 function PickerGifTile({ gif, gridRef, onSend, pageVisible }: {
   gif: RedgifsSearchResult;
   pageVisible: boolean;
@@ -1751,21 +1748,48 @@ function PickerGifTile({ gif, gridRef, onSend, pageVisible }: {
   const poster = compact && gif.poster ? `/api/redgifs?action=poster&id=${encodeURIComponent(gif.id)}` : gif.poster;
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !inView || !pageVisible) return;
-    let release: (() => void) | undefined;
-    // Do not open streams for tiles merely passing through during a fling.
+    if (!video) return;
+
+    const detach = () => {
+      if (!video.hasAttribute("src")) return;
+      video.removeAttribute("src");
+      video.load();
+    };
+
+    const attachedSource = video.getAttribute("src");
+    if (!pageVisible || (attachedSource && attachedSource !== src)) detach();
+    if (!pageVisible) return;
+    if (!inView) {
+      if (!video.hasAttribute("src")) return;
+      const timer = window.setTimeout(detach, 500);
+      return () => window.clearTimeout(timer);
+    }
+
+    let releasePreview: (() => void) | undefined;
     const timer = window.setTimeout(() => {
-      release = reservePreview(() => {
-        video.muted = true; video.defaultMuted = true;
-        video.src = src; video.load();
+      releasePreview = reservePreview(() => {
+        video.muted = true;
+        video.defaultMuted = true;
+        if (video.getAttribute("src") !== src) video.src = src;
         void video.play().catch(() => {});
       });
     }, 150);
+
     return () => {
-      window.clearTimeout(timer); release?.(); video.pause();
-      if (video.hasAttribute("src")) { video.removeAttribute("src"); video.load(); }
+      window.clearTimeout(timer);
+      releasePreview?.();
+      video.pause();
     };
   }, [inView, src, pageVisible]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    return () => {
+      if (!video?.hasAttribute("src")) return;
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, []);
 
   return (
     <button
@@ -1784,7 +1808,10 @@ function PickerGifTile({ gif, gridRef, onSend, pageVisible }: {
         playsInline
         preload="none"
         disablePictureInPicture
-        onError={() => { if (videoRef.current?.getAttribute("src") && !alternate && gif.sd && gif.hd && gif.sd !== gif.hd) setAlternate(true); }}
+        onError={() => {
+          if (!videoRef.current?.getAttribute("src")) return;
+          if (!alternate && gif.sd && gif.hd && gif.sd !== gif.hd) setAlternate(true);
+        }}
       />
     </button>
   );

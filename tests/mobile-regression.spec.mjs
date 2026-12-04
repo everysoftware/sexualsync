@@ -4621,7 +4621,7 @@ test("Scrolling GIF previews reserve dimensions and bound concurrent phone video
   await page.addInitScript(() => {
     localStorage.setItem('sexualsync:locale', 'en'); const match = window.matchMedia.bind(window);
     window.matchMedia = q => q === '(pointer: coarse)' ? { ...match(q), matches: true } : match(q);
-    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException('Denied', 'NotAllowedError')); };
+    HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
     HTMLMediaElement.prototype.load = function () {};
   });
   await page.route('**/api/config', r => r.fulfill({ json: { gifSearch: true, mediaRelayEnabled: true } }));
@@ -4673,4 +4673,39 @@ test("Fast GIF scrolling and closing do not start downloads for transient tiles"
   await expect(page.locator('.chat-gif-tile video[src]')).toHaveCount(0);
   await page.waitForTimeout(200); // The deferred-start window must have expired after close.
   expect(await page.evaluate(() => window.__previewStarts) - before).toBeLessThanOrEqual(4);
+});
+
+test("A GIF preview keeps its source when briefly scrolled out of view", async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 430, height: 700 });
+  await page.addInitScript(() => {
+    localStorage.setItem("sexualsync:locale", "en");
+    HTMLMediaElement.prototype.play = async function () {};
+    HTMLMediaElement.prototype.load = function () {};
+  });
+  await page.route("**/api/config", r => r.fulfill({ json: { gifSearch: true, mediaRelayEnabled: false } }));
+  await page.route("**/api/redgifs?**", r => r.fulfill({ json: {
+    results: Array.from({ length: 24 }, (_, i) => ({ id: `clip${i}`, width: 320, height: 160, poster: "", sd: `https://media.example.test/clip${i}.mp4`, hd: "" })), pages: 1,
+  } }));
+  await page.route("https://media.example.test/**", r => r.abort());
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Search GIFs", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search GIFs", exact: true }).fill("neutral");
+  const clip = page.locator(".chat-gif-tile video").first();
+  const grid = page.locator(".chat-gif-grid");
+  await expect(clip).toHaveAttribute("src", /clip0/);
+  await clip.evaluate(video => {
+    window.__clipSourceChanges = 0;
+    new MutationObserver(records => { window.__clipSourceChanges += records.length; })
+      .observe(video, { attributes: true, attributeFilter: ["src"] });
+  });
+  await grid.evaluate(el => { el.scrollTop = 130; });
+  await expect.poll(() => clip.evaluate(el => el.getBoundingClientRect().bottom <= el.closest(".chat-gif-grid").getBoundingClientRect().top)).toBe(true);
+  await page.waitForTimeout(200);
+  await grid.evaluate(el => { el.scrollTop = 0; });
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.__clipSourceChanges)).toBe(0);
+  await expect(clip).toHaveAttribute("src", /clip0/);
+  await grid.evaluate(el => { el.scrollTop = 1000; });
+  await expect(clip).not.toHaveAttribute("src");
 });
