@@ -1,0 +1,32 @@
+tests/mobile-regression.spec.mjs
+  s_0c40d7f9f9872e::t_fbc8b3d1461e15 4506-4507
+web/src/app/chat/page.tsx
+  s_0c40d7f9f9872e::t_410bdc8649c358 1733,1737,1739-1740,1762
+  s_0c40d7f9f9872e::t_b10dca4f8974de 1725-1726,1763-1766
+web/src/lib/__tests__/video-previews.test.ts
+  s_0c40d7f9f9872e::t_5e5c95ad025272 33
+  s_0c40d7f9f9872e::t_c57bbc9cff4137 1-2,18,26-32,34
+web/src/lib/video-previews.ts
+  s_0c40d7f9f9872e::t_a3dd2e5b1490e8 1-2,4-14,19,22-23,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dfa9222c93f72e616b3e35dc441c5f68caddf7b4",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
