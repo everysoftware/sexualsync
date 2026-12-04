@@ -1521,6 +1521,8 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   // decoded until then, and it can be hidden again. Reveal state is local (each
   // viewer/device reveals on its own) and resets to hidden on reload.
   const [revealed, setRevealed] = useState(false);
+  const [resolveAttempt, setResolveAttempt] = useState(0);
+  const [resolveTimedOut, setResolveTimedOut] = useState(false);
   const [state, setState] = useState<GifState>({ kind: "loading" });
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
@@ -1537,11 +1539,17 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
     const controller = new AbortController();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState({ kind: "loading" });
+    setResolveTimedOut(false);
+    const deadline = window.setTimeout(() => {
+      cancelled = true; controller.abort(); setResolveTimedOut(true);
+    }, 10000);
     // Resolve from the full pasted URL so the server tries every candidate id
     // (Share-button links included); fall back to the bare id if there's no URL.
     resolveRedgifs(sourceUrl || gifId, controller.signal)
       .then((direct) => {
         if (cancelled) return;
+        window.clearTimeout(deadline);
+        setPlayback("blocked");
         setState(
           direct && (direct.hd || direct.sd)
             ? { kind: "ready", src: inlineVideoSource(direct, window.matchMedia("(pointer: coarse)").matches), poster: direct.poster }
@@ -1549,8 +1557,8 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
         );
       })
       .catch(() => { if (!cancelled) setState({ kind: "failed" }); });
-    return () => { cancelled = true; controller.abort(); };
-  }, [revealed, gifId, sourceUrl]);
+    return () => { cancelled = true; window.clearTimeout(deadline); controller.abort(); };
+  }, [revealed, gifId, sourceUrl, resolveAttempt]);
 
   useEffect(() => {
     if (!revealed || state.kind !== "ready" || !videoRef.current) return;
@@ -1580,17 +1588,19 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   }, [revealed, state, inView]);
 
   useEffect(() => {
-    if (!revealed || state.kind !== "ready" || !inView) return;
-    const timer = window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 12000);
+    if (!revealed || state.kind !== "ready") return;
+    const timer = window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 5000);
     return () => window.clearTimeout(timer);
   }, [revealed, state.kind, inView]);
 
   function playManually() {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || state.kind !== "ready") return;
     setPlayback("loading");
-    video.muted = true;
-    if (video.error) video.load();
+    video.muted = true; video.defaultMuted = true;
+    if (video.getAttribute("src") !== state.src) { video.src = state.src; video.load(); }
+    else if (video.error) video.load();
+    window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 5000);
     void video.play().then(() => setPlayback("playing")).catch(() => setPlayback("blocked"));
   }
 
@@ -1622,7 +1632,12 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
         </button>
       ) : (
         <>
-          {state.kind === "failed" ? (
+          {resolveTimedOut ? (
+            <div className="chat-gif-frame chat-media-retry" role="status">
+              <span>{getActiveLocale() === "ru" ? "Не удалось загрузить видео" : "Video could not be loaded"}</span>
+              <button type="button" onClick={e => { e.stopPropagation(); setResolveAttempt(n => n + 1); }}>{getActiveLocale() === "ru" ? "Повторить загрузку" : "Retry loading"}</button>
+            </div>
+          ) : state.kind === "failed" ? (
             // Server-side resolution didn't return a direct URL (RedGifs
             // rate-limits Cloudflare's egress, so /api/redgifs often can't reach
             // it). The browser can still load RedGifs' own embed directly, so

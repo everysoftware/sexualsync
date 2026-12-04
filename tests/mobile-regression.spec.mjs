@@ -4522,3 +4522,31 @@ test("Touch devices prefer the compact video in message history", async ({ page 
   await expect(page.locator(".chat-gif-video")).toHaveAttribute("src", "https://media.example.test/small.mp4");
   await expect(page.getByRole("button", { name: "Play media", exact: true })).toBeVisible();
 });
+
+test("A revealed video can be started even when visibility callbacks never arrive", async ({ page }) => {
+  await mockApi(page, { chatMessages: [{ ...chatSeedMessages[0], text: "https://www.redgifs.com/watch/HappyGentleMock" }] });
+  await page.addInitScript(() => {
+    localStorage.setItem("sexualsync:locale", "en");
+    window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException("Denied", "NotAllowedError")); };
+    HTMLMediaElement.prototype.load = function () {};
+  });
+  await page.route("**/api/redgifs?**", route => route.fulfill({ json: { ok: true, sd: "https://media.example.test/small.mp4", hd: "", poster: "" } }));
+  await page.goto("/chat");
+  await page.locator('button[aria-label="Reveal GIF"]').click();
+  await expect(page.getByRole("button", { name: "Play media", exact: true })).toBeVisible();
+  await expect(page.locator(".chat-gif-video")).not.toHaveAttribute("src");
+  await page.getByRole("button", { name: "Play media", exact: true }).click();
+  await expect(page.locator(".chat-gif-video")).toHaveAttribute("src", "https://media.example.test/small.mp4");
+});
+
+test("Video resolution deadlines expose retry instead of an endless loading tile", async ({ page }) => {
+  await mockApi(page, { chatMessages: [{ ...chatSeedMessages[0], text: "https://www.redgifs.com/watch/HappyGentleMock" }] });
+  await page.addInitScript(() => localStorage.setItem("sexualsync:locale", "en"));
+  await page.route("**/api/redgifs?**", () => new Promise(() => {}));
+  await page.goto("/chat");
+  await page.clock.install();
+  await page.locator('button[aria-label="Reveal GIF"]').click();
+  await page.clock.runFor(10100);
+  await expect(page.getByRole("button", { name: "Retry loading", exact: true })).toBeVisible();
+});
