@@ -32,8 +32,6 @@ export function createPreviewBudget(limit = 4, leaseMs = 8000) {
   };
 }
 export const reservePreview = createPreviewBudget(4);
-// Bound third-party player documents and rotate visible tiles fairly.
-export const reserveEmbeddedPreview = createPreviewBudget(2, 12000);
 export function inlineVideoSource(media: { hd?: string; sd?: string }, compact: boolean): string {
   return compact ? media.sd || media.hd || "" : media.hd || media.sd || "";
 }

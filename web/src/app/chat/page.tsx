@@ -1,7 +1,6 @@
 "use client";
 
-import { providerEmbedUrl } from "@/lib/provider-embed";
-import { inlineVideoSource, reservePreview, reserveEmbeddedPreview } from "@/lib/video-previews";
+import { inlineVideoSource, reservePreview } from "@/lib/video-previews";
 import GeneralGifPicker from "@/components/GeneralGifPicker";
 import { safeGeneralGifUrl } from "@/lib/general-gifs";
 import { translate as tr, getActiveLocale } from "@/lib/locale-string";
@@ -1522,62 +1521,7 @@ type GifState =
   | { kind: "ready"; src: string; poster: string; alternate?: string }
   | { kind: "failed" };
 
-// With relay off, let the provider negotiate playback in its own document.
-// It does not go through /api/redgifs?action=media or buffer MP4s in this app.
-function ChatGif(props: { gifId: string; sourceUrl: string }) {
-  const relayEnabled = useContext(MediaRelayContext);
-  return relayEnabled ? <NativeChatGif {...props} /> : <EmbeddedChatGif gifId={props.gifId} />;
-}
-
-function ProviderGifFrame({ id, preview = false }: { id: string; preview?: boolean }) {
-  const src = providerEmbedUrl(id);
-  if (!src) return null;
-  return <iframe src={src} title={preview ? "GIF preview" : "GIF player"}
-    className={preview ? "chat-gif-provider-preview" : "chat-gif-frame"}
-    allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer"
-    sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
-    tabIndex={preview ? -1 : undefined} aria-hidden={preview || undefined} />;
-}
-
-function EmbeddedChatGif({ gifId }: { gifId: string }) {
-  useLocale();
-  const [revealed, setRevealed] = useState(false);
-  const [viewRef, inView] = useInView<HTMLDivElement>({ once: false, rootMargin: "0px", threshold: 0.15 });
-  return <div ref={viewRef} className={`chat-gif-inview ${revealed ? "is-revealed" : ""}`}>
-    {!revealed ? <button type="button" className="chat-gif-hidden pressable" aria-label={tr("Reveal GIF")}
-      onClick={e => { e.stopPropagation(); setRevealed(true); }}>
-      <span className="chat-gif-art" aria-hidden="true"><span className="art-base" /><span className="art-bloom-a" /><span className="art-bloom-b" /><span className="art-vignette" /></span>
-      <span className="chat-gif-reveal-label">{tr("🎞️ Reveal")}</span>
-    </button> : <>
-      {inView ? <ProviderGifFrame id={gifId} /> : <span className="chat-gif-frame" />}
-      <button type="button" className="chat-gif-hide pressable" aria-label={tr("Hide GIF")}
-        onClick={e => { e.stopPropagation(); setRevealed(false); }}>{tr("Hide")}</button>
-    </>}
-  </div>;
-}
-
-function PickerGifTile(props: { gif: RedgifsSearchResult; gridRef: RefObject<HTMLDivElement | null>; onSend: () => void }) {
-  const relayEnabled = useContext(MediaRelayContext);
-  return relayEnabled ? <NativePickerGifTile {...props} /> : <EmbeddedPickerGifTile {...props} />;
-}
-
-function EmbeddedPickerGifTile({ gif, gridRef, onSend }: { gif: RedgifsSearchResult; gridRef: RefObject<HTMLDivElement | null>; onSend: () => void }) {
-  useLocale();
-  const [tileRef, inView] = useInView<HTMLButtonElement>({ once: false, root: gridRef, rootMargin: "0px", threshold: 0.15 });
-  const [active, setActive] = useState(false);
-  useEffect(() => {
-    if (!inView) return;
-    const release = reserveEmbeddedPreview(() => setActive(true), () => setActive(false));
-    return () => { release(); setActive(false); };
-  }, [inView]);
-  return <button ref={tileRef} type="button" className="chat-gif-tile pressable" onClick={onSend} aria-label={tr("Send this GIF")}>
-    {/* eslint-disable-next-line @next/next/no-img-element -- Provider poster reserves tile size before its player loads. */}
-    <img src={gif.poster} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-    {active && <ProviderGifFrame id={gif.id} preview />}
-  </button>;
-}
-
-function NativeChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
+function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   const relayEnabled = useContext(MediaRelayContext);
   useLocale();
   // Reveal-gated like Off the Shelf: a thread GIF opens HIDDEN behind a gradient
@@ -1780,7 +1724,7 @@ function NativeChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string 
 // tiles pause + DETACH their src; infinite scroll then can't pile up 40-80
 // concurrent decoders / ~100 MB of streaming (the reason the tiles were static
 // posters in v1.2.145). Poster shows before play / if autoplay is blocked.
-function NativePickerGifTile({ gif, gridRef, onSend }: {
+function PickerGifTile({ gif, gridRef, onSend }: {
   gif: RedgifsSearchResult;
   gridRef: RefObject<HTMLDivElement | null>;
   onSend: () => void;

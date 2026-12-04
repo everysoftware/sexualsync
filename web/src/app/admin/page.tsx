@@ -680,7 +680,7 @@ function MediaRelayPanel({ initial }: { initial: boolean }) {
   }
   return <section className="admin-section" aria-label={ru ? "Загрузка видео" : "Video delivery"}>
     <h2>{ru ? "Серверная загрузка видео" : "Server video relay"}</h2>
-    <p>{ru ? "Передавать видео RedGIFs через этот сервер для совместимости с iPhone. Это увеличивает серверный трафик. При выключении используется встроенный плеер RedGIFs: видео загружается с устройства напрямую у провайдера." : "Relay RedGIFs videos through this server for iPhone compatibility. This increases server traffic. When off, the embedded RedGIFs player loads videos directly from the provider on the device."}</p>
+    <p>{ru ? "Передавать видео RedGIFs через этот сервер для совместимости с iPhone. Это увеличивает серверный трафик. При выключении наш плеер загружает видео напрямую от провайдера." : "Relay RedGIFs videos through this server for iPhone compatibility. This increases server traffic. When off, our player loads videos directly from the provider."}</p>
     <button className="admin-media-toggle" role="switch" aria-checked={enabled} disabled={saving} onClick={() => void toggle()} aria-label={ru ? "Серверная загрузка видео" : "Server video relay"}>
       <span className="admin-media-toggle-track" aria-hidden="true"><span /></span>
       {saving ? (ru ? "Сохранение…" : "Saving…") : enabled ? (ru ? "Включена" : "On") : (ru ? "Выключена" : "Off")}
