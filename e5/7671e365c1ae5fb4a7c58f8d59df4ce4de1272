@@ -1,0 +1,58 @@
+functions/api/_video_stream.js
+  s_0c40d7f9f9872e::t_e1525fc5ec15f4 28-30,32-35,37-57
+  s_0c40d7f9f9872e::t_13273f4d95d2ac 13,31,36
+tests/unit/video-stream.test.mjs
+  s_0c40d7f9f9872e::t_d4682a93e65a2d 21-27
+  s_0c40d7f9f9872e::t_13273f4d95d2ac 28-43
+functions/api/redgifs.js
+  s_0c40d7f9f9872e::t_13273f4d95d2ac 72
+  s_0c40d7f9f9872e::t_e1525fc5ec15f4 15,51,53,55,63,66-67
+web/src/lib/api.ts
+  s_0c40d7f9f9872e::t_e1525fc5ec15f4 1225
+web/src/lib/__tests__/video-previews.test.ts
+  s_0c40d7f9f9872e::t_e596198908f7d3 2,4,6-10,12,14-28
+selfhost/lib/http-bridge.mjs
+  s_0c40d7f9f9872e::t_13273f4d95d2ac 69,86,99
+web/src/app/chat/page.tsx
+  s_0c40d7f9f9872e::t_a426abb25f7df9 1577
+  s_0c40d7f9f9872e::t_e596198908f7d3 3,284,552-554,1078,1730,1732,1743,1751,1753-1768,1775,1781
+functions/api/_redgifs.js
+  s_0c40d7f9f9872e::t_e1525fc5ec15f4 402-406,408-410
+web/src/lib/video-previews.ts
+  s_0c40d7f9f9872e::t_e596198908f7d3 1-2,4-18,20-22,25,28,33-36
+selfhost/server.mjs
+  s_0c40d7f9f9872e::t_13273f4d95d2ac 205-207,209
+web/src/app/chat/chat.css
+  s_0c40d7f9f9872e::t_e596198908f7d3 600-601,635-636
+tests/mobile-regression.spec.mjs
+  s_0c40d7f9f9872e::t_a426abb25f7df9 4633,4653-4675
+  s_0c40d7f9f9872e::t_0ef461d45a96e3 4635,4641-4645
+  s_0c40d7f9f9872e::t_2e558fb3b8a029 4618-4632,4634,4636-4640,4646-4652,4676
+selfhost/test/http-bridge.test.mjs
+  s_0c40d7f9f9872e::t_d4682a93e65a2d 73-78
+selfhost/test/request-cancellation.test.mjs
+  s_0c40d7f9f9872e::t_a53ff28c434e75 1-36
+tests/unit/redgifs.test.mjs
+  s_0c40d7f9f9872e::t_ae01b0e283b672 67-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e57671e365c1ae5fb4a7c58f8d59df4ce4de1272",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
