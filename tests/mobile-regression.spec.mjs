@@ -4596,3 +4596,32 @@ test("Phone previews use the same video relay as messages", async ({ page }) => 
   await video.dispatchEvent("error");
   await expect(video).toHaveAttribute("src", /action=media&id=sample&quality=hd/);
 });
+
+test("Direct phone playback recovers from native failure without a server media request", async ({ page }) => {
+  await mockApi(page, { chatMessages: [{ ...chatSeedMessages[0], text: "https://www.redgifs.com/watch/HappyGentleMock" }] });
+  await page.addInitScript(() => {
+    localStorage.setItem("sexualsync:locale", "en");
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = q => q === "(pointer: coarse)" ? { ...match(q), matches: true } : match(q);
+    HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException("Denied", "NotAllowedError")); };
+    HTMLMediaElement.prototype.load = function () {};
+  });
+  await page.route("**/api/config", route => route.fulfill({ json: { appVersion: "test", gifSearch: true, mediaRelayEnabled: false } }));
+  const relayRequests = [];
+  await page.route("**/api/redgifs?**", route => {
+    if (new URL(route.request().url()).searchParams.get("action") === "media") relayRequests.push(route.request().url());
+    return route.fulfill({ json: { ok: true, sd: "https://media.redgifs.com/Neutral.mp4", hd: "", poster: "" } });
+  });
+  await page.route("https://media.redgifs.com/**", route => route.fulfill({ contentType: "video/mp4", headers: { "Access-Control-Allow-Origin": "*" }, body: Buffer.from([0, 1, 2, 3]) }));
+  await page.goto("/chat");
+  await page.locator('button[aria-label="Reveal GIF"]').click();
+  const video = page.locator(".chat-gif-video");
+  await expect(video).toHaveAttribute("src", "https://media.redgifs.com/Neutral.mp4");
+  await video.dispatchEvent("error");
+  await expect(video).toHaveAttribute("src", /^blob:/);
+  await page.getByRole("button", { name: "Play media", exact: true }).click();
+  await expect(video).toHaveAttribute("src", /^blob:/);
+  expect(relayRequests).toEqual([]);
+  await page.locator('button[aria-label="Hide GIF"]').click();
+  await expect(video).toHaveCount(0);
+});

@@ -1,6 +1,7 @@
 "use client";
 
-import { inlineVideoSource, reservePreview } from "@/lib/video-previews";
+import { recoverDirectVideo } from "@/lib/direct-video";
+import { inlineVideoSource, reservePreview, reserveDirectPreview } from "@/lib/video-previews";
 import GeneralGifPicker from "@/components/GeneralGifPicker";
 import { safeGeneralGifUrl } from "@/lib/general-gifs";
 import { translate as tr, getActiveLocale } from "@/lib/locale-string";
@@ -1583,7 +1584,13 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   useEffect(() => {
     if (!revealed || state.kind !== "ready" || !videoRef.current) return;
     const video = videoRef.current;
+    let disposeRecovery: (() => void) | undefined;
     if (inView) {
+      if (!relayEnabled && window.matchMedia("(pointer: coarse)").matches) {
+        disposeRecovery = recoverDirectVideo(video, [state.src, state.alternate || ""], {
+          loading: () => setPlayback("loading"), failed: error => setPlayback(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error"),
+        });
+      }
       video.muted = true;
       video.defaultMuted = true;
       if (video.getAttribute("src") !== state.src) {
@@ -1605,13 +1612,14 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
       video.removeAttribute("src");
       video.load();
     }
-  }, [revealed, state, inView]);
+    return () => { disposeRecovery?.(); };
+  }, [revealed, state, inView, relayEnabled]);
 
   useEffect(() => {
-    if (!revealed || state.kind !== "ready") return;
+    if (!revealed || state.kind !== "ready" || (!relayEnabled && window.matchMedia("(pointer: coarse)").matches)) return;
     const timer = window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 5000);
     return () => window.clearTimeout(timer);
-  }, [revealed, state.kind, inView]);
+  }, [revealed, state.kind, inView, relayEnabled]);
 
   function playManually() {
     const video = videoRef.current;
@@ -1619,7 +1627,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
     if (video.error) { setResolveAttempt(n => n + 1); return; }
     setPlayback("loading");
     video.muted = true; video.defaultMuted = true;
-    if (video.getAttribute("src") !== state.src) { video.src = state.src; video.load(); }
+    if (video.getAttribute("src") !== state.src && !video.getAttribute("src")?.startsWith("blob:")) { video.src = state.src; video.load(); }
     else if (video.error) video.load();
     window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 5000);
     void video.play().then(() => setPlayback("playing")).catch(error => { captureMediaDiagnostic(error?.name || "play-rejected"); setPlayback("blocked"); });
@@ -1688,6 +1696,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               onPlaying={() => setPlayback("playing")}
               onError={() => {
                 captureMediaDiagnostic("media-error");
+                if (!relayEnabled && window.matchMedia("(pointer: coarse)").matches) return;
                 if (state.alternate) { setPlayback("loading"); setState({ ...state, src: state.alternate, alternate: undefined }); }
                 else setPlayback("error");
               }}
@@ -1744,21 +1753,30 @@ function PickerGifTile({ gif, gridRef, onSend }: {
     if (!video || !inView) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const release = reservePreview(() => {
+    let disposeRecovery: (() => void) | undefined;
+    const reserve = !relayEnabled && window.matchMedia("(pointer: coarse)").matches ? reserveDirectPreview : reservePreview;
+    const release = reserve(() => {
       setPlayback("loading");
       video.muted = true; video.defaultMuted = true;
+      disposeRecovery?.();
+      if (!relayEnabled && window.matchMedia("(pointer: coarse)").matches) {
+        disposeRecovery = recoverDirectVideo(video, [src, gif.hd || ""], {
+          loading: () => setPlayback("loading"), failed: error => setPlayback(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error"),
+        });
+      }
       video.src = src; video.load();
       void video.play().catch(error => { if (!cancelled && error?.name !== "AbortError") setPlayback("blocked"); });
       clearTimeout(timer);
-      timer = setTimeout(() => { if (!cancelled) setPlayback(p => p === "loading" ? "blocked" : p); }, 8000);
+      if (relayEnabled || !window.matchMedia("(pointer: coarse)").matches) timer = setTimeout(() => { if (!cancelled) setPlayback(p => p === "loading" ? "blocked" : p); }, 8000);
     }, () => {
+      disposeRecovery?.(); disposeRecovery = undefined;
       clearTimeout(timer); video.pause(); video.removeAttribute("src"); video.load(); setPlayback("loading");
     });
     return () => {
-      cancelled = true; clearTimeout(timer);
+      cancelled = true; clearTimeout(timer); disposeRecovery?.();
       video.pause(); video.removeAttribute("src"); video.load(); release();
     };
-  }, [inView, src]);
+  }, [inView, src, relayEnabled, gif.hd]);
   const needsTap = playback === "blocked" || playback === "error";
   function tap() {
     const video = videoRef.current;
@@ -1776,6 +1794,7 @@ function PickerGifTile({ gif, gridRef, onSend }: {
       <video ref={videoRef} className={playback === "playing" ? "is-playing" : ""} muted loop playsInline preload="none" disablePictureInPicture
         onPlaying={() => setPlayback("playing")} onError={() => {
           if (!videoRef.current?.getAttribute("src")) return;
+          if (!relayEnabled && window.matchMedia("(pointer: coarse)").matches) return;
           if (!alternate && gif.sd && gif.hd && gif.hd !== gif.sd) setAlternate(true);
           else setPlayback("error");
         }} />

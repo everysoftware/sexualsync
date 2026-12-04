@@ -32,6 +32,8 @@ export function createPreviewBudget(limit = 4, leaseMs = 8000) {
   };
 }
 export const reservePreview = createPreviewBudget(4);
+// Give direct recovery time to finish, with at most two buffered tiles.
+export const reserveDirectPreview = createPreviewBudget(2, 30000);
 export function inlineVideoSource(media: { hd?: string; sd?: string }, compact: boolean): string {
   return compact ? media.sd || media.hd || "" : media.hd || media.sd || "";
 }
