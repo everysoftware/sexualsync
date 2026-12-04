@@ -1,0 +1,26 @@
+web/src/app/chat/chat.css
+  s_0c40d7f9f9872e::t_dd16939c993099 1116-1119
+web/src/app/chat/page.tsx
+  s_0c40d7f9f9872e::t_40710b6ae6ac46 1528-1536,1613,1677,1690-1693
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6084d06f200708b36b4253ce5dd3f3be34303841",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
