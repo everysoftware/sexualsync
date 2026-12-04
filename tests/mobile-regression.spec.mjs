@@ -4521,7 +4521,7 @@ test("Touch devices prefer the compact video in message history", async ({ page 
   await page.route("**/api/redgifs?**", route => route.fulfill({ json: { ok: true, sd: "https://media.example.test/small.mp4", hd: "https://media.example.test/large.mp4", poster: "" } }));
   await page.goto("/chat");
   await page.locator('button[aria-label="Reveal GIF"]').click();
-  await expect(page.locator(".chat-gif-video")).toHaveAttribute("src", "https://media.example.test/small.mp4");
+  await expect(page.locator(".chat-gif-video")).toHaveAttribute("src", /action=media.*quality=sd/);
   await expect(page.getByRole("button", { name: "Play media", exact: true })).toBeVisible();
 });
 
@@ -4567,9 +4567,9 @@ test("Failed phone video switches rendition once and refreshes exhausted sources
   await page.goto("/chat");
   await page.locator('button[aria-label="Reveal GIF"]').click();
   const video = page.locator(".chat-gif-video");
-  await expect(video).toHaveAttribute("src", "https://media.example.test/small.mp4");
+  await expect(video).toHaveAttribute("src", /action=media.*quality=sd/);
   await video.dispatchEvent("error");
-  await expect(video).toHaveAttribute("src", "https://media.example.test/large.mp4");
+  await expect(video).toHaveAttribute("src", /action=media.*quality=hd/);
   await video.evaluate(el => Object.defineProperty(el, "error", { configurable: true, get: () => ({ code: 4 }) }));
   await video.dispatchEvent("error");
   await page.getByRole("button", { name: "Retry playback", exact: true }).click();

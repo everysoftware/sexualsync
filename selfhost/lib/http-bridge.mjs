@@ -113,6 +113,7 @@ export async function sendWebResponse(res, webRes) {
   try {
     const nodeStream = Readable.fromWeb(webRes.body);
     nodeStream.on("error", () => res.destroy());
+    res.once("close", () => nodeStream.destroy());
     nodeStream.pipe(res);
   } catch {
     const buf = Buffer.from(await webRes.arrayBuffer());

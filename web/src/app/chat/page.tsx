@@ -1560,9 +1560,12 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
         if (cancelled) return;
         window.clearTimeout(deadline);
         setPlayback("blocked");
+        const compact = window.matchMedia("(pointer: coarse)").matches;
+        const relay = (quality: string) => `/api/redgifs?action=media&id=${encodeURIComponent(gifId)}&quality=${quality}`;
         setState(
           direct && (direct.hd || direct.sd)
-            ? { kind: "ready", src: inlineVideoSource(direct, window.matchMedia("(pointer: coarse)").matches), poster: direct.poster, alternate: [direct.sd, direct.hd].find(url => url && url !== inlineVideoSource(direct, window.matchMedia("(pointer: coarse)").matches)) }
+            ? { kind: "ready", src: compact ? relay("sd") : inlineVideoSource(direct, false), poster: direct.poster,
+                alternate: compact ? (direct.hd && direct.hd !== direct.sd ? relay("hd") : undefined) : [direct.sd, direct.hd].find(url => url && url !== inlineVideoSource(direct, false)) }
             : { kind: "failed" },
         );
       })

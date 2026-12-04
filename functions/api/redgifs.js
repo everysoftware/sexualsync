@@ -11,6 +11,7 @@
 // Authenticated + rate-limited. Token, 30-day cache, circuit breaker, and the
 // public-page fallback all live in _redgifs.js.
 
+import { streamProviderVideo } from "./_video_stream.js";
 import { getAuthenticatedIdentity, jsonResponse } from "./_auth.js";
 import { checkRateLimit, rateLimitResponse } from "./_rate_limit.js";
 import { redgifsDirectUrl, redgifsCandidatesFromText, redgifsSearch } from "./_redgifs.js";
@@ -47,9 +48,9 @@ export async function onRequestGet(context) {
   if (!candidates.length) return jsonResponse(400, { error: "No RedGifs id" });
 
   const limited = await checkRateLimit(env, {
-    bucket: "redgifs",
+    bucket: params.get("action") === "media" ? "redgifs-media" : "redgifs",
     key: identity.email || "anon",
-    limit: 120,
+    limit: params.get("action") === "media" ? 600 : 120,
     windowSeconds: 5 * 60,
   });
   if (!limited.ok) return rateLimitResponse(limited.retryAfter);
@@ -57,6 +58,7 @@ export async function onRequestGet(context) {
   for (const id of candidates) {
     const direct = await redgifsDirectUrl(env, id, { refresh: params.get("fresh") === "1" });
     if (direct && (direct.hd || direct.sd)) {
+      if (params.get("action") === "media") return streamProviderVideo(request, direct, params.get("quality") === "hd" ? "hd" : "sd");
       return jsonResponse(200, {
         ok: true,
         hd: direct.hd || "",
