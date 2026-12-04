@@ -1687,7 +1687,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               )}
             </div>
           )}
-          {state.kind === "ready" && playback !== "playing" && <details className="chat-media-diagnostics" onToggle={e => { if (e.currentTarget.open) captureMediaDiagnostic("inspect"); }}>
+          {state.kind === "ready" && playback !== "playing" && <details className="chat-media-diagnostics" onClick={e => e.stopPropagation()} onToggle={e => { if (e.currentTarget.open && !mediaDiagnostic) captureMediaDiagnostic("inspect"); }}>
             <summary>{getActiveLocale() === "ru" ? "Диагностика видео" : "Video diagnostics"}</summary>
             <code>{mediaDiagnostic || "No media event recorded"}</code>
           </details>}
