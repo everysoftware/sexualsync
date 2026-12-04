@@ -1,0 +1,32 @@
+functions/api/_redgifs.js
+  s_0c40d7f9f9872e::t_368e409abe3915 294
+functions/api/redgifs.js
+  s_0c40d7f9f9872e::t_8f7ec0ef4a640e 58
+tests/mobile-regression.spec.mjs
+  s_0c40d7f9f9872e::t_a1c00f165a0354 4553-4575
+web/src/app/chat/page.tsx
+  s_0c40d7f9f9872e::t_ded49c6998d404 1514,1557,1564,1578,1608,1678-1682
+web/src/lib/api.ts
+  s_0c40d7f9f9872e::t_dcbefc613f0b40 1209,1214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bd6b39f00bfb1ebd699af1681cdb51d29c17607d",
+  "prompts": {},
+  "humans": {
+    "h_529fe6ff27bd38": {
+      "author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  },
+  "sessions": {
+    "s_0c40d7f9f9872e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22193-a6f8-70f3-9cf4-b692e143404e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ivan Stasevich <github@evsoft.dev>"
+    }
+  }
+}
