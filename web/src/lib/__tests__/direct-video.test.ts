@@ -52,3 +52,15 @@ it("cancels a pending direct download when the tile leaves the viewport", async 
   const cleanup = recoverDirectVideo(targetVideo as unknown as HTMLVideoElement, [url], { loading: vi.fn(), failed: vi.fn() });
   await vi.advanceTimersByTimeAsync(4100); cleanup(); expect(signal?.aborted).toBe(true);
 });
+it("reports a failed direct request without exposing its URL or losing its cause", async () => {
+  vi.useFakeTimers();
+  const failure = new TypeError("Network failure with private URL");
+  vi.stubGlobal("fetch", vi.fn(async () => { throw failure; }));
+  targetVideo = videoFixture();
+  const failed = vi.fn(); const diagnostic = vi.fn();
+  const cleanup = recoverDirectVideo(targetVideo as unknown as HTMLVideoElement, [url], { loading: vi.fn(), failed, diagnostic });
+  await vi.advanceTimersByTimeAsync(4100);
+  expect(failed).toHaveBeenCalledWith(failure);
+  expect(diagnostic).toHaveBeenLastCalledWith("direct-network-or-cors");
+  expect(JSON.stringify(diagnostic.mock.calls)).not.toContain("private URL"); cleanup();
+});

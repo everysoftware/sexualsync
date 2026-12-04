@@ -1535,13 +1535,6 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   const [state, setState] = useState<GifState>({ kind: "loading" });
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [mediaDiagnostic, setMediaDiagnostic] = useState("");
-  function captureMediaDiagnostic(reason: string) {
-    const video = videoRef.current;
-    if (!video) return;
-    const codes = ["none", "aborted", "network", "decode", "unsupported-source"];
-    const code = video.error?.code || 0;
-    setMediaDiagnostic(`event=${reason}; error=${codes[code] || code}; ready=${video.readyState}; network=${video.networkState}; source=${video.getAttribute("src") ? "attached" : "missing"}; visible=${inView}`);
-  }
 
   const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
   // Every historical GIF in the thread used to keep a looping <video> decoding
@@ -1549,6 +1542,13 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   // later clips and burned battery. Play only near the viewport; fully detach
   // (src removed) when scrolled away so the decoder + network are released.
   const [viewRef, inView] = useInView<HTMLDivElement>({ once: false, rootMargin: "0px", threshold: 0.15 });
+  const captureMediaDiagnostic = useCallback((reason: string) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const codes = ["none", "aborted", "network", "decode", "unsupported-source"];
+    const code = video.error?.code || 0;
+    setMediaDiagnostic(`event=${reason}; error=${codes[code] || code}; ready=${video.readyState}; network=${video.networkState}; source=${video.getAttribute("src") ? "attached" : "missing"}; visible=${inView}`);
+  }, [inView]);
 
   // Resolve ONLY after reveal — an unrevealed GIF costs zero network/decode.
   useEffect(() => {
@@ -1588,6 +1588,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
     if (inView) {
       if (!relayEnabled && window.matchMedia("(pointer: coarse)").matches) {
         disposeRecovery = recoverDirectVideo(video, [state.src, state.alternate || ""], {
+          diagnostic: reason => captureMediaDiagnostic(reason),
           loading: () => setPlayback("loading"), failed: error => setPlayback(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error"),
         });
       }
@@ -1613,7 +1614,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
       video.load();
     }
     return () => { disposeRecovery?.(); };
-  }, [revealed, state, inView, relayEnabled]);
+  }, [revealed, state, inView, relayEnabled, captureMediaDiagnostic]);
 
   useEffect(() => {
     if (!revealed || state.kind !== "ready" || (!relayEnabled && window.matchMedia("(pointer: coarse)").matches)) return;
@@ -1624,13 +1625,13 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   function playManually() {
     const video = videoRef.current;
     if (!video || state.kind !== "ready") return;
-    if (video.error) { setResolveAttempt(n => n + 1); return; }
+    if (video.error || (!video.getAttribute("src") && playback === "error")) { setResolveAttempt(n => n + 1); return; }
     setPlayback("loading");
     video.muted = true; video.defaultMuted = true;
     if (video.getAttribute("src") !== state.src && !video.getAttribute("src")?.startsWith("blob:")) { video.src = state.src; video.load(); }
     else if (video.error) video.load();
     window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 5000);
-    void video.play().then(() => setPlayback("playing")).catch(error => { captureMediaDiagnostic(error?.name || "play-rejected"); setPlayback("blocked"); });
+    void video.play().then(() => setPlayback("playing")).catch(error => { if (error?.name === "AbortError") return; captureMediaDiagnostic(error?.name || "play-rejected"); setPlayback("blocked"); });
   }
 
   // ONE wrapper carries the IntersectionObserver ref across ALL states.

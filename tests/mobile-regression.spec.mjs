@@ -4598,6 +4598,12 @@ test("Phone previews use the same video relay as messages", async ({ page }) => 
 });
 
 test("Direct phone playback recovers from native failure without a server media request", async ({ page }) => {
+  // Enforce the shipped connect policy: Next dev otherwise hides production
+  // CSP failures in the browser-only download recovery path.
+  const { readFile } = await import("node:fs/promises");
+  const headersFile = await readFile(`${process.cwd()}/_headers`, "utf8");
+  const clip = await readFile(`${process.cwd()}/tests/fixtures/neutral-video.mp4`);
+  const connectPolicy = headersFile.match(/connect-src[^;]+/)[0];
   await mockApi(page, { chatMessages: [{ ...chatSeedMessages[0], text: "https://www.redgifs.com/watch/HappyGentleMock" }] });
   await page.addInitScript(() => {
     localStorage.setItem("sexualsync:locale", "en");
@@ -4612,8 +4618,12 @@ test("Direct phone playback recovers from native failure without a server media 
     if (new URL(route.request().url()).searchParams.get("action") === "media") relayRequests.push(route.request().url());
     return route.fulfill({ json: { ok: true, sd: "https://media.redgifs.com/Neutral.mp4", hd: "", poster: "" } });
   });
-  await page.route("https://media.redgifs.com/**", route => route.fulfill({ contentType: "video/mp4", headers: { "Access-Control-Allow-Origin": "*" }, body: Buffer.from([0, 1, 2, 3]) }));
+  await page.route("https://media.redgifs.com/**", route => route.fulfill({ contentType: "video/mp4", headers: { "Access-Control-Allow-Origin": "*" }, body: clip }));
   await page.goto("/chat");
+  await expect(page.locator('button[aria-label="Reveal GIF"]')).toBeVisible();
+  await page.evaluate(policy => {
+    const meta = document.createElement("meta"); meta.httpEquiv = "Content-Security-Policy"; meta.content = policy; document.head.append(meta);
+  }, connectPolicy);
   await page.locator('button[aria-label="Reveal GIF"]').click();
   const video = page.locator(".chat-gif-video");
   await expect(video).toHaveAttribute("src", "https://media.redgifs.com/Neutral.mp4");
@@ -4624,4 +4634,31 @@ test("Direct phone playback recovers from native failure without a server media 
   expect(relayRequests).toEqual([]);
   await page.locator('button[aria-label="Hide GIF"]').click();
   await expect(video).toHaveCount(0);
+});
+
+test("Direct recovery plays an H264 clip under the shipped media and connect policies", async ({ page }) => {
+  const { readFile } = await import("node:fs/promises");
+  const headersFile = await readFile(`${process.cwd()}/_headers`, "utf8");
+  const policy = [headersFile.match(/connect-src[^;]+/)[0], headersFile.match(/media-src[^;]+/)[0]].join("; ");
+  const clip = await readFile(`${process.cwd()}/tests/fixtures/neutral-video.mp4`);
+  await mockApi(page, { chatMessages: [{ ...chatSeedMessages[0], text: "https://www.redgifs.com/watch/HappyGentleMock" }] });
+  await page.addInitScript(() => {
+    localStorage.setItem("sexualsync:locale", "en");
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = q => q === "(pointer: coarse)" ? { ...match(q), matches: true } : match(q);
+  });
+  await page.route("**/api/config", route => route.fulfill({ json: { gifSearch: true, mediaRelayEnabled: false } }));
+  await page.route("**/api/redgifs?**", route => route.fulfill({ json: { ok: true, sd: "https://media.redgifs.com/Neutral.mp4", hd: "", poster: "" } }));
+  await page.route("https://media.redgifs.com/**", route => route.request().resourceType() === "media"
+    ? route.fulfill({ status: 403, body: "native stream failed" })
+    : route.fulfill({ contentType: "video/mp4", headers: { "Access-Control-Allow-Origin": "*" }, body: clip }));
+  await page.goto("/chat");
+  await expect(page.locator('button[aria-label="Reveal GIF"]')).toBeVisible();
+  await page.evaluate(value => {
+    const meta = document.createElement("meta"); meta.httpEquiv = "Content-Security-Policy"; meta.content = value; document.head.append(meta);
+  }, policy);
+  await page.locator('button[aria-label="Reveal GIF"]').click();
+  const video = page.locator(".chat-gif-video");
+  await expect(video).toHaveAttribute("src", /^blob:/);
+  await expect.poll(() => video.evaluate(v => !v.paused && v.readyState >= 2 && v.currentTime > 0)).toBe(true);
 });

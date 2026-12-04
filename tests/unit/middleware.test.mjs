@@ -70,6 +70,7 @@ test("adds a CSP nonce to HTML navigations", async () => {
   const nonce = res.headers.get("x-csp-nonce") || "";
   const body = await res.text();
   assert.match(csp, /'strict-dynamic'/);
+  assert.ok(csp.split(';').find(d => d.trim().startsWith('connect-src '))?.split(/\s+/).includes('https://media.redgifs.com'));
   assert.ok(nonce.length >= 20);
   assert.ok(csp.includes(`'nonce-${nonce}'`));
   assert.ok(body.includes(`<script nonce="${nonce}">`));
