@@ -1722,17 +1722,22 @@ function PickerGifTile({ gif, gridRef, onSend }: {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
   const [tileRef, inView] = useInView<HTMLButtonElement>({ once: false, root: gridRef, rootMargin: "0px", threshold: 0.15 });
-  const src = gif.sd || gif.hd;
+  const [alternate, setAlternate] = useState(false);
+  const src = alternate ? gif.hd || gif.sd : gif.sd || gif.hd;
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !inView) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const release = reservePreview(() => {
+      setPlayback("loading");
       video.muted = true; video.defaultMuted = true;
       video.src = src; video.load();
       void video.play().catch(error => { if (!cancelled && error?.name !== "AbortError") setPlayback("blocked"); });
+      clearTimeout(timer);
       timer = setTimeout(() => { if (!cancelled) setPlayback(p => p === "loading" ? "blocked" : p); }, 8000);
+    }, () => {
+      clearTimeout(timer); video.pause(); video.removeAttribute("src"); video.load(); setPlayback("loading");
     });
     return () => {
       cancelled = true; clearTimeout(timer);
@@ -1754,7 +1759,11 @@ function PickerGifTile({ gif, gridRef, onSend }: {
       {/* eslint-disable-next-line @next/next/no-img-element -- Native lazy poster before video playback. */}
       <img src={gif.poster} alt="" loading="lazy" decoding="async" />
       <video ref={videoRef} className={playback === "playing" ? "is-playing" : ""} muted loop playsInline preload="none" disablePictureInPicture
-        onLoadStart={() => setPlayback("loading")} onPlaying={() => setPlayback("playing")} onError={() => { if (videoRef.current?.getAttribute("src")) setPlayback("error"); }} />
+        onPlaying={() => setPlayback("playing")} onError={() => {
+          if (!videoRef.current?.getAttribute("src")) return;
+          if (!alternate && gif.hd && gif.hd !== src) setAlternate(true);
+          else setPlayback("error");
+        }} />
       {needsTap && <span className="chat-gif-preview-play" aria-hidden="true">▶</span>}
     </button>;
 }

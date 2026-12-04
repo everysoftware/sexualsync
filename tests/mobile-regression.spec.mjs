@@ -4503,6 +4503,8 @@ test("Video previews bound decoder work and expose blocked autoplay", async ({ p
   await expect(page.getByRole("button", { name: "Play preview" }).first()).toBeVisible();
   expect(await page.locator(".chat-gif-tile video[src]").count()).toBeLessThanOrEqual(4);
   expect(await page.locator(".chat-gif-tile video[src]").evaluateAll(videos => videos.every(v => v.getAttribute("src").endsWith("-sd.mp4") && v.muted && v.defaultMuted))).toBe(true);
+  await page.locator(".chat-gif-tile video[src]").first().dispatchEvent("error");
+  await expect.poll(async () => page.locator('.chat-gif-tile video[src$="-hd.mp4"]').count(), { timeout: 12000 }).toBeGreaterThan(0);
   await page.locator(".chat-gif-grid").evaluate(el => { el.scrollTop = el.scrollHeight; });
   await expect.poll(async () => page.locator(".chat-gif-tile video[src]").count()).toBeLessThanOrEqual(4);
 });
