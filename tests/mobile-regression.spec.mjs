@@ -4616,8 +4616,8 @@ test("Relay off keeps the native GIF grid without provider iframe panels", async
   await expect(page.locator(".chat-gif-preview-play")).toHaveCount(0);
 });
 
-test("Scrolling GIF previews reserve dimensions and bound concurrent phone video requests", async ({ page }) => {
-  await mockApi(page); await page.setViewportSize({ width: 430, height: 700 });
+test("Visible GIF previews can start beyond four and stop when the app is hidden", async ({ page }) => {
+  await mockApi(page); await page.setViewportSize({ width: 430, height: 900 });
   await page.addInitScript(() => {
     localStorage.setItem('sexualsync:locale', 'en'); const match = window.matchMedia.bind(window);
     window.matchMedia = q => q === '(pointer: coarse)' ? { ...match(q), matches: true } : match(q);
@@ -4630,22 +4630,19 @@ test("Scrolling GIF previews reserve dimensions and bound concurrent phone video
     : r.abort());
   await page.route('https://media.example.test/**', r => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"/>' }));
   await page.goto('/chat'); await page.getByRole('button', { name: 'Search GIFs', exact: true }).click();
+  await page.getByRole('button', { name: 'Expand GIF search', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search GIFs', exact: true }).fill('neutral');
   await expect(page.locator('.chat-gif-tile')).toHaveCount(24);
-  await expect.poll(() => page.locator('.chat-gif-tile video[src]').count()).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('.chat-gif-tile video[src]').count()).toBeGreaterThan(4);
   const metrics = await page.locator('.chat-gif-tile').first().evaluate(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }));
-  const active = await page.locator('.chat-gif-tile video[src]').count();
-  console.log(JSON.stringify({ activePreviewStreams: active, tileRatio: metrics.width / metrics.height }));
-  expect(active).toBeLessThanOrEqual(4);
   expect(metrics.width / metrics.height).toBeCloseTo(2, 1);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
   await expect(page.locator('.chat-gif-tile video[src]')).toHaveCount(0);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
-  await expect.poll(() => page.locator('.chat-gif-tile video[src]').count()).toBeGreaterThan(0);
-  expect(await page.locator('.chat-gif-tile video[src]').count()).toBeLessThanOrEqual(4);
+  await expect.poll(() => page.locator('.chat-gif-tile video[src]').count()).toBeGreaterThan(4);
 });
 
-test("Fast GIF scrolling and closing do not start downloads for transient tiles", async ({ page }) => {
+test("Closing GIF search after fast scrolling cancels queued preview starts", async ({ page }) => {
   await mockApi(page); await page.setViewportSize({ width: 430, height: 700 });
   await page.addInitScript(() => {
     localStorage.setItem('sexualsync:locale', 'en'); const match = window.matchMedia.bind(window);
@@ -4665,14 +4662,17 @@ test("Fast GIF scrolling and closing do not start downloads for transient tiles"
   await page.getByRole('searchbox', { name: 'Search GIFs', exact: true }).fill('neutral');
   await expect(page.locator('.chat-gif-tile')).toHaveCount(60);
   await expect.poll(() => page.evaluate(() => window.__previewStarts)).toBeGreaterThan(0);
-  const before = await page.evaluate(() => window.__previewStarts);
   await page.locator('.chat-gif-grid').evaluate(async el => {
     for (const y of [500, 1000, 1500, 2000, 2500]) { el.scrollTop = y; await new Promise(requestAnimationFrame); }
   });
-  await page.getByRole('button', { name: 'Back to messages', exact: true }).click();
+  const back = page.getByRole('button', { name: 'Back to messages', exact: true });
+  await back.evaluate(button => button.addEventListener('click', () => {
+    window.__startsAtClose = window.__previewStarts;
+  }, { once: true }));
+  await back.click();
   await expect(page.locator('.chat-gif-tile video[src]')).toHaveCount(0);
   await page.waitForTimeout(200); // The deferred-start window must have expired after close.
-  expect(await page.evaluate(() => window.__previewStarts) - before).toBeLessThanOrEqual(4);
+  expect(await page.evaluate(() => window.__previewStarts - window.__startsAtClose)).toBe(0);
 });
 
 test("A GIF preview keeps its source when briefly scrolled out of view", async ({ page }) => {

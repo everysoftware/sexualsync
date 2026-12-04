@@ -1,6 +1,6 @@
 "use client";
 
-import { inlineVideoSource, previewAspectRatio, reservePreview } from "@/lib/video-previews";
+import { inlineVideoSource, previewAspectRatio } from "@/lib/video-previews";
 import GeneralGifPicker from "@/components/GeneralGifPicker";
 import { safeGeneralGifUrl } from "@/lib/general-gifs";
 import { translate as tr, getActiveLocale } from "@/lib/locale-string";
@@ -1765,19 +1765,15 @@ function PickerGifTile({ gif, gridRef, onSend, pageVisible }: {
       return () => window.clearTimeout(timer);
     }
 
-    let releasePreview: (() => void) | undefined;
     const timer = window.setTimeout(() => {
-      releasePreview = reservePreview(() => {
-        video.muted = true;
-        video.defaultMuted = true;
-        if (video.getAttribute("src") !== src) video.src = src;
-        void video.play().catch(() => {});
-      });
+      video.muted = true;
+      video.defaultMuted = true;
+      if (video.getAttribute("src") !== src) video.src = src;
+      void video.play().catch(() => {});
     }, 150);
 
     return () => {
       window.clearTimeout(timer);
-      releasePreview?.();
       video.pause();
     };
   }, [inView, src, pageVisible]);
