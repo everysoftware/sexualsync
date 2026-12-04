@@ -64,3 +64,36 @@ it("reports a failed direct request without exposing its URL or losing its cause
   expect(diagnostic).toHaveBeenLastCalledWith("direct-network-or-cors");
   expect(JSON.stringify(diagnostic.mock.calls)).not.toContain("private URL"); cleanup();
 });
+it("does not postpone recovery forever when the browser repeats waiting or stalled", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("clip", { headers: { "content-type": "video/mp4" } })));
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:local");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  targetVideo = videoFixture();
+  const cleanup = recoverDirectVideo(targetVideo as unknown as HTMLVideoElement, [url], { loading: vi.fn(), failed: vi.fn() });
+  for (let i = 0; i < 6; i++) {
+    await vi.advanceTimersByTimeAsync(1000);
+    targetVideo.dispatchEvent(new Event(i % 2 ? "stalled" : "waiting"));
+  }
+  expect(fetch).toHaveBeenCalledOnce(); cleanup();
+});
+it("allows a user to bypass the native wait deadline without starting duplicate downloads", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+  targetVideo = videoFixture();
+  const cleanup = recoverDirectVideo(targetVideo as unknown as HTMLVideoElement, [url], { loading: vi.fn(), failed: vi.fn() });
+  expect(cleanup.recover()).toBe(true); expect(cleanup.recover()).toBe(true);
+  expect(fetch).toHaveBeenCalledOnce(); cleanup();
+});
+it("ends a nonresponding direct request with a timeout diagnosis", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", vi.fn((_url, init) => new Promise((_resolve, reject) => {
+    init.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+  })));
+  targetVideo = videoFixture();
+  const failed = vi.fn(); const diagnostic = vi.fn();
+  const cleanup = recoverDirectVideo(targetVideo as unknown as HTMLVideoElement, [url], { loading: vi.fn(), failed, diagnostic });
+  await vi.advanceTimersByTimeAsync(24100);
+  expect(diagnostic).toHaveBeenLastCalledWith("direct-timeout");
+  expect(failed).toHaveBeenCalledOnce(); cleanup();
+});

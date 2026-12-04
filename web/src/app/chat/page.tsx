@@ -1534,7 +1534,11 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   const [resolveTimedOut, setResolveTimedOut] = useState(false);
   const [state, setState] = useState<GifState>({ kind: "loading" });
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const directRecovery = useRef<ReturnType<typeof recoverDirectVideo> | null>(null);
   const [mediaDiagnostic, setMediaDiagnostic] = useState("");
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [diagnosticSeconds, setDiagnosticSeconds] = useState(0);
+  const loadStarted = useRef(0);
 
   const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
   // Every historical GIF in the thread used to keep a looping <video> decoding
@@ -1553,6 +1557,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   // Resolve ONLY after reveal — an unrevealed GIF costs zero network/decode.
   useEffect(() => {
     if (!revealed) return;
+    loadStarted.current = Date.now();
     let cancelled = false;
     const controller = new AbortController();
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -1586,11 +1591,12 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
     const video = videoRef.current;
     let disposeRecovery: (() => void) | undefined;
     if (inView) {
-      if (!relayEnabled && window.matchMedia("(pointer: coarse)").matches) {
-        disposeRecovery = recoverDirectVideo(video, [state.src, state.alternate || ""], {
+      if (!relayEnabled) {
+        directRecovery.current = recoverDirectVideo(video, [state.src, state.alternate || ""], {
           diagnostic: reason => captureMediaDiagnostic(reason),
           loading: () => setPlayback("loading"), failed: error => setPlayback(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error"),
         });
+        disposeRecovery = directRecovery.current;
       }
       video.muted = true;
       video.defaultMuted = true;
@@ -1613,14 +1619,20 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
       video.removeAttribute("src");
       video.load();
     }
-    return () => { disposeRecovery?.(); };
+    return () => { disposeRecovery?.(); directRecovery.current = null; };
   }, [revealed, state, inView, relayEnabled, captureMediaDiagnostic]);
 
   useEffect(() => {
-    if (!revealed || state.kind !== "ready" || (!relayEnabled && window.matchMedia("(pointer: coarse)").matches)) return;
+    if (!revealed || state.kind !== "ready" || !relayEnabled) return;
     const timer = window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 5000);
     return () => window.clearTimeout(timer);
   }, [revealed, state.kind, inView, relayEnabled]);
+
+  useEffect(() => {
+    if (!diagnosticsOpen || !revealed || playback === "playing") return;
+    const timer = window.setInterval(() => setDiagnosticSeconds(Math.floor((Date.now() - loadStarted.current) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [diagnosticsOpen, revealed, playback]);
 
   function playManually() {
     const video = videoRef.current;
@@ -1697,7 +1709,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               onPlaying={() => setPlayback("playing")}
               onError={() => {
                 captureMediaDiagnostic("media-error");
-                if (!relayEnabled && window.matchMedia("(pointer: coarse)").matches) return;
+                if (!relayEnabled) return;
                 if (state.alternate) { setPlayback("loading"); setState({ ...state, src: state.alternate, alternate: undefined }); }
                 else setPlayback("error");
               }}
@@ -1713,9 +1725,13 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               )}
             </div>
           )}
-          {state.kind === "ready" && playback !== "playing" && <details className="chat-media-diagnostics" onClick={e => e.stopPropagation()} onToggle={e => { if (e.currentTarget.open && !mediaDiagnostic) captureMediaDiagnostic("inspect"); }}>
+          {state.kind === "ready" && playback !== "playing" && <details className="chat-media-diagnostics" onClick={e => e.stopPropagation()} onToggle={e => { setDiagnosticsOpen(e.currentTarget.open); if (e.currentTarget.open && !mediaDiagnostic) captureMediaDiagnostic("inspect"); }}>
             <summary>{getActiveLocale() === "ru" ? "Диагностика видео" : "Video diagnostics"}</summary>
-            <code>{mediaDiagnostic || "No media event recorded"}</code>
+            <code>{mediaDiagnostic || "No media event recorded"}; player=direct-3; mode={relayEnabled ? "relay-enabled" : "direct"}; elapsed={diagnosticSeconds}s</code>
+            {!relayEnabled && <button type="button" onClick={e => {
+              e.stopPropagation();
+              if (!directRecovery.current?.recover()) setResolveAttempt(n => n + 1);
+            }}>{getActiveLocale() === "ru" ? "Загрузить напрямую" : "Download directly"}</button>}
           </details>}
           <button
             type="button"
