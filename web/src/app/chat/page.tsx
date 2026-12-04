@@ -1525,6 +1525,15 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
   const [resolveTimedOut, setResolveTimedOut] = useState(false);
   const [state, setState] = useState<GifState>({ kind: "loading" });
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [mediaDiagnostic, setMediaDiagnostic] = useState("");
+  function captureMediaDiagnostic(reason: string) {
+    const video = videoRef.current;
+    if (!video) return;
+    const codes = ["none", "aborted", "network", "decode", "unsupported-source"];
+    const code = video.error?.code || 0;
+    setMediaDiagnostic(`event=${reason}; error=${codes[code] || code}; ready=${video.readyState}; network=${video.networkState}; source=${video.getAttribute("src") ? "attached" : "missing"}; visible=${inView}`);
+  }
+
   const [playback, setPlayback] = useState<"loading" | "playing" | "blocked" | "error">("loading");
   // Every historical GIF in the thread used to keep a looping <video> decoding
   // forever. iOS caps concurrent video decoders, so a GIF-heavy thread froze
@@ -1601,7 +1610,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
     if (video.getAttribute("src") !== state.src) { video.src = state.src; video.load(); }
     else if (video.error) video.load();
     window.setTimeout(() => setPlayback(current => current === "loading" ? "blocked" : current), 5000);
-    void video.play().then(() => setPlayback("playing")).catch(() => setPlayback("blocked"));
+    void video.play().then(() => setPlayback("playing")).catch(error => { captureMediaDiagnostic(error?.name || "play-rejected"); setPlayback("blocked"); });
   }
 
   // ONE wrapper carries the IntersectionObserver ref across ALL states.
@@ -1665,7 +1674,7 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               preload="none"
               disablePictureInPicture
               onPlaying={() => setPlayback("playing")}
-              onError={() => setPlayback("error")}
+              onError={() => { captureMediaDiagnostic("media-error"); setPlayback("error"); }}
               onCanPlay={(e) => { e.currentTarget.muted = true; e.currentTarget.play().catch(() => setPlayback("blocked")); }}
             />
           )}
@@ -1678,6 +1687,10 @@ function ChatGif({ gifId, sourceUrl }: { gifId: string; sourceUrl: string }) {
               )}
             </div>
           )}
+          {state.kind === "ready" && playback !== "playing" && <details className="chat-media-diagnostics" onToggle={e => { if (e.currentTarget.open) captureMediaDiagnostic("inspect"); }}>
+            <summary>{getActiveLocale() === "ru" ? "Диагностика видео" : "Video diagnostics"}</summary>
+            <code>{mediaDiagnostic || "No media event recorded"}</code>
+          </details>}
           <button
             type="button"
             className="chat-gif-hide pressable"
